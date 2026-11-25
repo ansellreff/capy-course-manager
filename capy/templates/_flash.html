@@ -1,0 +1,15 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% for category, text in messages %}
+{%- set undo_id = category[5:] if category.startswith('undo:') else None -%}
+{%- set kind = 'success' if undo_id else category -%}
+<div class="flash flash-{{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">
+  <span>{{ text }}</span>
+  {% if undo_id %}
+  <form method="post" action="{{ url_for('main.undo_change', log_id=undo_id|int) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ request.path }}">
+    <button class="btn" type="submit">{{ t('undo.button') }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+{% endwith %}

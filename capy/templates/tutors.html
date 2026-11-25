@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.tutors') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ t('nav.tutors') }}</h1><p class="muted">{{ t('tutors.count', n=tutors|length) }}</p></div>
+  <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('main.edit', entity='tutor') }}">{{ t('tutor.add') }}</a></div>
+</div>
+<div class="card">
+  {% if tutors %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('field.name') }}</th><th>{{ t('field.courses') }}</th><th class="num">{{ t('tutor.n_students') }}</th>
+      <th>{{ t('field.started_on') }}</th><th>{{ t('field.active') }}</th></tr></thead>
+    <tbody>
+    {% for tu in tutors %}
+    <tr>
+      <td data-label="{{ t('field.name') }}"><a class="row-link" href="{{ url_for('main.tutor', row_id=tu.id) }}">{{ tu.name }}</a>
+        {% if tu.admin_fee_free %}<span class="badge badge-accent">{{ t('tutor.free_badge') }}</span>{% endif %}</td>
+      <td data-label="{{ t('field.courses') }}">{{ tu.courses|join(', ') or '—' }}</td>
+      <td class="num" data-label="{{ t('tutor.n_students') }}">{{ tu.n_students }}</td>
+      <td data-label="{{ t('field.started_on') }}">{{ nice_date(tu.started_on) }}</td>
+      <td data-label="{{ t('field.active') }}"><span class="badge {{ 'badge-active' if tu.active else 'badge-stopped' }}">{{ t('yes') if tu.active else t('no') }}</span></td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+  <div class="empty"><strong>{{ t('tutors.empty_title') }}</strong>{{ t('tutors.empty_text') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ t('form.title_new.' ~ ent.key) if is_new else t('form.title_edit.' ~ ent.key) }}{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <h1>{{ t('form.title_new.' ~ ent.key) if is_new else t('form.title_edit.' ~ ent.key) }}</h1>
+  <p class="muted">{{ t('form.intro') }}</p></div></div>
+{% if errors %}<div class="flash flash-error" role="alert">{{ t('form.fix_errors') }}</div>{% endif %}
+<form method="post" class="card" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="row_id" value="{{ row_id or '' }}">
+  <div class="form-grid">
+  {% for f in fields %}
+    {%- set v = values.get(f.name) -%}
+    {%- set id = 'f-' ~ f.name -%}
+    <div class="field{% if f.kind in ('textarea', 'multi') %} wide{% endif %}{% if errors.get(f.name) %} has-error{% endif %}">
+      {% if f.kind == 'check' %}
+        <label class="check"><input type="checkbox" name="{{ f.name }}" value="1" {% if v %}checked{% endif %}> {{ t('field.' ~ f.name) }}</label>
+      {% elif f.kind == 'multi' %}
+        <span class="label"><strong>{{ t('field.' ~ f.name) }}</strong></span>
+        <div class="checks">{% for val, label in f.choices(db) %}
+          <label class="check"><input type="checkbox" name="{{ f.name }}" value="{{ val }}" {% if val in (v or []) %}checked{% endif %}> {{ label }}</label>
+        {% endfor %}</div>
+      {% else %}
+        <label for="{{ id }}">{{ t('field.' ~ f.name) }}{% if f.required %} *{% endif %}</label>
+        {% if f.kind == 'select' %}
+          <select id="{{ id }}" name="{{ f.name }}">
+            {% if not f.required %}<option value="">—</option>{% endif %}
+            {% for val, label in f.choices(db) %}<option value="{{ val }}" {% if (v|string) == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        {% elif f.kind == 'textarea' %}
+          <textarea id="{{ id }}" name="{{ f.name }}">{{ v or '' }}</textarea>
+        {% elif f.kind == 'money' %}
+          <div class="money-wrap">
+            <input id="{{ id }}" name="{{ f.name }}" type="text" inputmode="numeric" value="{{ '' if v is none else v }}"
+                   data-money {% if f.currency_field %}data-currency-field="{{ f.currency_field }}"{% else %}data-currency="IDR"{% endif %}>
+            <span class="money-hint" aria-live="polite"></span>
+          </div>
+        {% elif f.kind == 'date' %}
+          {#- Text, not the browser's date picker: that one may show mm/dd/yyyy, which is easy to misread. -#}
+          <input id="{{ id }}" name="{{ f.name }}" type="text" inputmode="text" autocomplete="off"
+                 value="{{ (nice_date(v) if v and v|length == 10 and v[4] == '-' else v) or '' }}" placeholder="{{ t('form.date_example') }}">
+        {% else %}
+          <input id="{{ id }}" name="{{ f.name }}" type="{{ 'email' if f.kind == 'email' else 'text' }}" value="{{ v or '' }}">
+        {% endif %}
+      {% endif %}
+      {% if f.help %}<span class="help">{{ t(f.help) }}</span>{% endif %}
+      {% if errors.get(f.name) %}<span class="error">{{ t(errors[f.name]) }}</span>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" type="submit" name="step" value="preview">{{ t('form.preview') }}</button>
+    <button class="btn" type="submit" name="step" value="cancel" formnovalidate>{{ t('form.cancel') }}</button>
+  </div>
+</form>
+{% endblock %}

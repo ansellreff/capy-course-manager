@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ t('error.title') }}{% endblock %}
+{% block content %}
+<div class="card empty">
+  <strong>{{ t('error.' ~ code ~ '.title') }}</strong>
+  <p>{{ t('error.' ~ code ~ '.text') }}</p>
+  <div class="btn-row center"><a class="btn btn-primary" href="{{ url_for('main.home') }}">{{ t('error.home') }}</a></div>
+</div>
+{% endblock %}
+{% block auth %}
+<h1>{{ t('error.' ~ code ~ '.title') }}</h1>
+<p>{{ t('error.' ~ code ~ '.text') }}</p>
+<div class="btn-row"><a class="btn btn-primary" href="{{ url_for('auth.login') }}">{{ t('login.button') }}</a></div>
+{% endblock %}

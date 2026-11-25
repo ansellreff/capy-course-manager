@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ t('import.preview_title') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('import.preview_title') }}</h1><p class="muted">{{ t('import.preview_intro') }}</p></div></div>
+<div class="grid">
+  {% for kind in ('tutors', 'students', 'rates') %}
+  <div class="stat"><div class="label">{{ t('import.kind.' ~ kind) }}</div>
+    <div class="value">{{ p[kind]|length }}</div>
+    <div class="muted small">{{ t('import.counts', new=p['n_' ~ kind].new, update=p['n_' ~ kind].update, same=p['n_' ~ kind].same) }}</div></div>
+  {% endfor %}
+</div>
+{% if data.problems %}
+<div class="notice"><strong>{{ t('import.problems') }}</strong>
+  <ul>{% for key, name in data.problems %}<li>{{ t(key, name=name) }}</li>{% endfor %}</ul></div>
+{% endif %}
+<form method="post" action="{{ url_for('data.import_save') }}" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="payload" value="{{ payload }}">
+  <p>{{ t('import.checkpoint_note') }}</p>
+  <div class="btn-row">
+    <button class="btn btn-primary" type="submit">{{ t('import.save') }}</button>
+    <a class="btn" href="{{ url_for('data.page') }}">{{ t('form.cancel') }}</a>
+  </div>
+</form>
+<div class="card">
+  <h2>{{ t('import.kind.tutors') }}</h2>
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('field.name') }}</th><th>{{ t('field.courses') }}</th><th>{{ t('field.admin_fee_free') }}</th><th>{{ t('field.active') }}</th><th>{{ t('import.action') }}</th></tr></thead>
+    <tbody>{% for r in p.tutors %}
+      <tr{% if r.action == 'update' %} class="changed"{% endif %}><td data-label="{{ t('field.name') }}"><strong>{{ r.name }}</strong></td>
+        <td data-label="{{ t('field.courses') }}">{{ r.courses|join(', ') or '—' }}</td>
+        <td data-label="{{ t('field.admin_fee_free') }}">{{ t('yes') if r.admin_fee_free else t('no') }}</td>
+        <td data-label="{{ t('field.active') }}">{{ t('yes') if r.active else t('no') }}</td>
+        <td data-label="{{ t('import.action') }}"><span class="badge{% if r.action == 'new' %} badge-active{% elif r.action == 'update' %} badge-break{% endif %}">{{ t('import.' ~ r.action) }}</span></td></tr>
+    {% endfor %}</tbody></table></div>
+</div>
+<div class="card">
+  <h2>{{ t('import.kind.students') }}</h2>
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('field.name') }}</th><th>{{ t('field.tutor_id') }}</th><th>{{ t('field.class_type') }}</th>
+      <th class="num">{{ t('field.price') }}</th><th class="num">{{ t('field.admin_fee') }}</th><th>{{ t('field.status') }}</th><th>{{ t('import.action') }}</th></tr></thead>
+    <tbody>{% for r in p.students %}
+      <tr{% if r.action == 'update' %} class="changed"{% endif %}><td data-label="{{ t('field.name') }}"><strong>{{ r.name }}</strong>{% if r.subject %}<div class="muted small">{{ r.subject }}</div>{% endif %}</td>
+        <td data-label="{{ t('field.tutor_id') }}">{{ r.tutor or '—' }}</td>
+        <td data-label="{{ t('field.class_type') }}">{{ r.class_type or '—' }}</td>
+        <td class="num" data-label="{{ t('field.price') }}">{{ fmt(r.price, r.price_currency, g.lang) if r.price is not none else t('student.course_rate') }}</td>
+        <td class="num" data-label="{{ t('field.admin_fee') }}">{{ fmt(r.admin_fee, r.price_currency, g.lang) if r.admin_fee is not none else '—' }}</td>
+        <td data-label="{{ t('field.status') }}"><span class="badge badge-{{ r.status }}">{{ t('status.' ~ r.status) }}</span></td>
+        <td data-label="{{ t('import.action') }}"><span class="badge{% if r.action == 'new' %} badge-active{% elif r.action == 'update' %} badge-break{% endif %}">{{ t('import.' ~ r.action) }}</span></td></tr>
+    {% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

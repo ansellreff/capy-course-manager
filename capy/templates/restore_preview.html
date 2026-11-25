@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ t('restore.preview_title') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('restore.preview_title') }}</h1>
+  <p class="muted">{{ source }}{% if taken %} · {{ local_time(taken) }}{% endif %}</p></div></div>
+<div class="notice">{{ t('restore.warning') }}</div>
+<div class="card">
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('restore.what') }}</th><th class="num">{{ t('preview.before') }}</th><th class="num">{{ t('preview.after') }}</th></tr></thead>
+    <tbody>{% for key in ('users', 'tutors', 'students', 'course_rates', 'change_log') %}
+      <tr{% if now.get(key) != new.get(key) %} class="changed"{% endif %}><td data-label="{{ t('restore.what') }}">{{ t('table.' ~ key) }}</td>
+        <td class="num" data-label="{{ t('preview.before') }}">{{ now.get(key, 0) }}</td><td class="num" data-label="{{ t('preview.after') }}">{{ new.get(key, 0) }}</td></tr>
+    {% endfor %}</tbody></table></div>
+  <form method="post" action="{{ url_for('data.restore_save') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="payload" value="{{ payload }}">
+    <div class="btn-row">
+      <button class="btn btn-primary" type="submit">{{ t('restore.save') }}</button>
+      <a class="btn" href="{{ url_for('data.page') }}">{{ t('form.cancel') }}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

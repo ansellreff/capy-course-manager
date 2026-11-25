@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.profile') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('nav.profile') }}</h1><p class="muted">{{ g.user.name }} · {{ t('role.' ~ g.user.role) }}</p></div></div>
+<div class="grid-2">
+  <form method="post" class="card">
+    <h2>{{ t('profile.prefs') }}</h2>
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="form" value="prefs">
+    <div class="form-grid">
+      <div class="field"><label for="lang">{{ t('profile.lang') }}</label>
+        <select id="lang" name="lang">{% for code, label in langs.items() %}<option value="{{ code }}" {% if g.user.lang == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="currency">{{ t('profile.currency') }}</label>
+        <select id="currency" name="currency">{% for c in ('IDR', 'NTD') %}<option value="{{ c }}" {% if g.user.currency == c %}selected{% endif %}>{{ t('currency.' ~ c) }}</option>{% endfor %}</select>
+        <span class="help">{{ t('profile.currency_help') }}</span></div>
+      <div class="field"><label for="tz">{{ t('profile.tz') }}</label>
+        <select id="tz" name="tz">{% for z in ('+7', '+8') %}<option value="{{ z }}" {% if g.user.tz == z %}selected{% endif %}>{{ t('tz.' ~ z) }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="theme">{{ t('profile.theme') }}</label>
+        <select id="theme" name="theme">{% for th in ('auto', 'light', 'dark') %}<option value="{{ th }}" {% if g.user.theme == th %}selected{% endif %}>{{ t('theme.' ~ th) }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="btn-row"><button class="btn btn-primary" type="submit">{{ t('profile.save') }}</button></div>
+  </form>
+  <form method="post" class="card">
+    <h2>{{ t('profile.password') }}</h2>
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="form" value="password">
+    <div class="field"><label for="old">{{ t('profile.old_password') }}</label>
+      <input id="old" name="old" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="password">{{ t('first.password') }}</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8">
+      <span class="help">{{ t('password.rule') }}</span></div>
+    <div class="field"><label for="password2">{{ t('first.password2') }}</label>
+      <input id="password2" name="password2" type="password" autocomplete="new-password" required minlength="8"></div>
+    <div class="btn-row"><button class="btn btn-primary" type="submit">{{ t('profile.change_password') }}</button></div>
+  </form>
+</div>
+<div class="card">
+  <h2>{{ t('profile.more') }}</h2>
+  <div class="btn-row">
+    <a class="btn" href="{{ url_for('main.guide') }}">{{ t('nav.guide') }}</a>
+    <a class="btn" href="{{ url_for('main.whats_new') }}">{{ t('nav.whats_new') }}</a>
+    {% if g.user.role == 'admin' %}
+    <a class="btn" href="{{ url_for('main.rates') }}">{{ t('nav.rates') }}</a>
+    <a class="btn" href="{{ url_for('data.page') }}">{{ t('nav.data') }}</a>
+    <a class="btn" href="{{ url_for('main.settings') }}">{{ t('nav.settings') }}</a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

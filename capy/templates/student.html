@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><a href="{{ url_for('main.students') }}">← {{ t('nav.students') }}</a>
+    <h1>{{ s.name }} <span class="badge badge-{{ s.status }}">{{ t('status.' ~ s.status) }}</span></h1>
+    <p class="muted">{{ s.level or '' }}{% if s.tutor_name %} · {{ t('field.tutor_id') }}: {{ s.tutor_name }}{% endif %}</p></div>
+  {% if g.user.role == 'admin' %}
+  <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('main.edit', entity='student', row_id=s.id) }}">{{ t('student.edit') }}</a></div>
+  {% endif %}
+</div>
+<div class="grid-2">
+  <div class="card">
+    <h2>{{ t('student.course_and_fees') }}</h2>
+    <dl class="facts">
+      <dt>{{ t('field.subject') }}</dt><dd>{{ s.terms.subject or '—' }}{% if not s.subject and s.terms.subject %} <span class="muted small">({{ t('student.from_tutor') }})</span>{% endif %}</dd>
+      <dt>{{ t('field.class_type') }}</dt><dd>{{ s.class_type or '—' }}</dd>
+      <dt>{{ t('student.price_per_session') }}</dt>
+      <dd>{% set m = money(s.terms.price) %}<span class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></span>
+        <span class="muted small">{{ t('student.own_price') if s.price is not none else t('student.course_rate') }}</span></dd>
+      <dt>{{ t('field.admin_fee') }}</dt>
+      <dd>{% set m = money(s.terms.admin_fee) %}<span class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></span></dd>
+      <dt>{{ t('student.tutor_fee') }}</dt>
+      <dd>{% set m = money(s.terms.tutor_fee) %}<strong class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></strong>
+        <span class="muted small">{{ t('student.auto') }}</span></dd>
+      {% if s.price_currency == 'NTD' %}<dt>{{ t('field.price_currency') }}</dt><dd>NTD</dd>{% endif %}
+    </dl>
+  </div>
+  <div class="card">
+    <h2>{{ t('student.contact') }}</h2>
+    <dl class="facts">
+      <dt>{{ t('field.parent_name') }}</dt><dd>{{ s.parent_name or '—' }}</dd>
+      <dt>{{ t('field.phone') }}</dt><dd>{{ s.phone or '—' }}</dd>
+      <dt>{{ t('field.email') }}</dt><dd>{{ s.email or '—' }}</dd>
+      <dt>{{ t('field.address') }}</dt><dd>{{ s.address or '—' }}</dd>
+      <dt>{{ t('field.birth_date') }}</dt><dd>{{ nice_date(s.birth_date) }}</dd>
+      <dt>{{ t('field.start_date') }}</dt><dd>{{ nice_date(s.start_date) }}</dd>
+      {% if s.note %}<dt>{{ t('field.note') }}</dt><dd>{{ s.note }}</dd>{% endif %}
+    </dl>
+  </div>
+</div>
+{% if g.user.role == 'admin' %}
+<div class="card">
+  <h2>{{ t('signin.title') }}</h2>
+  <p>{{ t('signin.code_is') }} <span class="code">{{ s.code }}</span></p>
+  <p class="muted small">{{ t('signin.student_help') }}</p>
+</div>
+{% endif %}
+{% endblock %}

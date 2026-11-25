@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Panduan{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Panduan pengguna</h1><p class="muted">Untuk versi {{ version }} · 25 Nov 2026</p></div></div>
+<div class="card prose">
+  <h2>Isi</h2>
+  <ol class="toc">
+    <li><a href="#signin">Masuk</a></li><li><a href="#home">Beranda</a></li><li><a href="#students">Siswa</a></li>
+    <li><a href="#tutors">Tutor</a></li><li><a href="#rates">Tarif kursus dan fee tutor</a></li>
+    <li><a href="#changes">Mengubah data: pratinjau dan batalkan</a></li><li><a href="#import">Impor dari Excel CapyCourse</a></li>
+    <li><a href="#backup">Cadangan dan salinan pengaman</a></li><li><a href="#profile">Profil: bahasa, mata uang, waktu, tampilan</a></li>
+    <li><a href="#settings">Pengaturan dan catatan perubahan</a></li>
+  </ol>
+</div>
+
+<div class="card prose" id="signin">
+  <h2>1. Masuk</h2>
+  <p><strong>Fungsinya:</strong> setiap orang masuk dengan <strong>kode masuk</strong> sendiri (8 huruf dan angka) dan kata sandi. Tutor juga bisa memakai e-mail. Orang tua memakai akun siswa.</p>
+  <p><strong>Caranya:</strong></p>
+  <ol><li>Admin tutor membuka halaman orang tersebut (Siswa atau Tutor) dan memberikan kode di bagian "Masuk".</li>
+    <li>Pertama kali, orang itu hanya mengetik kode lalu menekan <em>Masuk</em>.</li>
+    <li>Ia memilih kata sandi (minimal 8 karakter) dan mengetiknya dua kali.</li>
+    <li>Selanjutnya: kode (atau e-mail) dan kata sandi.</li></ol>
+  <p><strong>Aturan:</strong> setelah 5 kali salah kata sandi, akun menunggu 15 menit. Tutor hanya melihat siswanya sendiri; siswa hanya melihat halamannya sendiri.</p>
+  <p><strong>Contoh:</strong> siswa baru mendapat kode <span class="code">K7MPQ2XA</span>, masuk dengan kode itu, memilih kata sandi, lalu seterusnya masuk dengan keduanya.</p>
+</div>
+
+<div class="card prose" id="home">
+  <h2>2. Beranda</h2>
+  <p><strong>Fungsinya:</strong> halaman pertama setelah masuk. Admin tutor melihat jumlah siswa aktif, siswa libur, tutor aktif dan <strong>siswa tanpa tutor</strong>, serta jumlah siswa per tutor. Tutor melihat siswanya. Siswa melihat kursus dan harga per sesi.</p>
+  <p><strong>Caranya:</strong> tekan <em>Beranda</em> di menu (kiri di PC, di bawah di HP).</p>
+  <p><strong>Aturan:</strong> angka-angka dihitung otomatis; tidak ada yang diketik di sini.</p>
+  <p><strong>Contoh:</strong> "Siswa tanpa tutor: 2" menampilkan siswa tersebut; buka salah satunya dan pilih tutor.</p>
+</div>
+
+<div class="card prose" id="students">
+  <h2>3. Siswa</h2>
+  <p><strong>Fungsinya:</strong> daftar semua siswa dengan tutor, mata pelajaran, jenis kelas, harga per sesi, fee tutor dan status.</p>
+  <p><strong>Caranya:</strong></p>
+  <ol><li>Tekan <em>Siswa</em>. Pakai pilihan (Semua, Aktif, Libur, Berhenti) atau kotak cari.</li>
+    <li>Menambah: <em>Tambah siswa</em>, isi formulir, <em>Pratinjau</em>, lalu <em>Simpan</em>.</li>
+    <li>Mengubah: buka siswa, <em>Ubah siswa</em>.</li>
+    <li><em>Unduh untuk Excel</em> menyimpan daftar sebagai file yang bisa dibuka Excel.</li></ol>
+  <p><strong>Aturan:</strong> siswa tidak pernah dihapus: ubah statusnya menjadi <em>Berhenti</em>. Siswa yang berhenti tidak bisa masuk. Kosongkan <em>mata pelajaran</em> untuk memakai kursus tutor (bila tutor punya satu), <em>harga</em> untuk memakai tarif kursus, dan <em>biaya admin</em> untuk mengikuti aturan di bagian 5.</p>
+  <p><strong>Contoh:</strong> siswa membayar 60.000 per sesi, bukan tarif biasa: ketik 60000 di <em>Harga per sesi</em>.</p>
+</div>
+
+<div class="card prose" id="tutors">
+  <h2>4. Tutor</h2>
+  <p><strong>Fungsinya:</strong> daftar tutor dengan kursusnya, jumlah siswa, tanggal mulai dan apakah masih aktif.</p>
+  <p><strong>Caranya:</strong> <em>Tutor</em> → <em>Tambah tutor</em>, atau buka tutor → <em>Ubah tutor</em>. Centang kursus yang diajarkan. Halamannya menampilkan data bank, kode masuk dan siswanya.</p>
+  <p><strong>Aturan:</strong> tutor tidak pernah dihapus: hilangkan centang <em>Aktif</em>. <em>Bebas biaya admin</em> berarti tidak ada biaya admin yang dipotong dari pelajarannya.</p>
+  <p><strong>Contoh:</strong> tutor mulai mengajar Mandarin juga: buka, centang <em>Mandarin</em>, Pratinjau, Simpan.</p>
+</div>
+
+<div class="card prose" id="rates">
+  <h2>5. Tarif kursus dan fee tutor</h2>
+  <p><strong>Fungsinya:</strong> harga biasa dan biaya admin per mata pelajaran dan jenis kelas (misalnya English · Kids). <strong>Fee tutor per sesi</strong> dihitung otomatis: harga − biaya admin.</p>
+  <p><strong>Caranya:</strong> <em>Tarif kursus</em> → <em>Ubah</em> pada baris, atau <em>Tambah tarif kursus</em>.</p>
+  <p><strong>Aturan (sama dengan Excel CapyCourse):</strong></p>
+  <ul><li>Harga: harga siswa sendiri, bila tidak ada tarif kursus.</li>
+    <li>Biaya admin: milik siswa sendiri (0 = tidak ada), bila tidak ada 0 untuk tutor bebas biaya admin, bila tidak ada milik tarif kursus, bila tidak ada biaya admin bawaan di Pengaturan.</li>
+    <li>Siswa yang membayar dalam NT dollar punya harga dan biaya admin sendiri dalam NT$; aplikasi menghitungnya dalam rupiah dengan kurs hari ini.</li></ul>
+  <p><strong>Contoh:</strong> English · Private: harga 45.000, biaya admin 5.000 → fee tutor 40.000 per sesi.</p>
+</div>
+
+<div class="card prose" id="changes">
+  <h2>6. Mengubah data: pratinjau dan batalkan</h2>
+  <p><strong>Fungsinya:</strong> setiap perubahan menampilkan <strong>pratinjau</strong> (sebelum → sesudah, baris yang berubah ditandai) sebelum disimpan, dan perubahan terakhir bisa <strong>dibatalkan</strong>.</p>
+  <p><strong>Caranya:</strong> isi formulir → <em>Pratinjau</em> → periksa → <em>Simpan</em> (atau <em>Ubah</em> / <em>Batal</em>). Setelah disimpan, pesan hijau punya tombol <em>Batalkan</em>.</p>
+  <p><strong>Aturan:</strong> hanya perubahan terakhir Anda sendiri yang bisa dibatalkan, dan hanya bila belum diubah orang lain. Bila ada yang mengubahnya saat Anda melihat pratinjau, aplikasi berhenti dan meminta Anda memeriksa lagi.</p>
+  <p><strong>Contoh:</strong> Anda salah mengetik harga dan sudah menyimpan: tekan <em>Batalkan</em> di pesan.</p>
+</div>
+
+<div class="card prose" id="import">
+  <h2>7. Impor dari Excel CapyCourse</h2>
+  <p><strong>Fungsinya:</strong> memasukkan tutor, kursus tutor, siswa, tarif kursus dan pengaturan dari sheet CapyCourse ke aplikasi. Hanya kolom yang Anda ketik di Excel (judul biru) yang dibaca, tidak pernah kolom otomatis, dan file Excel tidak pernah diubah.</p>
+  <p><strong>Caranya:</strong></p>
+  <ol><li>Di OneDrive, buka workbook → <em>File</em> → <em>Save as</em> → <em>Download a copy</em>.</li>
+    <li>Di aplikasi: <em>Data</em> → <em>Pilih file</em> → pilih salinan yang diunduh → <em>Tampilkan pratinjau</em>.</li>
+    <li>Periksa daftar (baru, diperbarui, tidak berubah) → <em>Impor sekarang</em>.</li></ol>
+  <p><strong>Aturan:</strong> salinan pengaman dibuat lebih dulu. Data dicocokkan berdasarkan nama (tutor) dan nama + tutor (siswa). Impor lagi memperbarui yang berubah dan menambah yang baru; tidak ada yang dihapus. Online, file maksimal 4 MB; di PC ini boleh lebih besar.</p>
+  <p><strong>Contoh:</strong> Anda menambah dua siswa di Excel: impor lagi; pratinjau menunjukkan "2 baru".</p>
+</div>
+
+<div class="card prose" id="backup">
+  <h2>8. Cadangan dan salinan pengaman</h2>
+  <p><strong>Fungsinya:</strong> <em>Unduh cadangan</em> menyimpan semua data aplikasi dalam satu file. <em>Pulihkan</em> mengembalikan cadangan. <strong>Salinan pengaman</strong> dibuat otomatis sebelum setiap impor dan pemulihan.</p>
+  <p><strong>Caranya:</strong> <em>Data</em> → <em>Unduh cadangan</em>; untuk kembali: <em>Pulihkan dari file cadangan</em>, atau <em>Kembali ke salinan ini</em> → periksa angka sebelum/sesudah → <em>Pulihkan sekarang</em>.</p>
+  <p><strong>Aturan:</strong> pemulihan mengganti semuanya dengan salinan (salinan pengaman baru dibuat dulu, jadi bisa dibalik). Setelah itu Anda masuk lagi dengan kata sandi yang berlaku di salinan itu.</p>
+  <p><strong>Contoh:</strong> memindahkan data dari PC ini ke aplikasi online: unduh cadangan di sini, pulihkan di sana.</p>
+</div>
+
+<div class="card prose" id="profile">
+  <h2>9. Profil: bahasa, mata uang, waktu, tampilan</h2>
+  <p><strong>Fungsinya:</strong> pilihan Anda sendiri: Inggris atau Indonesia, rupiah atau NT dollar, waktu Indonesia (GMT+7) atau Taiwan (GMT+8), tampilan terang, gelap atau otomatis. Juga kata sandi Anda.</p>
+  <p><strong>Caranya:</strong> <em>Profil</em> (di HP: <em>Lainnya</em>) → pilih → <em>Simpan pilihan</em>.</p>
+  <p><strong>Aturan:</strong> setiap jumlah uang tampil dalam mata uang Anda, dengan mata uang lain kecil di bawahnya, memakai kurs hari ini (diperbarui sekali sehari, tertera di bawah setiap halaman). Di kolom jumlah, mata uang lain muncul di kanan bawah saat Anda mengetik.</p>
+  <p><strong>Contoh:</strong> pilih NT dollar: harga Rp 45.000 tampil sekitar NT$ 87, dengan Rp 45.000 di bawahnya.</p>
+</div>
+
+<div class="card prose" id="settings">
+  <h2>10. Pengaturan dan catatan perubahan</h2>
+  <p><strong>Fungsinya:</strong> nama sekolah, biaya admin bawaan, tanggal mulai, catatan kaki slip gaji dan penanda tangan (seperti Setup di Excel). Catatan perubahan menampilkan perubahan terbaru: kapan, siapa, apa.</p>
+  <p><strong>Caranya:</strong> <em>Pengaturan</em> → <em>Ubah pengaturan</em> → Pratinjau → Simpan.</p>
+  <p><strong>Aturan:</strong> biaya admin bawaan hanya dipakai bila siswa maupun tarif kursus tidak punya.</p>
+  <p><strong>Contoh:</strong> biaya admin bawaan 5.000; tarif kursus baru dengan biaya admin kosong memakai 5.000.</p>
+</div>
+{% endblock %}

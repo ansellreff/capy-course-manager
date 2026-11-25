@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.home') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('home.hello', name=g.user.name) }}</h1>
+  <p class="muted">{{ t('home.tutor_intro') }}</p></div></div>
+<div class="grid">
+  <div class="stat"><div class="label">{{ t('home.my_students') }}</div><div class="value">{{ students|length }}</div></div>
+</div>
+<div class="card">
+  <h2>{{ t('nav.my_students') }}</h2>
+  {% if students %}
+  {% include "_students_table.html" %}
+  {% else %}
+  <div class="empty"><strong>{{ t('home.tutor_empty_title') }}</strong>{{ t('home.tutor_empty_text') }}</div>
+  {% endif %}
+</div>
+<div class="card"><h2>{{ t('home.coming_title') }}</h2><p class="muted">{{ t('home.coming_tutor') }}</p></div>
+{% endblock %}

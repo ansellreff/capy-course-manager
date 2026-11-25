@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}User guide{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>User guide</h1><p class="muted">For version {{ version }} · 25 Nov 2026</p></div></div>
+<div class="card prose">
+  <h2>Contents</h2>
+  <ol class="toc">
+    <li><a href="#signin">Signing in</a></li><li><a href="#home">Home</a></li><li><a href="#students">Students</a></li>
+    <li><a href="#tutors">Tutors</a></li><li><a href="#rates">Course rates and the tutor's fee</a></li>
+    <li><a href="#changes">Changing something: preview and undo</a></li><li><a href="#import">Import from the CapyCourse Excel file</a></li>
+    <li><a href="#backup">Backups and safety copies</a></li><li><a href="#profile">Profile: language, currency, time, screen</a></li>
+    <li><a href="#settings">Settings and the change log</a></li>
+  </ol>
+</div>
+
+<div class="card prose" id="signin">
+  <h2>1. Signing in</h2>
+  <p><strong>What it does:</strong> everyone signs in with their own <strong>sign-in code</strong> (8 letters and numbers) and a password. Tutors can also use their e-mail. A parent uses the student's sign-in.</p>
+  <p><strong>How:</strong></p>
+  <ol><li>The admin tutor opens the person's page (Students or Tutors) and gives them the code shown under "Sign-in".</li>
+    <li>The first time, the person types only the code and taps <em>Sign in</em>.</li>
+    <li>They choose a password (at least 8 characters) and type it twice.</li>
+    <li>Next time: code (or e-mail) and password.</li></ol>
+  <p><strong>Rules:</strong> after 5 wrong passwords the account waits 15 minutes. A tutor sees only their own students; a student sees only their own page.</p>
+  <p><strong>Example:</strong> a new student gets the code <span class="code">K7MPQ2XA</span>, signs in with it, chooses a password, and from then on signs in with both.</p>
+</div>
+
+<div class="card prose" id="home">
+  <h2>2. Home</h2>
+  <p><strong>What it does:</strong> the first page after signing in. The admin tutor sees the number of active students, students on break, active tutors and <strong>students without a tutor</strong>, plus each tutor's number of students. A tutor sees their students. A student sees their course and price per session.</p>
+  <p><strong>How:</strong> tap <em>Home</em> in the menu (left on a PC, at the bottom on a phone).</p>
+  <p><strong>Rules:</strong> the numbers count by themselves; nothing is typed here.</p>
+  <p><strong>Example:</strong> "Students without a tutor: 2" lists those students; open one and choose a tutor.</p>
+</div>
+
+<div class="card prose" id="students">
+  <h2>3. Students</h2>
+  <p><strong>What it does:</strong> the list of all students with their tutor, subject, class type, price per session, tutor's fee and status.</p>
+  <p><strong>How:</strong></p>
+  <ol><li>Tap <em>Students</em>. Use the chips (All, Active, On break, Stopped) or the search box.</li>
+    <li>To add one: <em>Add student</em>, fill in the form, <em>Preview</em>, then <em>Save</em>.</li>
+    <li>To change one: open the student, <em>Edit student</em>.</li>
+    <li><em>Download for Excel</em> saves the list as a file Excel opens.</li></ol>
+  <p><strong>Rules:</strong> students are never deleted: set the status to <em>Stopped</em>. A stopped student can't sign in. Leave the <em>subject</em> empty to use the tutor's course (when the tutor has one), the <em>price</em> empty to use the course rate, and the <em>admin fee</em> empty to follow the rules in part 5.</p>
+  <p><strong>Example:</strong> a student pays 60,000 per session instead of the usual rate: type 60000 in <em>Price per session</em>.</p>
+</div>
+
+<div class="card prose" id="tutors">
+  <h2>4. Tutors</h2>
+  <p><strong>What it does:</strong> the list of tutors with their courses, number of students, start date and whether they are active.</p>
+  <p><strong>How:</strong> <em>Tutors</em> → <em>Add tutor</em>, or open a tutor → <em>Edit tutor</em>. Tick the courses they teach. Their page shows their bank details, sign-in code and students.</p>
+  <p><strong>Rules:</strong> tutors are never deleted: untick <em>Active</em>. <em>Admin fee free</em> means no admin fee is kept from their lessons.</p>
+  <p><strong>Example:</strong> a tutor starts teaching Mandarin too: open them, tick <em>Mandarin</em>, Preview, Save.</p>
+</div>
+
+<div class="card prose" id="rates">
+  <h2>5. Course rates and the tutor's fee</h2>
+  <p><strong>What it does:</strong> the usual price and admin fee per subject and class type (for example English · Kids). The <strong>tutor's fee per session</strong> is worked out by itself: price − admin fee.</p>
+  <p><strong>How:</strong> <em>Course rates</em> → <em>Edit</em> on a row, or <em>Add course rate</em>.</p>
+  <p><strong>Rules (the same as the CapyCourse Excel file):</strong></p>
+  <ul><li>Price: the student's own price, else the course rate.</li>
+    <li>Admin fee: the student's own (0 = none), else 0 for an admin-fee-free tutor, else the course rate's, else the default admin fee in Settings.</li>
+    <li>A student who pays in NT dollars has their own price and admin fee in NT$; the app counts them in rupiah at today's rate.</li></ul>
+  <p><strong>Example:</strong> English · Private: price 45,000, admin fee 5,000 → the tutor's fee is 40,000 per session.</p>
+</div>
+
+<div class="card prose" id="changes">
+  <h2>6. Changing something: preview and undo</h2>
+  <p><strong>What it does:</strong> every change shows a <strong>preview</strong> (before → after, changed rows marked) before anything is saved, and the last change can be <strong>undone</strong>.</p>
+  <p><strong>How:</strong> fill in the form → <em>Preview</em> → check → <em>Save</em> (or <em>Edit</em> / <em>Cancel</em>). After saving, the green message has an <em>Undo</em> button.</p>
+  <p><strong>Rules:</strong> only your own last change can be undone, and only if nobody changed the record since. If someone changed it while you were looking at the preview, the app stops and asks you to look again.</p>
+  <p><strong>Example:</strong> you typed the wrong price and saved: tap <em>Undo</em> in the message.</p>
+</div>
+
+<div class="card prose" id="import">
+  <h2>7. Import from the CapyCourse Excel file</h2>
+  <p><strong>What it does:</strong> brings the tutors, tutor courses, students, course rates and settings from the CapyCourse sheets into the app. It reads only the columns you type in Excel (blue headers), never the automatic ones, and never changes the Excel file.</p>
+  <p><strong>How:</strong></p>
+  <ol><li>In OneDrive, open the workbook → <em>File</em> → <em>Save as</em> → <em>Download a copy</em>.</li>
+    <li>In the app: <em>Data</em> → <em>Choose file</em> → pick the downloaded copy → <em>Show preview</em>.</li>
+    <li>Check the lists (new, update, no change) → <em>Import now</em>.</li></ol>
+  <p><strong>Rules:</strong> a safety copy is made first. Records are matched by name (tutors) and name + tutor (students). Importing again updates what changed and adds what is new; nothing is deleted. Online, the file can be at most 4 MB; on this PC it can be bigger.</p>
+  <p><strong>Example:</strong> you added two students in Excel: import again; the preview shows "2 new".</p>
+</div>
+
+<div class="card prose" id="backup">
+  <h2>8. Backups and safety copies</h2>
+  <p><strong>What it does:</strong> <em>Download backup</em> saves all the app's data in one file. <em>Restore</em> puts a backup back. A <strong>safety copy</strong> (checkpoint) is made by itself before every import and restore.</p>
+  <p><strong>How:</strong> <em>Data</em> → <em>Download backup</em>; to go back: <em>Restore from a backup file</em>, or <em>Go back to this copy</em> next to a safety copy → check the before/after numbers → <em>Restore now</em>.</p>
+  <p><strong>Rules:</strong> a restore replaces everything with the copy (a new safety copy is made first, so it can be reversed). Afterwards you sign in again, with the password that was valid in the copy.</p>
+  <p><strong>Example:</strong> moving the data from this PC to the online app: download a backup here, restore it there.</p>
+</div>
+
+<div class="card prose" id="profile">
+  <h2>9. Profile: language, currency, time, screen</h2>
+  <p><strong>What it does:</strong> your own choices: English or Indonesian, rupiah or NT dollars, Indonesia time (GMT+7) or Taiwan time (GMT+8), light, dark or automatic screen. And your password.</p>
+  <p><strong>How:</strong> <em>Profile</em> (on a phone: <em>More</em>) → choose → <em>Save choices</em>.</p>
+  <p><strong>Rules:</strong> every amount shows in your currency, with the other currency small underneath, at today's rate (updated once a day, shown at the bottom of every page). In amount fields the other currency shows at the bottom right while you type.</p>
+  <p><strong>Example:</strong> choose NT dollars: a price of Rp 45,000 shows as about NT$ 87, with Rp 45,000 underneath.</p>
+</div>
+
+<div class="card prose" id="settings">
+  <h2>10. Settings and the change log</h2>
+  <p><strong>What it does:</strong> the school name, the default admin fee, the start date, the salary slip footer and who signs it (as in the Excel Setup). The change log lists the latest changes: when, who, what.</p>
+  <p><strong>How:</strong> <em>Settings</em> → <em>Change settings</em> → Preview → Save.</p>
+  <p><strong>Rules:</strong> the default admin fee is used only when neither the student nor the course rate has one.</p>
+  <p><strong>Example:</strong> the default admin fee is 5,000; a new course rate with an empty admin fee uses 5,000.</p>
+</div>
+{% endblock %}

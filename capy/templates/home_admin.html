@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.home') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ t('home.hello', name=g.user.name) }}</h1>
+    <p class="muted">{{ t('home.admin_intro') }}</p></div>
+  <div class="btn-row">
+    <a class="btn btn-primary" href="{{ url_for('main.edit', entity='student') }}">{{ t('student.add') }}</a>
+    <a class="btn" href="{{ url_for('main.edit', entity='tutor') }}">{{ t('tutor.add') }}</a>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="stat"><div class="label">{{ t('home.active_students') }}</div><div class="value">{{ stats.active }}</div></div>
+  <div class="stat"><div class="label">{{ t('home.on_break') }}</div><div class="value">{{ stats['break'] }}</div></div>
+  <div class="stat"><div class="label">{{ t('home.active_tutors') }}</div><div class="value">{{ stats.tutors|length }}</div></div>
+  <div class="stat"><div class="label">{{ t('home.no_tutor') }}</div><div class="value">{{ stats.no_tutor|length }}</div></div>
+</div>
+
+{% if not stats.tutors and not stats.active %}
+<div class="card empty">
+  <strong>{{ t('home.empty_title') }}</strong>
+  <p>{{ t('home.empty_text') }}</p>
+  <div class="btn-row center">
+    <a class="btn btn-primary" href="{{ url_for('data.page') }}">{{ t('import.title') }}</a>
+  </div>
+</div>
+{% endif %}
+
+{% if stats.no_tutor %}
+<div class="notice"><strong>{{ t('home.no_tutor_title', n=stats.no_tutor|length) }}</strong>
+  {% for s in stats.no_tutor[:8] %}<a href="{{ url_for('main.student', row_id=s.id) }}">{{ s.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+</div>
+{% endif %}
+
+{% if stats.tutors %}
+<div class="card">
+  <h2>{{ t('home.tutors_now') }}</h2>
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('field.name') }}</th><th>{{ t('field.courses') }}</th><th class="num">{{ t('tutor.n_students') }}</th></tr></thead>
+    <tbody>
+    {% for tu in stats.tutors %}
+      <tr><td data-label="{{ t('field.name') }}"><a class="row-link" href="{{ url_for('main.tutor', row_id=tu.id) }}">{{ tu.name }}</a>
+          {% if tu.admin_fee_free %}<span class="badge badge-accent">{{ t('tutor.free_badge') }}</span>{% endif %}</td>
+        <td data-label="{{ t('field.courses') }}">{{ tu.courses|join(', ') or '—' }}</td>
+        <td class="num" data-label="{{ t('tutor.n_students') }}">{{ tu.n_students }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>{{ t('home.coming_title') }}</h2>
+  <p class="muted">{{ t('home.coming_text') }}</p>
+</div>
+{% endblock %}

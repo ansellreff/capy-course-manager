@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.students') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ t('nav.students') if g.user.role == 'admin' else t('nav.my_students') }}</h1>
+    <p class="muted">{{ t('students.count', n=counts.all) }}</p></div>
+  {% if g.user.role == 'admin' %}
+  <div class="btn-row">
+    <a class="btn" href="{{ url_for('main.students_csv') }}">{{ t('students.download') }}</a>
+    <a class="btn btn-primary" href="{{ url_for('main.edit', entity='student') }}">{{ t('student.add') }}</a>
+  </div>
+  {% endif %}
+</div>
+<nav class="chips" aria-label="{{ t('field.status') }}">
+  {% for key in ('all', 'active', 'break', 'stopped') %}
+  <a class="chip" href="{{ url_for('main.students', status=key, q=q or None) }}"{% if status == key %} aria-current="true"{% endif %}>
+    {{ t('status.' ~ key) }} ({{ counts[key] }})</a>
+  {% endfor %}
+</nav>
+<form class="search" method="get" role="search">
+  <input type="hidden" name="status" value="{{ status }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ t('students.search') }}" aria-label="{{ t('students.search') }}">
+  <button class="btn" type="submit">{{ t('students.search_button') }}</button>
+</form>
+<div class="card">
+  {% if students %}
+  {% include "_students_table.html" %}
+  {% elif counts.all %}
+  <div class="empty"><strong>{{ t('students.none_found') }}</strong>{{ t('students.none_found_text') }}</div>
+  {% else %}
+  <div class="empty"><strong>{{ t('students.empty_title') }}</strong>
+    {{ t('students.empty_text') if g.user.role == 'admin' else t('home.tutor_empty_text') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

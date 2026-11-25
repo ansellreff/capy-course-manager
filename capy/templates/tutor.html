@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ tutor.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><a href="{{ url_for('main.tutors') }}">← {{ t('nav.tutors') }}</a>
+    <h1>{{ tutor.name }} {% if not tutor.active %}<span class="badge badge-stopped">{{ t('tutor.inactive') }}</span>{% endif %}</h1>
+    <p class="muted">{{ tutor.courses|join(', ') or t('tutor.no_courses') }}</p></div>
+  <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('main.edit', entity='tutor', row_id=tutor.id) }}">{{ t('tutor.edit') }}</a></div>
+</div>
+<div class="grid-2">
+  <div class="card">
+    <h2>{{ t('tutor.details') }}</h2>
+    <dl class="facts">
+      <dt>{{ t('field.slip_name') }}</dt><dd>{{ tutor.slip_name or '—' }}</dd>
+      <dt>{{ t('field.admin_fee_free') }}</dt><dd>{{ t('yes') if tutor.admin_fee_free else t('no') }}</dd>
+      <dt>{{ t('field.email') }}</dt><dd>{{ tutor.email or '—' }}</dd>
+      <dt>{{ t('field.phone') }}</dt><dd>{{ tutor.phone or '—' }}</dd>
+      <dt>{{ t('field.started_on') }}</dt><dd>{{ nice_date(tutor.started_on) }}</dd>
+      {% if tutor.note %}<dt>{{ t('field.note') }}</dt><dd>{{ tutor.note }}</dd>{% endif %}
+    </dl>
+  </div>
+  <div class="card">
+    <h2>{{ t('tutor.bank') }}</h2>
+    <dl class="facts">
+      <dt>{{ t('field.bank') }}</dt><dd>{{ tutor.bank or '—' }}</dd>
+      <dt>{{ t('field.account_number') }}</dt><dd>{{ tutor.account_number or '—' }}</dd>
+      <dt>{{ t('field.account_holder') }}</dt><dd>{{ tutor.account_holder or '—' }}</dd>
+    </dl>
+    <h3>{{ t('signin.title') }}</h3>
+    <p>{{ t('signin.code_is') }} <span class="code">{{ tutor.code }}</span></p>
+    <p class="muted small">{{ t('signin.tutor_help') }}</p>
+  </div>
+</div>
+<div class="card">
+  <h2>{{ t('tutor.students_title', n=students|length) }}</h2>
+  {% if students %}{% include "_students_table.html" %}
+  {% else %}<div class="empty"><strong>{{ t('tutor.no_students') }}</strong>{{ t('tutor.no_students_text') }}</div>{% endif %}
+</div>
+{% endblock %}

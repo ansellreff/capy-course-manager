@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.whats_new') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('nav.whats_new') }}</h1><p class="muted">{{ t('whats_new.intro') }}</p></div></div>
+{% for e in entries %}
+<div class="card prose">
+  <h2>{{ t('footer.version') }} {{ e.version }} · {{ e.title }}</h2>
+  <p class="muted">{{ e.date }}</p>
+  <ul>{% for item in e['items'] %}<li>{{ item }}</li>{% endfor %}</ul>
+</div>
+{% endfor %}
+{% endblock %}

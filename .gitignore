@@ -1,0 +1,15 @@
+# Python libraries and portable tools (rebuilt, never committed)
+.venv/
+.tools/
+node_modules/
+__pycache__/
+.pytest_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# The owner's materials and real data (private, never committed or deployed)
+materials/
+data/

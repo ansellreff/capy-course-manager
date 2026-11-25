@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ t('first.title') }}{% endblock %}
+{% block auth %}
+<h1>{{ t('first.title') }}</h1>
+<p>{{ t('first.hello', name=person.name) }}</p>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="field"><label for="password">{{ t('first.password') }}</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8">
+    <span class="help">{{ t('password.rule') }}</span></div>
+  <div class="field"><label for="password2">{{ t('first.password2') }}</label>
+    <input id="password2" name="password2" type="password" autocomplete="new-password" required minlength="8"></div>
+  <div class="btn-row"><button class="btn btn-primary" type="submit">{{ t('first.button') }}</button></div>
+</form>
+{% endblock %}

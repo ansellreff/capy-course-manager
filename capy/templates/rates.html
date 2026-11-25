@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.rates') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ t('nav.rates') }}</h1><p class="muted">{{ t('rates.intro') }}</p></div>
+  <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('main.edit', entity='rate') }}">{{ t('rate.add') }}</a></div>
+</div>
+<div class="card">
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('field.subject') }}</th><th>{{ t('field.class_type') }}</th><th class="num">{{ t('field.price') }}</th>
+      <th class="num">{{ t('field.admin_fee') }}</th><th class="num">{{ t('student.tutor_fee') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rates %}
+    <tr>
+      <td data-label="{{ t('field.subject') }}"><strong>{{ r.subject }}</strong></td>
+      <td data-label="{{ t('field.class_type') }}">{{ r.class_type }}</td>
+      <td class="num" data-label="{{ t('field.price') }}">{% set m = money(r.price) %}<span class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></span></td>
+      <td class="num" data-label="{{ t('field.admin_fee') }}">{% set m = money(r.admin_used) %}<span class="amount">{{ m.main }}<span class="other">{% if r.admin_fee is none %}{{ t('rates.default') }}{% else %}{{ m.other }}{% endif %}</span></span></td>
+      <td class="num" data-label="{{ t('student.tutor_fee') }}">{% set m = money(r.tutor_fee) %}<span class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></span></td>
+      <td data-label=""><a href="{{ url_for('main.edit', entity='rate', row_id=r.id) }}">{{ t('edit.button') }}</a></td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+</div>
+{% endblock %}

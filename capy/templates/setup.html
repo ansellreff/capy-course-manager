@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ t('setup.title') }}{% endblock %}
+{% block auth %}
+<h1>{{ t('setup.title') }}</h1>
+<p class="muted">{{ t('setup.intro') }}</p>
+{% if code_missing %}
+<div class="notice">{{ t('setup.code_missing') }}</div>
+{% else %}
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  {% if online %}
+  <div class="field"><label for="setup_code">{{ t('setup.code') }}</label>
+    <input id="setup_code" name="setup_code" type="password" required>
+    <span class="help">{{ t('setup.code_help') }}</span></div>
+  {% endif %}
+  <div class="field"><label for="name">{{ t('setup.name') }}</label>
+    <input id="name" name="name" type="text" autocomplete="name" required></div>
+  <div class="field"><label for="email">{{ t('setup.email') }}</label>
+    <input id="email" name="email" type="email" autocomplete="email" required></div>
+  <div class="field"><label for="password">{{ t('first.password') }}</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8">
+    <span class="help">{{ t('password.rule') }}</span></div>
+  <div class="field"><label for="password2">{{ t('first.password2') }}</label>
+    <input id="password2" name="password2" type="password" autocomplete="new-password" required minlength="8"></div>
+  <div class="btn-row"><button class="btn btn-primary" type="submit">{{ t('setup.button') }}</button></div>
+</form>
+{% endif %}
+{% endblock %}
