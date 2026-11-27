@@ -62,7 +62,8 @@ def test_remove_practice_data_removes_exactly_it(admin, app):
     post(admin, "/data/practice/remove", {"confirm": "yes"})
     with app.app_context():
         db = get_db()
-        assert practice_counts(db) == {"people": 0, "lessons": 0, "payments": 0}
+        assert practice_counts(db) == {"people": 0, "lessons": 0, "payments": 0, "expenses": 0}
+        assert db.value("SELECT COUNT(*) FROM teaching_hours") == 0
         assert db.value("SELECT COUNT(*) FROM users WHERE id = ?", pid) == 1          # the real ones stay
         assert db.value("SELECT COUNT(*) FROM tutors WHERE id = ?", tid) == 1
         assert not any(os.path.exists(storage.path(f)) for f in files)
@@ -84,3 +85,39 @@ def test_the_excel_copy_has_the_payment_accounts(admin, app, tmp_path):
         assert verify(db, out, source) == []
     ws = load_workbook(out)[SETUP]
     assert ws["AV5"].value.startswith("Payment account") and ws["AX6"].value == "0012345678"
+
+
+def test_practice_lesson_reports_expenses_and_teaching_hours(admin, app, tmp_path):
+    """0.10 (owner): made-up reports, expenses and teaching hours to review the new features; never in the Excel."""
+    from test_excel_export import import_it
+    from capy.excel_export import export, verify
+    import_it(admin)
+    add(admin, "account", ACCOUNT)
+    add(admin, "expense", {"day": "2026-11-02", "category": "Rent", "what": "Real rent", "amount": "100000",
+                           "paid_from": "", "note": ""})
+    add_practice(app)
+    with app.app_context():
+        db = get_db()
+        reports = db.all("SELECT topic, homework, notes, report_shared_at FROM lessons WHERE attendance = 'present' "
+                         "AND topic IS NOT NULL")
+        assert len(reports) >= 6 and all(r["homework"] for r in reports)
+        assert sum(1 for r in reports if r["report_shared_at"]) == 1
+        assert db.value("SELECT COUNT(*) FROM expenses WHERE is_practice = 1") >= 6
+        assert db.value("SELECT COUNT(*) FROM teaching_hours") == 7
+        from capy.practice import add_practice_extras
+        from capy import schedule
+        assert add_practice_extras(db, schedule.today_in("+7"))["expenses"] == 0      # once only
+    page = admin.get("/money/expenses").data.decode()
+    assert "Room rent (practice)" in page and "Practice (made-up) expenses are included" in page
+    assert "Practice Tutor Maya" in admin.get("/schedule/free").data.decode()
+    with app.app_context():                                       # the Excel copy: only the real expense
+        db = get_db()
+        src_dir = os.path.join(app.config["EXCEL_DIR"], "source")
+        source = os.path.join(src_dir, sorted(os.listdir(src_dir))[0])
+        out = str(tmp_path / "copy.xlsx")
+        export(db, source, out)
+        assert verify(db, out, source) == []
+    from openpyxl import load_workbook
+    ws = load_workbook(out)["CAPY EXPENSES"]
+    whats = [ws.cell(r, 3).value for r in range(5, 20) if ws.cell(r, 3).value]
+    assert whats == ["Real rent"]

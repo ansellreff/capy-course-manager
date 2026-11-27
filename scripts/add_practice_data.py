@@ -21,7 +21,7 @@ from capy import create_app  # noqa: E402
 from capy import storage  # noqa: E402
 from capy.backup import make_checkpoint  # noqa: E402
 from capy.db import get_db  # noqa: E402
-from capy.practice import add_practice_data  # noqa: E402
+from capy.practice import add_practice_data, add_practice_extras  # noqa: E402
 
 RECEIPT = """<!doctype html><html><head><meta charset="utf-8"><style>
 body{{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:#eef2f7}}
@@ -38,6 +38,15 @@ padding:6px;border-radius:8px}}</style></head><body><div class="r"><div class="o
 
 def main():
     app = create_app({"TESTING": True})
+    with app.app_context():                     # practice data already there: only what is new (0.10)
+        db = get_db()
+        if db.value("SELECT COUNT(*) FROM users WHERE is_practice = 1"):
+            from capy import schedule
+            make_checkpoint(db, "Before adding practice reports, expenses and teaching hours")
+            added = add_practice_extras(db, schedule.today_in("+7"))
+            db.commit()
+            print("Practice data was already there; added:", added)
+            return
     with sync_playwright() as p, app.app_context():
         browser = p.chromium.launch(channel="msedge", headless=True)
         page = browser.new_page(viewport={"width": 360, "height": 640}, device_scale_factor=2)

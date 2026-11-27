@@ -20,7 +20,7 @@ def a_plain_lesson(admin, cid, day):
 
 def numbers(page: str, label: str) -> str:
     """The text right after a line's label on the month page."""
-    return re.search(re.escape(label) + r"(?:</strong>)?</dt><dd[^>]*>(?:<strong>)?([^<]+)", page).group(1)
+    return re.search(re.escape(label) + r"(?:</a>|</strong>)*</dt><dd[^>]*>(?:<strong>)?([^<]+)", page).group(1)
 
 
 def test_billed_kept_owed_received_and_paid_in_advance(admin, app):
@@ -143,3 +143,30 @@ def test_only_the_admin_tutor_sees_the_money(admin, client):
     for url in ("/money", "/money/year", "/money/students", "/money/owing", "/data/"):
         assert client.get(url).status_code == 403, url
     assert post(client, "/data/excel").status_code == 403              # the Excel file: the admin tutor only
+
+
+def test_every_number_opens_how_it_adds_up(admin, client):
+    """Owner, 27 Nov 2026: tapping CapyCourse kept (and every other number) shows where it comes from."""
+    tid, pid, cid, lid = a_lesson(admin)                       # Rp 45,000 billed, Rp 40,000 pay, Rp 5,000 kept
+    month = today()[:7]
+    page = admin.get(f"/money?month={month}").data.decode()
+    assert f'href="/money/details?month={month}#kept"' in page and f"/money/details?month={month}#received" in page
+    d = admin.get(f"/money/details?month={month}").data.decode()
+    assert "How the month adds up" in d and "= CapyCourse kept" in d
+    assert "Rp 45,000" in d and "Rp 40,000" in d and "Rp 5,000" in d          # billed − pay = kept
+    assert f"/tutor-pay/{tid}/{month}" in d and f"/lessons/{lid}" in d       # the tutor's month, the lesson itself
+    year = admin.get(f"/money/year?year={month[:4]}").data.decode()
+    assert f"/money/details?month={month}#kept" in year
+    sign_in_with_code(admin, client, f"/tutors/{tid}", "tutorpass1")
+    assert client.get("/money/details").status_code == 403
+
+def test_a_correction_with_received_counts_as_received_like_the_excel(admin):
+    """Checked in Excel itself (27 Nov 2026): RECORDS counts Received ✓ on a correction of a student as received
+    (not owed); the app follows it."""
+    from test_tutor_pay import import_bytes
+    import_bytes(admin, changed_workbook(**{"CAPYCOURSE LESSONS!B7": 46301, "CAPYCOURSE LESSONS!C7": "Ayu",
+                                            "CAPYCOURSE LESSONS!D7": "Correction", "CAPYCOURSE LESSONS!E7": 1,
+                                            "CAPYCOURSE LESSONS!M7": "✓"}))
+    page = admin.get("/money?month=2026-10").data.decode()
+    assert numbers(page, "Received</a>") == "Rp 60,000"           # the correction with ✓
+    assert "Rp 60,000" in numbers(page, "Still owed</a>")         # the lesson without ✓

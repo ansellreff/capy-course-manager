@@ -3,6 +3,7 @@
 {% macro money_tabs(here, month=None, year=None) -%}
 <nav class="chips" aria-label="{{ t('nav.money') }}">
   <a class="chip" href="{{ url_for('money.month', month=month) }}"{% if here == 'month' %} aria-current="true"{% endif %}>{{ t('money.tab_month') }}</a>
+  <a class="chip" href="{{ url_for('money.details', month=month) }}"{% if here == 'details' %} aria-current="true"{% endif %}>{{ t('money.tab_details') }}</a>
   <a class="chip" href="{{ url_for('money.year', year=year or (month[:4] if month else none)) }}"{% if here == 'year' %} aria-current="true"{% endif %}>{{ t('money.tab_year') }}</a>
   <a class="chip" href="{{ url_for('money.students', month=month) if month else url_for('money.students', year=year) }}"{% if here == 'students' %} aria-current="true"{% endif %}>{{ t('money.tab_students') }}</a>
   <a class="chip" href="{{ url_for('money.who_owes') }}"{% if here == 'owing' %} aria-current="true"{% endif %}>{{ t('money.tab_owing') }}</a>

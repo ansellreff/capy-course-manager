@@ -141,6 +141,8 @@ def items(db, rules: Rules, prefix: str, tutor_id: int | None = None) -> dict[in
              "student": r["student_name"] or "", "note": r["note"], "editable": r["source"] == "app",
              # did the student pay this lesson? (Excel: Received ✓); bonuses and corrections: not a student's lesson
              "student_paid": bool(r["received"]) if lesson_row else None, "tutor_id": r["tutor_id"],
+             # Received ✓ on any Excel row (also a correction of a student): what RECORDS T counts (money overview)
+             "excel_received": bool(r["received"]) if r["source"] == "excel" else None,
              "paid_into": r["paid_into"],
              "received_on": (r["received_on"] or r["day"]) if r["received"] else None,
              **rules.row(tutor, r["kind"], r["student_name"], r["sessions"], r["price"], r["pay"], r["paid_into"],

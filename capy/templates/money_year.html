@@ -18,14 +18,15 @@
     <thead><tr><th>{{ t('money.line_head') }}</th>{% for mm in ym.months %}<th class="num"><a href="{{ url_for('money.month', month=mm) }}">{{ month_label(mm) }}</a></th>{% endfor %}<th class="num">{{ t('money.total') }}</th></tr></thead>
     <tbody>{% for k in ('billed', 'pay', 'bonus', 'kept', 'sessions', 'tutors', 'students', 'salaries_paid', 'still_to_pay') %}
       <tr{% if k == 'kept' %} class="total-row"{% endif %}><th scope="row">{{ t('money.line.' ~ k) }}</th>
-        {% for mm in ym.months %}{% set v = ym.table[mm][k] %}<td class="num">{% if k in ('sessions', 'tutors', 'students') %}{{ num(v) if v else '' }}{% else %}{{ fmt(v, 'IDR', g.lang) if v else '' }}{% endif %}</td>{% endfor %}
+        {#- each number opens where it comes from (the month's breakdown, per student, or the tutors' pay) -#}
+        {% for mm in ym.months %}{% set v = ym.table[mm][k] %}{% set href = url_for('money.students', month=mm) if k == 'students' else (url_for('tutorpay.month', month=mm) if k in ('salaries_paid', 'still_to_pay') else url_for('money.details', month=mm) ~ ('#billed' if k == 'billed' else ('#kept' if k in ('kept', 'bonus') else '#tutors'))) %}<td class="num">{% if v %}<a class="num-link" href="{{ href }}">{% if k in ('sessions', 'tutors', 'students') %}{{ num(v) }}{% else %}{{ fmt(v, 'IDR', g.lang) }}{% endif %}</a>{% endif %}</td>{% endfor %}
         {% set v = ym.total[k] %}<td class="num"><strong>{% if k in ('sessions', 'tutors', 'students') %}{{ num(v) }}{% else %}{{ fmt(v, 'IDR', g.lang) }}{% endif %}</strong></td></tr>
     {% endfor %}
       <tr><th scope="row"><a href="{{ url_for('money.expenses', month=year ~ '-01') }}">{{ t('money.line.expenses') }}</a></th>
-        {% for mm in ym.months %}<td class="num">{{ fmt(ex.spent[mm], 'IDR', g.lang) if ex.spent[mm] else '' }}</td>{% endfor %}
+        {% for mm in ym.months %}<td class="num">{% if ex.spent[mm] %}<a class="num-link" href="{{ url_for('money.expenses', month=mm) }}">{{ fmt(ex.spent[mm], 'IDR', g.lang) }}</a>{% endif %}</td>{% endfor %}
         <td class="num"><strong>{{ fmt(ex.total, 'IDR', g.lang) }}</strong></td></tr>
       <tr class="total-row"><th scope="row">{{ t('money.line.net') }}</th>
-        {% for mm in ym.months %}{% set v = ex.net[mm] %}<td class="num{% if v < 0 %} warn-text{% endif %}">{{ fmt(v, 'IDR', g.lang) if v else '' }}</td>{% endfor %}
+        {% for mm in ym.months %}{% set v = ex.net[mm] %}<td class="num{% if v < 0 %} warn-text{% endif %}">{% if v %}<a class="num-link" href="{{ url_for('money.details', month=mm) }}#net">{{ fmt(v, 'IDR', g.lang) }}</a>{% endif %}</td>{% endfor %}
         <td class="num{% if ex.net_total < 0 %} warn-text{% endif %}"><strong>{{ fmt(ex.net_total, 'IDR', g.lang) }}</strong></td></tr>
     </tbody></table></div>
 </section>
@@ -58,12 +59,14 @@
   <h2>{{ t('money.accounts_title', year=year) }}</h2>
   {% if accounts %}
   <div class="table-wrap"><table class="list stack">
-    <thead><tr><th>{{ t('money.account') }}</th><th class="num">{{ t('money.in') }}</th><th class="num">{{ t('money.out') }}</th><th class="num">{{ t('money.net') }}</th></tr></thead>
+    <thead><tr><th>{{ t('money.account') }}</th><th class="num">{{ t('money.in') }}</th><th class="num">{{ t('money.out') }}</th><th class="num">{{ t('money.net') }}</th><th class="num">{{ t('money.line.expenses') }}</th><th class="num">{{ t('money.left') }}</th></tr></thead>
     <tbody>{% for a in accounts %}
       <tr><td data-label="{{ t('money.account') }}">{{ a.account or t('money.no_account') }}</td>
         <td class="num" data-label="{{ t('money.in') }}">{{ fmt(a['in'], 'IDR', g.lang) }}</td>
         <td class="num" data-label="{{ t('money.out') }}">{{ fmt(a.out, 'IDR', g.lang) }}</td>
-        <td class="num" data-label="{{ t('money.net') }}"><strong>{{ fmt(a.net, 'IDR', g.lang) }}</strong></td></tr>
+        <td class="num" data-label="{{ t('money.net') }}">{{ fmt(a.net, 'IDR', g.lang) }}</td>
+        <td class="num" data-label="{{ t('money.line.expenses') }}">{{ fmt(a.spent, 'IDR', g.lang) }}</td>
+        <td class="num{% if a.left < 0 %} warn-text{% endif %}" data-label="{{ t('money.left') }}"><strong>{{ fmt(a.left, 'IDR', g.lang) }}</strong></td></tr>
     {% endfor %}</tbody></table></div>
   {% else %}<p class="muted">{{ t('money.no_accounts') }}</p>{% endif %}
 </section>

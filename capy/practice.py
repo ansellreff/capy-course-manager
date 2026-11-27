@@ -136,6 +136,7 @@ def add_practice_data(db, proof_file, today: date | None = None) -> dict:
             elif status == "pending":
                 db.update("lessons", lid, {"pay_status": "pending", "payment_id": pid})
     add_practice_pay(db, today)
+    add_practice_extras(db, today)
     db.insert("change_log", {"at": now_utc(), "user_id": admin["id"], "who": f"{admin['name']} (by Claude)",
                              "entity": "practice", "action": "practice_added",
                              "after": f"{len(people)} students, {n_lessons} lessons, {n_payments} proofs"})
@@ -169,12 +170,94 @@ def add_practice_pay(db, today: date) -> int:
     return 3
 
 
+# 0.10 (owner, 27 Nov 2026: "make a fictional practice data also for the lesson report and expenses"): made-up
+# lesson reports, expenses and teaching hours, all marked practice, never in the Excel copy, removed with the rest
+PRACTICE_REPORTS = {
+    "English": [("Simple past tense: regular and irregular verbs", "Workbook page 12, exercises 1-5",
+                 "Good progress; still mixes up went / goed. (practice)"),
+                ("Reading: a short story, new words", "Read page 20 aloud twice; learn 10 words",
+                 "Reads well; needs help with pronunciation of -ed. (practice)"),
+                ("Speaking: talking about the weekend", "Write 5 sentences about your weekend",
+                 "Shy at first, then spoke a lot. (practice)"),
+                ("Present perfect: have you ever ...?", "Exercises 3 and 4, page 31", "")],
+    "Mandarin": [("Numbers 1-100 and telling the time", "Write the times 7:15, 9:30 and 12:45 in characters",
+                  "Tones on 四 and 十 need practice. (practice)"),
+                 ("Food and drinks: ordering at a restaurant", "Learn 8 new words; role play with a family member",
+                  "Very motivated; loves the food topic. (practice)")],
+}
+PRACTICE_EXPENSES = [  # (days back, category, what for, amount, account no. or None (cash), note)
+    (2, "Rent", "Room rent (practice)", 1500000, 0, "Monthly rent for the classroom"),
+    (5, "Internet & phone", "Internet and phone (practice)", 350000, 0, ""),
+    (8, "Teaching materials", "Workbooks and printing (practice)", 220000, None, "Paid in cash"),
+    (12, "Marketing", "Instagram ad (practice)", 150000, 0, "One week, new students"),
+    (16, "Transport", "Taxi to a home lesson (practice)", 45000, None, ""),
+    (20, "Bank fees", "Monthly bank fee (practice)", 15000, 0, ""),
+    (33, "Rent", "Room rent, last month (practice)", 1500000, 0, ""),
+    (38, "Teaching materials", "Mandarin flash cards (practice)", 600, "ntd", "Bought in Taiwan"),
+]
+PRACTICE_HOURS = [  # (tutor no., weekday, from, until)
+    (0, 0, "14:00", "20:00"), (0, 2, "14:00", "20:00"), (0, 4, "13:00", "18:00"), (0, 5, "09:00", "12:00"),
+    (1, 1, "16:00", "21:00"), (1, 3, "16:00", "21:00"), (1, 6, "10:00", "14:00"),
+]
+
+
+def add_practice_extras(db, today: date) -> dict:
+    """Lesson reports (topic, homework, notes; one shared), expenses and teaching hours for the practice data, each
+    part once (also for practice data made before 0.10). Returns what was added."""
+    out = {"reports": 0, "expenses": 0, "hours": 0}
+    tutors = [r["id"] for r in db.all("SELECT t.id FROM tutors t JOIN users u ON u.id = t.user_id "
+                                      "WHERE u.is_practice = 1 ORDER BY t.id")]
+    if not tutors:
+        return out
+    seen: dict[str, int] = {}
+    lessons = db.all("SELECT l.id, l.attendance, st.subject FROM lessons l JOIN students st ON st.id = l.student_id "
+                     "JOIN users u ON u.id = st.user_id WHERE u.is_practice = 1 AND l.attendance IS NOT NULL "
+                     "AND (l.topic IS NULL OR l.topic = 'Practice lesson') ORDER BY l.start_utc")
+    for les in lessons:
+        if les["attendance"] != "present":
+            db.update("lessons", les["id"], {"topic": None, "homework": None,
+                                             "notes": "Absent: ill, the parents sent a message (practice)"})
+        else:
+            choices = PRACTICE_REPORTS.get(les["subject"] or "English", PRACTICE_REPORTS["English"])
+            i = seen.get(les["subject"], 0)
+            seen[les["subject"]] = i + 1
+            topic, homework, notes = choices[i % len(choices)]
+            db.update("lessons", les["id"], {"topic": topic, "homework": homework, "notes": notes or None})
+        out["reports"] += 1
+    if lessons:                                          # one report already shared with the student
+        db.update("lessons", lessons[0]["id"], {"report_shared_at": now_utc()})
+    if not db.value("SELECT COUNT(*) FROM expenses WHERE is_practice = 1"):
+        from .expenses import ensure_categories
+        ensure_categories(db)
+        accounts = db.all("SELECT name, currency FROM payment_accounts WHERE active = 1 ORDER BY id")
+        idr = [a["name"] for a in accounts if (a["currency"] or "IDR") == "IDR"]
+        ntd = [a["name"] for a in accounts if a["currency"] == "NTD"]
+        for back, cat, what, amount, acc, note in PRACTICE_EXPENSES:
+            if acc == "ntd" and not ntd:
+                continue                                 # no NTD account: this one is left out
+            paid_from = ntd[0] if acc == "ntd" else (idr[acc] if acc is not None and len(idr) > acc else None)
+            db.insert("expenses", {"day": (today - timedelta(days=back)).isoformat(), "category": cat, "what": what,
+                                   "amount": amount, "paid_from": paid_from, "note": note or None, "removed": 0,
+                                   "source": "app", "is_practice": 1, "created_at": now_utc(),
+                                   "created_by": "practice"})
+            out["expenses"] += 1
+    if not db.value(f"SELECT COUNT(*) FROM teaching_hours WHERE tutor_id IN ({','.join('?' for _ in tutors)})",
+                    *tutors):
+        for t, wd, start, end in PRACTICE_HOURS:
+            if t < len(tutors):
+                db.insert("teaching_hours", {"tutor_id": tutors[t], "weekday": wd, "start_time": start,
+                                             "end_time": end, "tz": "+7", "removed": 0})
+                out["hours"] += 1
+    return out
+
+
 def practice_counts(db) -> dict:
     ids = "SELECT id FROM users WHERE is_practice = 1"
     return {"people": db.value(f"SELECT COUNT(*) FROM users WHERE is_practice = 1"),
             "lessons": db.value(f"SELECT COUNT(*) FROM lessons WHERE student_id IN (SELECT id FROM students WHERE "
                                 f"user_id IN ({ids})) OR tutor_id IN (SELECT id FROM tutors WHERE user_id IN ({ids}))"),
-            "payments": db.value(f"SELECT COUNT(*) FROM payments WHERE user_id IN ({ids})")}
+            "payments": db.value(f"SELECT COUNT(*) FROM payments WHERE user_id IN ({ids})"),
+            "expenses": db.value("SELECT COUNT(*) FROM expenses WHERE is_practice = 1")}
 
 
 def remove_practice_data(db, user: dict) -> dict:
@@ -192,6 +275,9 @@ def remove_practice_data(db, user: dict) -> dict:
     db.run(f"DELETE FROM payments WHERE user_id IN ({ids})")
     db.run(f"DELETE FROM pay_records WHERE tutor_id IN ({tutors}) OR student_id IN ({courses})")
     db.run(f"DELETE FROM salary_payments WHERE tutor_id IN ({tutors})")
+    db.run(f"DELETE FROM teaching_hours WHERE tutor_id IN ({tutors})")          # 0.10
+    db.run(f"DELETE FROM reminders_sent WHERE person_id IN ({ids})")            # 0.9
+    db.run("DELETE FROM expenses WHERE is_practice = 1")                       # 0.10: only the practice ones
     db.run(f"DELETE FROM lessons WHERE id IN ({lessons})")
     db.run(f"DELETE FROM slots WHERE student_id IN ({courses})")
     db.run(f"DELETE FROM students WHERE user_id IN ({ids})")

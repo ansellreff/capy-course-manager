@@ -52,7 +52,8 @@ TEXTS = {
                "late14": "14 days late", "manual": "Reminded now"},
     "s_expenses": "8 · EXPENSES AND NET INCOME (sheet CAPY EXPENSES)",
     "kept_again": "CapyCourse kept IDR (line above)", "expenses": "Expenses IDR", "net_income": "Net income IDR",
-    "per_category": "Expenses per category IDR", "no_expenses": "No expense typed this year yet.",
+    "per_category": "Expenses per category IDR",
+    "spent_acc": "Expenses IDR (CAPY EXPENSES)", "left_acc": "Left IDR (net − expenses)", "no_expenses": "No expense typed this year yet.",
     "months": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
     "lines": {"billed": "Students paid IDR (billed)", "pay": "Teachers' pay IDR (bonuses included)",
               "bonus": "of which bonuses IDR", "kept": "CapyCourse kept IDR (admin fees minus bonuses)",
@@ -248,8 +249,11 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
             if key in MONTH_LINES and has_block:
                 g.formula(ref, f"{R}{col(33 + m)}{RECORDS_ROW[key]}", cached, style)
             elif key == "received":
+                # T = the day received, or ✓ (no day typed: counted in the lesson's month). The owner's RECORDS T
+                # shows 0 instead of ✓ when no day is typed (checked in Excel, 27 Nov 2026), so 0 counts as ✓ too.
                 g.formula(ref, f'SUMIFS({used("O")},{used("T")},">="&{d},{used("T")},"<"&EDATE({d},1))'
-                               f'+SUMIFS({used("O")},{used("T")},"✓",{used("J")},{d})', cached, style)
+                               f'+SUMIFS({used("O")},{used("T")},"✓",{used("J")},{d})'
+                               f'+SUMIFS({used("O")},{used("T")},0,{used("J")},{d})', cached, style)
             elif key == "owed":
                 g.formula(ref, f'SUM(IF(({used("J")}={d})*({used("T")}="")*({used("A")}>={S}$AC$7)'
                                f'*({used("C")}<>"")*({used("D")}<>"Bonus"),'
@@ -274,8 +278,9 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
     for name, s in numbers["year_money"]["subjects"]:
         r += 1
         g.text(f"A{r}", name, s_label)
+        crit = '""' if name == "—" else f"$A{r}"         # "—" = no subject: an empty RECORDS K
         for m in range(1, 13):
-            g.formula(f"{col(m + 1)}{r}", f'SUMIFS({used("O")},{used("K")},$A{r},{used("J")},{month_date(m)})',
+            g.formula(f"{col(m + 1)}{r}", f'SUMIFS({used("O")},{used("K")},{crit},{used("J")},{month_date(m)})',
                       s[months[m - 1]], s_money)
         g.formula(f"N{r}", f"SUM(B{r}:M{r})", s["total"], s_money_b)
     r += 1
@@ -313,9 +318,17 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
     r += 2
     band(r, tx["s_account"], s_section, 22)
     r += 1
-    for c, h in zip("ABCDE", (tx["account"], tx["in"], tx["out"], tx["net"], tx["net_ntd"])):
+    for c, h in zip("ABCDEFG", (tx["account"], tx["in"], tx["out"], tx["net"], tx["net_ntd"], tx["spent_acc"],
+                                tx["left_acc"])):
         g.text(f"{c}{r}", h, s_head_l if c == "A" else s_head)
     accounts = numbers["accounts"]
+    from .excel_expenses import ref as xref
+
+    def spent(r, a):                              # 0.10: the expenses paid from this account (CAPY EXPENSES)
+        # N(): an empty start date counts as 0, so then every date counts (like the app)
+        g.formula(f"F{r}", f'IF($A{r}="",0,SUMIFS({xref("G")},{xref("E")},$A{r},{xref("A")},">="&N({S}$AC$7)))',
+                  a.get("spent", 0), s_money)
+        g.formula(f"G{r}", f"D{r}-F{r}", a.get("left", a["net"]), s_money_b)
     if has_block:
         for i, row in enumerate(ACCOUNT_ROWS):
             r += 1
@@ -323,16 +336,18 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
             g.formula(f"A{r}", f"{R}AG{row}", a["account"], s_label, text=True)
             g.formula(f"B{r}", f"{R}AH{row}", a["in"], s_money)
             g.formula(f"C{r}", f"{R}AI{row}", a["out"], s_money)
-            g.formula(f"D{r}", f"{R}AJ{row}", a["net"], s_money_b)
+            g.formula(f"D{r}", f"{R}AJ{row}", a["net"], s_money)
             g.formula(f"E{r}", f"{R}AK{row}", a["net_ntd"], s_ntd)
+            spent(r, a)
     else:
         for a in accounts:
             r += 1
             g.text(f"A{r}", a["account"] or "—", s_label)
             g.num(f"B{r}", a["in"], s_money)
             g.num(f"C{r}", a["out"], s_money)
-            g.num(f"D{r}", a["net"], s_money_b)
+            g.num(f"D{r}", a["net"], s_money)
             g.num(f"E{r}", a["net_ntd"], s_ntd)
+            spent(r, a)
 
     # 5. who still owes (the app, on that day)
     r += 2

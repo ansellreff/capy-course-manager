@@ -4,6 +4,7 @@
 <div class="page-head"><div><h1>{{ t('practice.remove_title') }}</h1></div></div>
 <div class="card">
   <p>{{ t('practice.remove_what', people=n.people, lessons=n.lessons, payments=n.payments) }}</p>
+  {% if n.expenses %}<p>{{ t('practice.remove_expenses', n=n.expenses) }}</p>{% endif %}
   <p class="muted">{{ t('practice.remove_safe') }}</p>
   <form method="post" action="{{ url_for('data.remove_practice') }}" class="btn-row">
     <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="confirm" value="yes">

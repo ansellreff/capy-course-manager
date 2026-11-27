@@ -917,7 +917,7 @@ def export(db, source: str, out: str) -> dict:
                                           "the new copy")
             part, workbook_xml, rels_xml, types_xml = xm.place(set(z.namelist()) | set(added), workbook_xml,
                                                                rels_xml, types_xml, paths.get(xe.SHEET), xe.SHEET)
-            items = expense_rows(db, str(year), current_rate(db, fetch=False)["idr_per_ntd"])
+            items = expense_rows(db, str(year), current_rate(db, fetch=False)["idr_per_ntd"], real_only=True)
             styles = changed.get("xl/styles.xml", z.read("xl/styles.xml")).decode("utf-8")
             sheet_xml, styles, _used = xe.build(items, [c["name"] for c in categories(db)], str(year),
                                                 f"{d.day} {d.strftime('%b %Y')}", styles, rgb)
@@ -1391,7 +1391,7 @@ def check_expenses_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str) 
     problems = []
     if [text(f"{xe.col(i)}{xe.HEAD_ROW}") for i in range(1, len(xe.COLS) + 1)] != [n for n, _ in xe.COLS]:
         problems.append(f"{xe.SHEET}: the header row is not right")
-    want = {e["id"]: e for e in expense_rows(db, year, current_rate(db, fetch=False)["idr_per_ntd"])}
+    want = {e["id"]: e for e in expense_rows(db, year, current_rate(db, fetch=False)["idr_per_ntd"], True)}
     found: dict[int, list] = {}
     for r in range(xe.FIRST, xe.LAST + 1):
         m = re.search(rf"{xe.MARK}(\d+)", text(f"H{r}"))

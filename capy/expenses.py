@@ -40,10 +40,13 @@ def idr(e: dict, currencies: dict, rate: float) -> int:
     return round(amount * rate) if currency_of(e, currencies) == "NTD" else amount
 
 
-def rows(db, prefix: str, rate: float) -> list[dict]:
-    """The expenses of a month ('2026-11') or a year ('2026'), oldest first, each with its currency and rupiah."""
+def rows(db, prefix: str, rate: float, real_only: bool = False) -> list[dict]:
+    """The expenses of a month ('2026-11') or a year ('2026'), oldest first, each with its currency and rupiah.
+    real_only: without the practice (made-up) expenses, as in the Excel copy."""
     cur = account_currency(db)
-    out = db.all("SELECT * FROM expenses WHERE COALESCE(removed, 0) = 0 AND day LIKE ? ORDER BY day, id", prefix + "%")
+    real = " AND COALESCE(is_practice, 0) = 0" if real_only else ""
+    out = db.all(f"SELECT * FROM expenses WHERE COALESCE(removed, 0) = 0 AND day LIKE ?{real} ORDER BY day, id",
+                 prefix + "%")
     for e in out:
         e["currency"] = currency_of(e, cur)
         e["idr"] = idr(e, cur, rate)
@@ -61,12 +64,14 @@ def per_category(items: list[dict]) -> list[tuple[str, int]]:
 def month_view(db, month: str, rate: float, kept: int) -> dict:
     items = rows(db, month, rate)
     total = sum(e["idr"] for e in items)
-    return {"items": items, "by_category": per_category(items), "total": total, "net": kept - total}
+    practice = sum(e["idr"] for e in items if e.get("is_practice"))
+    return {"items": items, "by_category": per_category(items), "total": total, "net": kept - total,
+            "practice": practice}
 
 
-def year_view(db, year: str, rate: float, kept_per_month: dict) -> dict:
+def year_view(db, year: str, rate: float, kept_per_month: dict, real_only: bool = False) -> dict:
     """Per month: expenses and net income (kept - expenses); per category per month."""
-    items = rows(db, year, rate)
+    items = rows(db, year, rate, real_only)
     months = [f"{year}-{m:02d}" for m in range(1, 13)]
     spent = {mm: sum(e["idr"] for e in items if e["day"].startswith(mm)) for mm in months}
     cats: dict[str, dict] = {}

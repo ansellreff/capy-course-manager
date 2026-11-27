@@ -8,6 +8,10 @@ Every version of Capy Course Manager, newest first, in plain words. The app show
 - Teaching hours: on each tutor's page (and in a tutor's own Profile) the days and times they can teach, e.g. Monday 14:00–20:00.
 - Schedule → Free slots: per tutor the free times of the week and the load ("24 of 30 hours", green / orange / red), a week picker and a subject filter for placing a new student. Tutors see their own card, and their Home shows this week's hours.
 - Settings → School details: healthy hours per week (30 to start). A weekly time outside the tutor's teaching hours, or over the healthy hours, gets a note in its preview (it can still be saved).
+- Money → How it adds up: tap any number of the month (CapyCourse kept, billed, teachers' pay, received …) to see where it comes from: the sum (students paid − teachers' pay = kept − expenses = net income), lessons / bonuses / corrections, per tutor with every row, per subject, every payment received. On Year every number opens its month.
+- The account tables show the expenses paid from each account and what is left.
+- Practice data now also has lesson reports (topic, homework, notes), expenses and teaching hours, to try the new parts; never in the Excel, removed with the rest.
+- Checked in Excel itself: "Received" in CAPY BILLED MONEY was 0 in Excel (your RECORDS shows 0 instead of ✓ when no day is typed) and lessons without a subject were missing there; both fixed. A correction with Received ✓ now counts as received, like your Excel. Excel and the app now give the same number in all 580 formula cells (with the same NTD rate).
 - In your Excel (the one updated file, Data page): a new typed sheet CAPY EXPENSES (you can type expenses there too and import the file), CAPY BILLED MONEY part 8 (kept, expenses and net income per month, per category, as formulas), Setup BB5:BF105 the teaching hours and AC26 the healthy hours.
 
 ## 0.9 · 27 Nov 2026 · Payment reminders, the payment rule, sharing lesson reports

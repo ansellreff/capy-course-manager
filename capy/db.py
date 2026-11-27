@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS reminders_sent (
 CREATE TABLE IF NOT EXISTS expenses (
   id {pk}, day TEXT NOT NULL, category TEXT NOT NULL, what TEXT NOT NULL, amount INTEGER NOT NULL, paid_from TEXT,
   note TEXT, removed INTEGER DEFAULT 0, source TEXT NOT NULL DEFAULT 'app', excel_year INTEGER, excel_row INTEGER,
-  created_at TEXT, created_by TEXT);
+  created_at TEXT, created_by TEXT, is_practice INTEGER);
 CREATE INDEX IF NOT EXISTS expenses_day ON expenses (day);
 CREATE TABLE IF NOT EXISTS expense_categories (id {pk}, name TEXT NOT NULL, removed INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS teaching_hours (
@@ -99,7 +99,9 @@ ADDED_COLUMNS = [("slots", "created_on", "TEXT"),           # (table, column, ty
                  # 27 Nov 2026: practice (made-up) people for testing; never in the Excel copy, removed in one step
                  ("users", "is_practice", "INTEGER"),
                  # 0.9: a lesson report shared with the student (WhatsApp), when
-                 ("lessons", "report_shared_at", "TEXT")]
+                 ("lessons", "report_shared_at", "TEXT"),
+                 # 0.10: practice (made-up) expenses, never in the Excel copy, removed with the practice data
+                 ("expenses", "is_practice", "INTEGER")]
 STUDENT_COURSE_COLUMNS = ("id", "user_id", "tutor_id", "class_type", "subject", "price", "admin_fee",
                           "price_currency", "status", "start_date", "note")
 # Tables in a backup / checkpoint, in an order that respects their links.

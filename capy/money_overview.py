@@ -66,10 +66,16 @@ def totals(rows: list[dict]) -> dict:
             "students": len({(r["person_id"] or r["student"].casefold()) for r in rows if has_student(r)})}
 
 
+def got_paid(r) -> bool:
+    """Paid by the student, by the Excel's rule (RECORDS T): an app lesson paid, or Received ✓ on an Excel row (a
+    lesson, or a correction of a student: checked against Excel itself, 27 Nov 2026)."""
+    return r["student_paid"] is True or bool(r.get("excel_received"))
+
+
 def unpaid(r) -> bool:
     """A row the student still has to pay for: a lesson without Received ✓ / not paid in the app; a correction of a
     student (+ or − sessions) counts with it, so a lesson counted once too often lowers what they owe."""
-    return has_student(r) and r["student_paid"] is not True and r["billed"] != 0
+    return has_student(r) and not got_paid(r) and r["billed"] != 0
 
 
 def owed_per_person(rows: list[dict]) -> dict:
@@ -97,7 +103,7 @@ def received_rows(rows: list[dict], paid: list[dict]) -> list[dict]:
     """Money received: Excel rows with Received ✓ (by Received on), app paid lessons (by the day accepted, also
     lessons still to come). Each: day received, account, value."""
     out = [{"day": r["received_on"], "account": r["paid_into"], "value": r["billed"], "student": r["student"]}
-           for r in rows if r["source"] == "excel" and r["student_paid"] and r["received_on"] and r["billed"]]
+           for r in rows if r["source"] == "excel" and got_paid(r) and r["received_on"] and r["billed"]]
     out += [{"day": p["paid_at"], "account": p["paid_into"], "value": p["value"], "student": p["student"]}
             for p in paid if p["paid_at"]]
     return out
@@ -139,6 +145,37 @@ def month_money(db, rules, month: str, today: date) -> dict:
             "before_start": bool(first) and month < first[:7]}
 
 
+def month_details(db, rules, month: str) -> dict:
+    """How the month's numbers add up (owner, 27 Nov 2026: every number can be opened to see where it comes from):
+    every row behind 'billed', 'teachers' pay' and 'CapyCourse kept' (lessons, bonuses, corrections; app and Excel),
+    per tutor and per subject, and every payment behind 'received' (per account)."""
+    rows = all_rows(db, rules)
+    mine = sorted((r for r in rows if (r["day"] or "").startswith(month)),
+                  key=lambda r: (r["day"] or "", r["student"] or ""))
+    names = {t["id"]: t["name"] for t in db.all("SELECT t.id, u.name FROM tutors t JOIN users u ON u.id = t.user_id")}
+    tutors: dict = {}
+    for r in mine:
+        t = tutors.setdefault(r["tutor_id"], {"tutor_id": r["tutor_id"], "name": names.get(r["tutor_id"], "—"),
+                                              "rows": []})
+        t["rows"].append(r)
+    per_tutor = sorted(({**t, **totals(t["rows"])} for t in tutors.values()), key=lambda t: -t["kept"])
+    subjects: dict = {}
+    for r in mine:
+        if has_student(r):
+            subjects.setdefault(r["subject"] or "—", []).append(r)
+    per_subject = sorted(((s, totals(rs)) for s, rs in subjects.items()), key=lambda x: -x[1]["kept"])
+    got = sorted((x for x in received_rows(rows, paid_lessons(db, rules)) if (x["day"] or "").startswith(month)),
+                 key=lambda x: (x["day"], x["student"] or ""))
+    by_kind: dict = {}
+    for r in mine:
+        k = "bonus" if is_bonus(r) else ("correction" if (r["kind"] or "").casefold() == "correction" else "lesson")
+        s = by_kind.setdefault(k, {"n": 0, "billed": 0, "pay": 0, "kept": 0})
+        s.update(n=s["n"] + 1, billed=s["billed"] + r["billed"], pay=s["pay"] + r["pay"], kept=s["kept"] + r["kept"])
+    return {"rows": mine, "total": totals(mine), "per_tutor": per_tutor, "per_subject": per_subject,
+            "by_kind": by_kind, "received": got, "received_total": sum(x["value"] for x in got),
+            "names": names}
+
+
 def year_money(db, rules, year: str, real_only: bool = False) -> dict:
     """The 12 months like RECORDS 114-122, and billed / sessions per subject."""
     rows = [r for r in all_rows(db, rules, real_only) if (r["day"] or "").startswith(year)]
@@ -176,7 +213,7 @@ def per_account(db, rules, year: str, real_only: bool = False) -> list[dict]:
             and (r["day"] or "") >= first]
     money_in: dict[str, int] = {}
     for r in rows:
-        if r["student_paid"] and r["billed"]:
+        if got_paid(r) and r["billed"]:
             money_in[r["paid_into"] or ""] = money_in.get(r["paid_into"] or "", 0) + r["billed"]
     money_out: dict[str, int] = {}
     counted = real_tutor(db, real_only)
@@ -186,11 +223,19 @@ def per_account(db, rules, year: str, real_only: bool = False) -> list[dict]:
         for p in ps:
             if (p["paid_on"] or "") >= first:
                 money_out[p["paid_from"] or ""] = money_out.get(p["paid_from"] or "", 0) + (p["amount"] or 0)
+    # 0.10: the expenses paid from each account (from the start date, in rupiah), and what is left after them
+    from .expenses import rows as expense_rows
+    from .money import current_rate
+    spent: dict[str, int] = {}
+    for e in expense_rows(db, year, current_rate(db, fetch=False)["idr_per_ntd"], real_only):
+        if e["day"] >= first and e["paid_from"]:          # cash (no account) is not taken from an account
+            spent[e["paid_from"]] = spent.get(e["paid_from"], 0) + e["idr"]
     names = [a["name"] for a in db.all("SELECT name FROM payment_accounts ORDER BY id")]
-    names += sorted(n for n in set(money_in) | set(money_out) if n not in names)
+    names += sorted(n for n in set(money_in) | set(money_out) | set(spent) if n not in names)
     return [{"account": n, "in": money_in.get(n, 0), "out": money_out.get(n, 0),
-             "net": money_in.get(n, 0) - money_out.get(n, 0)} for n in names
-            if n in money_in or n in money_out or n]
+             "net": money_in.get(n, 0) - money_out.get(n, 0), "spent": spent.get(n, 0),
+             "left": money_in.get(n, 0) - money_out.get(n, 0) - spent.get(n, 0)} for n in names
+            if n in money_in or n in money_out or n in spent or n]
 
 
 def per_student(db, rules, prefix: str, real_only: bool = False) -> list[dict]:
@@ -206,7 +251,7 @@ def per_student(db, rules, prefix: str, real_only: bool = False) -> list[dict]:
         s["lessons"] += (r["kind"] or "").casefold() != "correction"
         s["sessions"] += r["sessions"]
         s["billed"] += r["billed"]
-        if r["student_paid"]:
+        if got_paid(r):
             s["paid"] += r["billed"]
         elif unpaid(r) and (r["day"] or "") >= first:
             s["owed"] += r["billed"]
@@ -250,7 +295,7 @@ def sheet_numbers(db, rules, year: str, today: date, rate: float) -> dict:
     received = {mm: 0 for mm in months}
     owed = {mm: 0 for mm in months}
     for r in rows:
-        if r["student_paid"] and r["billed"] and (r["received_on"] or "")[:7] in received:
+        if got_paid(r) and r["billed"] and (r["received_on"] or "")[:7] in received:
             received[r["received_on"][:7]] += r["billed"]
         if unpaid(r) and (r["day"] or "") >= first:
             owed[r["day"][:7]] += r["billed"]
@@ -280,7 +325,7 @@ def sheet_numbers(db, rules, year: str, today: date, rate: float) -> dict:
     names = {r["id"]: r["name"] for r in db.all("SELECT id, name FROM users WHERE role = 'student'")}
     ym = year_money(db, rules, year, True)
     from .expenses import year_view                      # 0.10: part 8, expenses and net income
-    ex = year_view(db, year, rate, {mm: ym["table"][mm]["kept"] for mm in ym["months"]})
+    ex = year_view(db, year, rate, {mm: ym["table"][mm]["kept"] for mm in ym["months"]}, real_only=True)
     return {"year": year, "made": f"{today.day} {today.strftime('%b %Y')}", "year_money": ym, "expenses": ex,
             "received": received, "owed": owed, "students": per_student(db, rules, year, True),
             "accounts": accounts, "owing": owing_list, "ahead": sum(p["value"] for p in ahead),

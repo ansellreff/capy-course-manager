@@ -8,7 +8,7 @@ from flask import Blueprint, abort, g, render_template, request, url_for
 from .auth import login_required
 from .db import get_db
 from .expenses import month_view, year_view
-from .money_overview import month_money, owing, per_account, per_student, today_of, year_money
+from .money_overview import month_details, month_money, owing, per_account, per_student, today_of, year_money
 from .tutor_pay import Rules, month_marks, month_name, picker_years, tutor_months
 from .tutor_pay_pages import checked_month, label, this_month
 
@@ -52,6 +52,23 @@ def year():
     ex = year_view(db, y, g.rate["idr_per_ntd"], {mm: ym["table"][mm]["kept"] for mm in ym["months"]})
     return render_template("money_year.html", year=y, ym=ym, ex=ex, accounts=per_account(db, r, y),
                            years=years, month_label=lambda mm: month_name(mm, g.lang)[:3])
+
+
+@bp.get("/money/details")
+@login_required("admin")
+def details():
+    """How the month's numbers add up: CapyCourse kept (billed − teachers' pay) per tutor, per subject and row by
+    row, then − expenses = net income; and every payment behind 'received'. Every number on the Money pages links
+    here (or to its own page)."""
+    db = get_db()
+    m = checked_month(request.args.get("month"))
+    r = rules(db)
+    marks = month_marks(tutor_months(db, r))
+    d = month_details(db, r, m)
+    return render_template("money_details.html", month=m, label=label(m), d=d,
+                           ex=month_view(db, m, g.rate["idr_per_ntd"], d["total"]["kept"]), now=this_month(),
+                           marks=marks, years=picker_years(marks, m, this_month()),
+                           link=lambda x: url_for("money.details", month=x))
 
 
 @bp.get("/money/expenses")

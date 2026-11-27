@@ -29,8 +29,20 @@ Plan approved by the owner (plan mode, 27 Nov 2026).
     import (for each teacher in the block the Excel's hours replace the app's);
   - the check covers all of it (`check_expenses_sheet`, part 8 lines, the hours block, AC26).
 
+## After the owner's first look (27 Nov 2026)
+
+- **Money → How it adds up** (`/money/details`, `money_overview.month_details`): every number on This month links to
+  its part (the sum, per kind, per tutor with every row, per subject, received); Year cells open their month;
+  Expenses' kept / net link there too.
+- Account tables: expenses per account and what is left (app and CAPY BILLED MONEY part 4, columns F:G).
+- Checked in the installed Excel (read only, recalculated): fixed Received (RECORDS T = 0), the '—' subject line,
+  corrections with Received ✓; 580 of 580 formula cells equal to the app with the same NTD rate.
+- Practice data: lesson reports, expenses (marked `is_practice`, never in the Excel) and teaching hours.
+
 ## How to check it (acceptance checklist)
 
+- [ ] Money → This month → tap CapyCourse kept: the sum, per tutor, every row.
+- [ ] Money → Expenses: the practice expenses with their badge; the note above.
 - [ ] Money → Expenses → Add expense → Save; Edit; Remove; Undo. This month shows Expenses and Net income.
 - [ ] Settings → Expense categories: rename one; its expenses follow.
 - [ ] A tutor's page → Teaching hours → Add; Schedule → Free slots shows the free times and the load.
