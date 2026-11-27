@@ -2,6 +2,14 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
+## 0.7 · 27 Nov 2026 · Ready for real use: safer sign-in, phone install, daily self-check, invitations
+- Safer sign-in: besides the 15-minute wait after 5 wrong passwords, one phone or PC that fails 20 times waits 15 minutes, so nobody can try sign-in codes without end.
+- Install on the phone: the app can sit on the home screen with your logo and open like an app (Android, iPhone, PC). Profile → Install on your phone shows how. Without internet it shows a friendly "You are offline" page; nothing private is kept on the phone.
+- Daily self-check: once a day the app checks that the database answers, today's exchange rate is there, the lessons are made a week ahead and the free limits are far away. Something wrong: a red card on your Home and one e-mail to you. Settings → Self-check shows the last result and has Check now.
+- Invite tutors and students: on each person's page, Invite makes a ready message in their language (the app's address, their sign-in code, how to choose a password and install the app) to send with WhatsApp or copy. Settings → Brand has a new App address for it, filled in once the app is online.
+- The updated Excel copy: only the newest copy stays in excel/exports; older ones are removed once the new one passed its check.
+- Going online is prepared but on hold (your choice): where the data and photos will go is written down in docs/ONLINE_STORAGE_EXPLAINED.md.
+
 ## 0.6 · 27 Nov 2026 · Choose any month, pay only after checking, your brand, a slip you arrange
 - Choose any month: on Tutors' pay, a tutor's month and the Schedule, tap the month (calendar button) to jump to any month of any year; ‹ › still move one step. Coloured dots show months with salary still to pay (red), all paid (green) or before the start date (grey). My pay shows the years as buttons.
 - Safer salary payments: the Tutors' pay list no longer has a direct "+ Salary payment" button. Tap "Check and pay": the tutor's month shows how the salary is made, one line per student with whether the students paid those lessons, every lesson, and at the bottom "Pay this salary" with a short checklist. The payment form shows the month again, with the tutor and month fixed, and warns when the amount is more than still to pay.

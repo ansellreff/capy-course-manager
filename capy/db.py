@@ -62,6 +62,8 @@ CREATE TABLE IF NOT EXISTS salary_payments (
   id {pk}, tutor_id INTEGER NOT NULL REFERENCES tutors(id), month TEXT NOT NULL, paid_on TEXT, amount INTEGER,
   paid_from TEXT, note TEXT, source TEXT NOT NULL DEFAULT 'app', excel_year INTEGER, excel_row INTEGER,
   created_at TEXT, created_by TEXT);
+CREATE TABLE IF NOT EXISTS login_failures (id {pk}, ip TEXT NOT NULL, at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS login_failures_ip ON login_failures (ip, at);
 CREATE TABLE IF NOT EXISTS images (
   id {pk}, kind TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL, width INTEGER, height INTEGER, sha TEXT,
   source TEXT, created_at TEXT, created_by TEXT);

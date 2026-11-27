@@ -80,6 +80,18 @@ def newest(folder: str, pattern: str = "*.xlsx") -> str | None:
     return found[-1] if found else None
 
 
+def keep_only(newest_copy: str) -> int:
+    """After a copy passed its check, the older updated copies next to it are removed (owner, 27 Nov 2026: "I only
+    need the final one"). Only files named capycourse_export_*.xlsx in that folder. Returns how many were removed."""
+    folder = os.path.dirname(newest_copy)
+    removed = 0
+    for path in glob.glob(os.path.join(folder, "capycourse_export_*.xlsx")):
+        if os.path.abspath(path) != os.path.abspath(newest_copy):
+            os.remove(path)
+            removed += 1
+    return removed
+
+
 def esc(text: str) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 

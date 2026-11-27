@@ -19,7 +19,8 @@
     <li><a href="#tutorpay">Gaji tutor</a></li><li><a href="#bonus">Bonus, koreksi, pembayaran gaji</a></li>
     <li><a href="#slip">Slip gaji (dua bahasa)</a></li><li><a href="#mypay">Gaji saya (tutor)</a></li>
     <li><a href="#who">Siapa melihat apa</a></li><li><a href="#brand">Merek: logo, nama, warna</a></li>
-    <li><a href="#slip-layout">Tata letak slip gaji</a></li>
+    <li><a href="#slip-layout">Tata letak slip gaji</a></li><li><a href="#install">Memasang di ponsel</a></li>
+    <li><a href="#selfcheck">Pemeriksaan otomatis harian</a></li><li><a href="#invite">Mengundang tutor dan siswa</a></li>
   </ol>
 </div>
 
@@ -27,11 +28,11 @@
   <h2>1. Masuk</h2>
   <p><strong>Fungsinya:</strong> setiap orang masuk dengan <strong>kode masuk</strong> sendiri (8 huruf dan angka) dan kata sandi. Tutor juga bisa memakai e-mail. Orang tua memakai akun siswa.</p>
   <p><strong>Caranya:</strong></p>
-  <ol><li>Admin tutor membuka halaman orang tersebut (Siswa atau Tutor) dan memberikan kode di bagian "Masuk".</li>
+  <ol><li>Admin tutor membuka halaman orang tersebut (Siswa atau Tutor) dan memberikan kode di bagian "Masuk", paling mudah dengan <em>Undang</em> (bagian 30).</li>
     <li>Pertama kali, orang itu hanya mengetik kode lalu menekan <em>Masuk</em>.</li>
     <li>Ia memilih kata sandi (minimal 8 karakter) dan mengetiknya dua kali.</li>
     <li>Selanjutnya: kode (atau e-mail) dan kata sandi.</li></ol>
-  <p><strong>Aturan:</strong> setelah 5 kali salah kata sandi, akun menunggu 15 menit. Tutor hanya melihat siswa dan gajinya sendiri; siswa hanya melihat halamannya sendiri (bagian 25: siapa melihat apa).</p>
+  <p><strong>Aturan:</strong> setelah 5 kali salah kata sandi, akun menunggu 15 menit; setelah 20 kali salah masuk dari satu perangkat (ponsel atau PC), perangkat itu menunggu 15 menit, jadi tidak ada yang bisa mencoba kode tanpa henti. Tutor hanya melihat siswa dan gajinya sendiri; siswa hanya melihat halamannya sendiri (bagian 25: siapa melihat apa).</p>
   <p><strong>Contoh:</strong> siswa baru mendapat kode <span class="code">K7MPQ2XA</span>, masuk dengan kode itu, memilih kata sandi, lalu seterusnya masuk dengan keduanya.</p>
 </div>
 
@@ -185,7 +186,7 @@
   <h2>18. Salinan Excel terbaru</h2>
   <p><strong>Fungsinya:</strong> membuat salinan workbook CapyCourse Anda berisi semua data aplikasi: tutor, siswa dan kursusnya, tarif kursus, pengaturan, setiap les yang dilaporkan <em>Hadir</em> (di area tutornya, dengan tujuan bayar dan Received ✓ setelah lunas), <strong>bonus dan koreksi</strong> (di area tutor) dan <strong>pembayaran gaji</strong> (RECORDS, Salary payments) yang Anda tambahkan di aplikasi. Sheet slip mendapat <strong>pilihan bahasa</strong> di H7 (bagian 23) dan mengikuti <strong>tata letak slip</strong> Anda (bagian 27): urutan yang sama, bagian tersembunyi disembunyikan (di bawah area cetak), logo Anda di tempat dan ukurannya, warna merek dan judulnya. Setup mendapat penutup slip bahasa Inggris di AC18, judul slip di AC19 / AC20, slogan di AC21 dan baris kontak di AC22: Anda boleh mengetiknya di sana juga, nilainya kembali saat impor berikutnya.</p>
   <p><strong>Caranya:</strong> <em>Data</em> → <em>Unduh Excel terbaru</em> (atau klik dua kali <code>update_excel.bat</code>: salinan masuk ke <code>excel/exports/</code>).</p>
-  <p><strong>Aturan:</strong> dibuat dari workbook terakhir yang Anda impor; file Anda sendiri tidak pernah diubah. Hanya kolom yang Anda ketik di Excel yang ditulis, dropdown dan rumus tetap, dan Excel menghitung ulang saat salinan dibuka. Setiap les ditulis sekali (catatannya <em>App #nomor</em>), juga bila salinan nanti Anda pakai sebagai workbook; bonus, koreksi dan pembayaran gaji membawa tandanya di <em>Entered by</em> ("App · … · pay #nomor" / "salary #nomor"), jadi catatan Anda tetap seperti yang Anda tulis. Hanya baris di tahun workbook yang ditulis. Bila Anda menghapus salah satunya di aplikasi setelah masuk ke salinan, pemeriksaan memberi tahu baris Excel mana yang harus dihapus. Aplikasi tidak pernah menghapus Received ✓ yang Anda ketik di Excel. Setiap salinan diperiksa sebelum diberikan; salinan yang gagal tidak diberikan.</p>
+  <p><strong>Aturan:</strong> dibuat dari workbook terakhir yang Anda impor; file Anda sendiri tidak pernah diubah. Hanya kolom yang Anda ketik di Excel yang ditulis, dropdown dan rumus tetap, dan Excel menghitung ulang saat salinan dibuka. Setiap les ditulis sekali (catatannya <em>App #nomor</em>), juga bila salinan nanti Anda pakai sebagai workbook; bonus, koreksi dan pembayaran gaji membawa tandanya di <em>Entered by</em> ("App · … · pay #nomor" / "salary #nomor"), jadi catatan Anda tetap seperti yang Anda tulis. Hanya baris di tahun workbook yang ditulis. Bila Anda menghapus salah satunya di aplikasi setelah masuk ke salinan, pemeriksaan memberi tahu baris Excel mana yang harus dihapus. Aplikasi tidak pernah menghapus Received ✓ yang Anda ketik di Excel. Setiap salinan diperiksa sebelum diberikan; salinan yang gagal tidak diberikan. Hanya salinan terbaru yang disimpan di <code>excel/exports/</code>: salinan lama dihapus setelah salinan baru lolos pemeriksaan.</p>
   <p><strong>Contoh:</strong> di akhir bulan: <em>Unduh Excel terbaru</em>, buka, dan pakai untuk pembukuan Anda.</p>
 </div>
 
@@ -258,7 +259,7 @@
 
 <div class="card prose" id="brand">
   <h2>26. Merek: logo, nama, warna</h2>
-  <p><strong>Fungsinya:</strong> identitas sekolah Anda di aplikasi dan di slip: <strong>logo</strong>, <strong>nama sekolah</strong> (di slip; Excel Setup AC8), <strong>nama aplikasi</strong> (di atas setiap halaman, halaman masuk dan tab browser), <strong>slogan</strong>, <strong>baris kontak</strong> (alamat, telepon atau situs) dan <strong>warna utama</strong> tombol, tautan dan pilihan.</p>
+  <p><strong>Fungsinya:</strong> identitas sekolah Anda di aplikasi dan di slip: <strong>logo</strong>, <strong>nama sekolah</strong> (di slip; Excel Setup AC8), <strong>nama aplikasi</strong> (di atas setiap halaman, halaman masuk dan tab browser), <strong>slogan</strong>, <strong>baris kontak</strong> (alamat, telepon atau situs), <strong>warna utama</strong> tombol, tautan dan pilihan, dan <strong>alamat aplikasi</strong> untuk undangan (diisi setelah aplikasi online).</p>
   <p><strong>Caranya:</strong></p>
   <ol><li>Logo: <em>Pengaturan</em> → <em>Merek</em> → <em>Ganti logo</em> → <em>Pilih file</em> → logo baru tampil di samping logo sekarang → <em>Simpan logo</em>. <em>Hapus logo</em> bertanya dulu.</li>
     <li>Nama, slogan, kontak, warna: <em>Pengaturan</em> → <em>Ubah merek</em> → isi, ketuk warna → Pratinjau → Simpan.</li></ol>
@@ -272,5 +273,29 @@
   <p><strong>Caranya:</strong> <em>Pengaturan</em> → <em>Ubah tata letak slip</em> (atau tombolnya di setiap slip). Geser bagian lewat ⠿ (mouse atau jari), atau pakai ↑ ↓; saklar menampilkan atau menyembunyikannya. Contoh slip (tutor contoh) langsung berubah; ganti bahasanya untuk memeriksa keduanya. Lalu <em>Pratinjau</em> (sebelum → sesudah, dengan tampilan slip nanti) → <em>Simpan</em>. <em>Batalkan</em> di pesan hijau.</p>
   <p><strong>Aturan:</strong> bagian atas dan kelas selalu tampil. Setiap slip (di aplikasi, yang dicetak dan PDF) memakai tata letak ini, begitu juga CAPYCOURSE SLIP di salinan Excel: urutan yang sama, bagian tersembunyi dipindah ke bawah area cetak (disembunyikan, tidak dihapus), logo di tempat dan ukurannya, warna di judul dan tabel, judul dari Setup AC19 / AC20. Pilihan Anda di H3, H4 dan H7 tetap di tempatnya.</p>
   <p><strong>Contoh:</strong> Anda ingin rekening bank tepat di bawah nama tutor: geser <em>Rekening bank</em> ke bawah <em>Tutor dan periode</em>, periksa contohnya, Pratinjau, Simpan. Salinan Excel berikutnya juga menampilkannya di sana.</p>
+</div>
+
+<div class="card prose" id="install">
+  <h2>28. Memasang di ponsel</h2>
+  <p><strong>Fungsinya:</strong> aplikasi ada di layar utama ponsel dengan logo Anda dan terbuka seperti aplikasi, tanpa bilah browser. Tanpa internet muncul "Tidak ada internet", bukan pesan error.</p>
+  <p><strong>Caranya:</strong> Android (Chrome): menu ⋮ → <em>Instal aplikasi</em> (atau <em>Tambahkan ke layar utama</em>) → <em>Instal</em>. iPhone (Safari): tombol Bagikan → <em>Tambah ke Layar Utama</em> → <em>Tambah</em>. PC (Chrome atau Edge): ikon pasang di kanan bilah alamat. <em>Profil</em> → <em>Pasang di ponsel</em> menampilkan hal yang sama, dengan tombol <em>Pasang aplikasi</em> bila browser menawarkannya.</p>
+  <p><strong>Aturan:</strong> berfungsi setelah aplikasi online (alamat https); di PC ini bisa dicoba di Chrome atau Edge. Tidak ada data pribadi yang disimpan di ponsel: setiap halaman datang langsung dari aplikasi; hanya halaman "Tidak ada internet" yang disimpan. Nama dan ikon mengikuti Pengaturan → Merek.</p>
+  <p><strong>Contoh:</strong> seorang tutor membuka tautan undangan, masuk, menekan menu ⋮ → Instal aplikasi: ikon Capy Course ada di layar utama.</p>
+</div>
+
+<div class="card prose" id="selfcheck">
+  <h2>29. Pemeriksaan otomatis harian</h2>
+  <p><strong>Fungsinya:</strong> sekali sehari aplikasi memeriksa dirinya: apakah database menjawab, apakah kurs hari ini ada, apakah les sudah dibuat seminggu ke depan, apakah batas gratis (database, foto) di bawah 80 %. Ada masalah: <strong>kartu merah di Beranda</strong> dan <strong>e-mail</strong> ke alamat di Pengaturan → Pengaturan pembayaran.</p>
+  <p><strong>Caranya:</strong> tidak perlu apa-apa: berjalan sendiri (online setiap pagi jam 06:00 waktu Indonesia; di PC ini saat pertama kali Anda membuka Beranda hari itu). Untuk memeriksa sekarang: <em>Pengaturan</em> → <em>Pemeriksaan otomatis</em> → <em>Periksa sekarang</em>.</p>
+  <p><strong>Aturan:</strong> setiap masalah dikirim lewat e-mail sekali; bila hilang lalu muncul lagi, Anda mendapat e-mail baru. Yang harus dilakukan: <em>kurs lama</em>: tidak perlu apa-apa, aplikasi memakai kurs terakhir dan mencoba lagi (bila seminggu tetap begitu, beri tahu saya); <em>les belum dibuat ke depan</em>: buka Jadwal sekali; <em>database atau foto hampir penuh</em>: beri tahu saya sebelum batasnya tercapai; <em>database tidak menjawab</em>: tunggu beberapa menit lalu muat ulang; bila tetap, beri tahu saya. E-mail memerlukan sandi aplikasi Gmail (bagian 17).</p>
+  <p><strong>Contoh:</strong> layanan kurs mati 4 hari: Beranda menampilkan kartu merah "Kurs lebih dari 3 hari" dan Anda mendapat satu e-mail; keesokan harinya kurs kembali dan kartunya hilang.</p>
+</div>
+
+<div class="card prose" id="invite">
+  <h2>30. Mengundang tutor dan siswa</h2>
+  <p><strong>Fungsinya:</strong> pesan siap pakai untuk setiap tutor dan siswa, dalam bahasanya: alamat aplikasi, kode masuknya, cara memilih kata sandi dan memasang aplikasi di layar utama. Kirim lewat WhatsApp atau salin. Gratis: tanpa layanan pesan.</p>
+  <p><strong>Caranya:</strong> buka orangnya (Tutor atau Siswa) → <em>Undang (pesan WhatsApp)</em> → pilih bahasa → <em>Kirim lewat WhatsApp</em> (membuka chat dengan nomornya) atau <em>Salin pesan</em>.</p>
+  <p><strong>Aturan:</strong> hanya admin tutor yang mengundang. Alamatnya dari Pengaturan → Merek → <em>Alamat aplikasi</em>; selama aplikasi hanya di PC ini, pesannya menulis bahwa alamat menyusul. Nomor yang ditulis cara Indonesia (0812…) diubah menjadi +62 812… untuk WhatsApp. Orang yang sudah memilih kata sandi cukup masuk dengan kode dan kata sandi.</p>
+  <p><strong>Contoh:</strong> siswa baru: halamannya → <em>Undang</em> → Bahasa Indonesia → <em>Kirim lewat WhatsApp</em>: orang tua menerima tautan dan kodenya.</p>
 </div>
 {% endblock %}

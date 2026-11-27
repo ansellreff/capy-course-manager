@@ -13,7 +13,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 from capy import create_app  # noqa: E402
 from capy.db import get_db  # noqa: E402
-from capy.excel_export import export, newest, verify  # noqa: E402
+from capy.excel_export import export, keep_only, newest, verify  # noqa: E402
 
 
 def main() -> int:
@@ -40,6 +40,9 @@ def main() -> int:
             print("  -", p)
         return 1
     print("CHECK OK: the copy matches the app; dropdowns, formulas and the other sheets are unchanged.")
+    removed = keep_only(out)                         # only the final copy stays (owner, 27 Nov 2026)
+    if removed:
+        print(f"Older copies removed: {removed} (only the newest stays in excel\\exports\\).")
     return 0
 
 

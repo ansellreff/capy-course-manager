@@ -18,6 +18,7 @@
       <dt>{{ t('field.tagline') }}</dt><dd>{{ b.tagline or '—' }}</dd>
       <dt>{{ t('field.contact_line') }}</dt><dd>{{ b.contact_line or '—' }}</dd>
       <dt>{{ t('field.brand_color') }}</dt><dd><span class="color-swatch" aria-hidden="true"></span> {{ t('color.' ~ brand.brand_color) }}</dd>
+      <dt>{{ t('field.app_url') }}</dt><dd>{{ b.app_url or t('brand.no_address') }}</dd>
     </dl>
   </div>
 </section>
@@ -100,6 +101,24 @@
     {% endfor %}
   </details>
   {% endif %}
+</section>
+
+{#- The daily self-check -#}
+<section class="card" id="selfcheck" aria-labelledby="selfcheck-title">
+  <div class="card-head"><h2 id="selfcheck-title">{{ t('selfcheck.title') }}</h2>
+    <form method="post" action="{{ url_for('live.self_check_now') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn" type="submit">{{ t('selfcheck.run') }}</button></form></div>
+  <p class="muted small">{{ t('selfcheck.intro') }}</p>
+  {% if check %}
+  <dl class="facts">
+    <dt>{{ t('selfcheck.last') }}</dt><dd>{{ local_time(check.at) }} · {% if check.ok %}<span class="badge badge-active">{{ t('selfcheck.all_ok') }}</span>{% else %}<span class="badge badge-salary-unpaid">{{ t('selfcheck.n_problems', n=check.problems|length) }}</span>{% endif %}</dd>
+    {% for key, values in check.problems %}<dt></dt><dd class="warn-text">{{ t(key, **values) }}</dd>{% endfor %}
+    <dt>{{ t('selfcheck.database') }}</dt><dd>{{ t('selfcheck.answers') if check.facts.database else '—' }}{% if check.facts.db_percent is defined %} · {{ t('selfcheck.of_free', percent=check.facts.db_percent) }}{% endif %}</dd>
+    <dt>{{ t('selfcheck.photos') }}</dt><dd>{{ t('selfcheck.of_free', percent=check.facts.photos_percent) }}</dd>
+    <dt>{{ t('selfcheck.rate') }}</dt><dd>{{ nice_date(check.facts.rate_day) if check.facts.rate_day else '—' }}</dd>
+    <dt>{{ t('selfcheck.mail') }}</dt><dd>{{ t('settings.email_on') if check.facts.mail else t('settings.email_off') }}</dd>
+  </dl>
+  {% else %}<p class="muted">{{ t('selfcheck.never') }}</p>{% endif %}
 </section>
 
 <section class="card" aria-labelledby="log-title">

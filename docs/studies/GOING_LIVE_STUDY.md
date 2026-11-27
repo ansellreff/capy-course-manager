@@ -166,3 +166,19 @@ Sources for the limits:
 - [Vercel Blob store limit](https://vercel.com/changelog/increased-blob-store-limit-for-hobby-users)
 - [Vercel terms (Hobby: personal or non-commercial use)](https://vercel.com/legal/terms)
 - [Vercel community: commercial use](https://community.vercel.com/t/fair-use-of-the-hobby-plan/2725)
+
+---
+
+## My review of your answers (27 Nov 2026)
+
+- **Q1 a + hold:** you keep the use non-commercial; **Vercel is on hold**. The code goes to your private GitHub, and
+  you preview the app on this PC (`start.bat`). Milestone 5 is now: GitHub, plus the parts that work on any host
+  (sign-in limit, home-screen install, self-check, Invite button), all tried on this PC.
+- **Q2 hold:** no online photo store yet. I write a short guide on where photos and data should go when you
+  decide to go online (`docs/ONLINE_STORAGE_EXPLAINED.md`). On this PC they stay in `data/uploads/`.
+- **Q3 a:** `update_excel.bat` stays the way to make the Excel copy; once online it reads the online database.
+- **Q4 a:** red card + e-mail. Your Gmail app password is already in `.env` on this PC (checked: both lines are
+  filled in; I did not read them).
+- **Q5 a:** an Invite button with a ready WhatsApp message per person.
+- **Q6 a:** version 0.6 is saved as a commit (tag `v0.6`); you connect GitHub now (`github_signin.bat`), which
+  uploads it. Later versions go up with `release.bat`.

@@ -19,7 +19,8 @@
     <li><a href="#tutorpay">Tutors' pay</a></li><li><a href="#bonus">Bonus, correction, salary payment</a></li>
     <li><a href="#slip">The salary slip (two languages)</a></li><li><a href="#mypay">My pay (tutors)</a></li>
     <li><a href="#who">Who sees what</a></li><li><a href="#brand">Brand: logo, names, colour</a></li>
-    <li><a href="#slip-layout">Salary slip layout</a></li>
+    <li><a href="#slip-layout">Salary slip layout</a></li><li><a href="#install">Installing on the phone</a></li>
+    <li><a href="#selfcheck">The daily self-check</a></li><li><a href="#invite">Inviting tutors and students</a></li>
   </ol>
 </div>
 
@@ -27,11 +28,11 @@
   <h2>1. Signing in</h2>
   <p><strong>What it does:</strong> everyone signs in with their own <strong>sign-in code</strong> (8 letters and numbers) and a password. Tutors can also use their e-mail. A parent uses the student's sign-in.</p>
   <p><strong>How:</strong></p>
-  <ol><li>The admin tutor opens the person's page (Students or Tutors) and gives them the code shown under "Sign-in".</li>
+  <ol><li>The admin tutor opens the person's page (Students or Tutors) and gives them the code shown under "Sign-in", easiest with <em>Invite</em> (part 30).</li>
     <li>The first time, the person types only the code and taps <em>Sign in</em>.</li>
     <li>They choose a password (at least 8 characters) and type it twice.</li>
     <li>Next time: code (or e-mail) and password.</li></ol>
-  <p><strong>Rules:</strong> after 5 wrong passwords the account waits 15 minutes. A tutor sees only their own students and pay; a student sees only their own page (part 25 lists who sees what).</p>
+  <p><strong>Rules:</strong> after 5 wrong passwords the account waits 15 minutes; after 20 wrong sign-ins from one device (phone or PC), that device waits 15 minutes, so nobody can try codes without end. A tutor sees only their own students and pay; a student sees only their own page (part 25 lists who sees what).</p>
   <p><strong>Example:</strong> a new student gets the code <span class="code">K7MPQ2XA</span>, signs in with it, chooses a password, and from then on signs in with both.</p>
 </div>
 
@@ -185,7 +186,7 @@
   <h2>18. The updated Excel copy</h2>
   <p><strong>What it does:</strong> makes a copy of your CapyCourse workbook with everything from the app written into it: tutors, students and their courses, course rates, settings, every lesson reported <em>Present</em> (into its tutor's area, with paid into and Received ✓ once paid), the <strong>bonuses and corrections</strong> (into the tutor's area) and the <strong>salary payments</strong> (RECORDS, Salary payments) you added in the app. The slip sheet gets a <strong>language choice</strong> in H7 (part 23) and follows your <strong>slip layout</strong> (part 27): the same order, hidden parts hidden (below the printed area), your logo in its place and size, the brand colour and the titles. Setup gets the English slip footer in AC18, the slip titles in AC19 / AC20, the tagline in AC21 and the contact line in AC22: you may type them there too, they come back with the next import.</p>
   <p><strong>How:</strong> <em>Data</em> → <em>Download updated Excel</em> (or double-click <code>update_excel.bat</code>: the copy goes to <code>excel/exports/</code>).</p>
-  <p><strong>Rules:</strong> made from the last workbook you imported; your own file is never changed. Only the columns you type in Excel are written, your dropdowns and formulas stay, and Excel recalculates when you open the copy. Each lesson is written once (its note says <em>App #number</em>), also when you later use the copy as your workbook; a bonus, correction or salary payment carries its mark in <em>Entered by</em> ("App · … · pay #number" / "salary #number"), so your own note stays as you wrote it. Only rows of the workbook's year are written. If you remove one in the app after it reached a copy, the check tells you which Excel row to delete. The app never clears a Received ✓ you typed in Excel. Every copy is checked before you get it; a copy that fails is not handed out.</p>
+  <p><strong>Rules:</strong> made from the last workbook you imported; your own file is never changed. Only the columns you type in Excel are written, your dropdowns and formulas stay, and Excel recalculates when you open the copy. Each lesson is written once (its note says <em>App #number</em>), also when you later use the copy as your workbook; a bonus, correction or salary payment carries its mark in <em>Entered by</em> ("App · … · pay #number" / "salary #number"), so your own note stays as you wrote it. Only rows of the workbook's year are written. If you remove one in the app after it reached a copy, the check tells you which Excel row to delete. The app never clears a Received ✓ you typed in Excel. Every copy is checked before you get it; a copy that fails is not handed out. Only the newest copy stays in <code>excel/exports/</code>: the older ones are removed once the new one passed its check.</p>
   <p><strong>Example:</strong> at the end of the month: <em>Download updated Excel</em>, open it, and use it for your accounting.</p>
 </div>
 
@@ -258,7 +259,7 @@
 
 <div class="card prose" id="brand">
   <h2>26. Brand: logo, names, colour</h2>
-  <p><strong>What it does:</strong> your school's identity in the app and on the slip: the <strong>logo</strong>, the <strong>school name</strong> (on the slip; Excel Setup AC8), the <strong>app name</strong> (top of every page, the sign-in page and the browser tab), a <strong>tagline</strong>, a <strong>contact line</strong> (address, phone or website) and the <strong>main colour</strong> of buttons, links and chips.</p>
+  <p><strong>What it does:</strong> your school's identity in the app and on the slip: the <strong>logo</strong>, the <strong>school name</strong> (on the slip; Excel Setup AC8), the <strong>app name</strong> (top of every page, the sign-in page and the browser tab), a <strong>tagline</strong>, a <strong>contact line</strong> (address, phone or website), the <strong>main colour</strong> of buttons, links and chips, and the <strong>app address</strong> used in invitations (filled in once the app is online).</p>
   <p><strong>How:</strong></p>
   <ol><li>The logo: <em>Settings</em> → <em>Brand</em> → <em>Change logo</em> → <em>Choose file</em> → the new logo shows next to the current one → <em>Save logo</em>. <em>Remove logo</em> asks first.</li>
     <li>Names, tagline, contact, colour: <em>Settings</em> → <em>Edit brand</em> → fill in, tap a colour → Preview → Save.</li></ol>
@@ -272,5 +273,29 @@
   <p><strong>How:</strong> <em>Settings</em> → <em>Change the slip layout</em> (or the button on any slip). Drag a part by ⠿ (mouse or finger), or use ↑ ↓; the switch shows or hides it. The sample slip (a made-up tutor) changes at once; switch its language to check both. Then <em>Preview</em> (before → after, with the slip as it will look) → <em>Save</em>. <em>Undo</em> in the green message.</p>
   <p><strong>Rules:</strong> the top and the classes are always shown. Every slip (the app's, the printed one and the PDF) uses the layout, and so does the updated Excel copy's CAPYCOURSE SLIP: the same order, hidden parts moved below the printed area (hidden, not deleted), the logo in its place and size, the colour on the title and the table, the titles from Setup AC19 / AC20. Your choices in H3, H4 and H7 stay where they are.</p>
   <p><strong>Example:</strong> you want the bank account right under the tutor's name: drag <em>Bank account</em> up under <em>Tutor and period</em>, check the sample, Preview, Save. The next Excel copy shows it there too.</p>
+</div>
+
+<div class="card prose" id="install">
+  <h2>28. Installing on the phone</h2>
+  <p><strong>What it does:</strong> the app sits on the phone's home screen with your logo and opens like an app, without the browser bar. Without internet it shows "You are offline" instead of an error.</p>
+  <p><strong>How:</strong> Android (Chrome): menu ⋮ → <em>Install app</em> (or <em>Add to Home screen</em>) → <em>Install</em>. iPhone (Safari): the Share button → <em>Add to Home Screen</em> → <em>Add</em>. PC (Chrome or Edge): the install icon at the right of the address bar. <em>Profile</em> → <em>Install on your phone</em> shows the same, with an <em>Install the app</em> button where the browser offers it.</p>
+  <p><strong>Rules:</strong> it works once the app is online (an https address); on this PC it can be tried in Chrome or Edge. Nothing private is kept on the phone: every page comes fresh from the app; only the "You are offline" page is kept. The name and icon follow Settings → Brand.</p>
+  <p><strong>Example:</strong> a tutor opens the invitation link, signs in, taps menu ⋮ → Install app: the Capy Course icon is on the home screen.</p>
+</div>
+
+<div class="card prose" id="selfcheck">
+  <h2>29. The daily self-check</h2>
+  <p><strong>What it does:</strong> once a day the app checks itself: does the database answer, is today's exchange rate there, are the lessons made a week ahead, are the free limits (database, photos) below 80 %. Something wrong: a <strong>red card on your Home</strong> and an <strong>e-mail</strong> to the address in Settings → Payment settings.</p>
+  <p><strong>How:</strong> nothing to do: it runs by itself (online every morning at 06:00 Indonesia time; on this PC the first time you open Home that day). To check now: <em>Settings</em> → <em>Self-check</em> → <em>Check now</em>.</p>
+  <p><strong>Rules:</strong> each problem is e-mailed once; when it goes away and comes back, you get a new e-mail. What to do: <em>exchange rate old</em>: nothing, the app keeps the last rate and tries again (if it stays for a week, tell me); <em>lessons not made ahead</em>: open the Schedule once; <em>database or photos nearly full</em>: tell me, before the limit is reached; <em>database does not answer</em>: wait a few minutes and reload; if it stays, tell me. The e-mail needs the Gmail app password (part 17).</p>
+  <p><strong>Example:</strong> the rate service is down for 4 days: Home shows the red card "The exchange rate is more than 3 days old" and you get one e-mail; the next day the rate is back and the card is gone.</p>
+</div>
+
+<div class="card prose" id="invite">
+  <h2>30. Inviting tutors and students</h2>
+  <p><strong>What it does:</strong> a ready message for each tutor and student, in their language: the app's address, their sign-in code, how to choose a password and put the app on the home screen. Send it with WhatsApp or copy it. Free: no message service.</p>
+  <p><strong>How:</strong> open the person (Tutors or Students) → <em>Invite (WhatsApp message)</em> → choose the language → <em>Send with WhatsApp</em> (opens a chat with their phone number) or <em>Copy the message</em>.</p>
+  <p><strong>Rules:</strong> only the admin tutor invites. The address comes from Settings → Brand → <em>App address</em>; while the app is only on this PC the message says the address follows. A phone number written the Indonesian way (0812…) is turned into +62 812… for WhatsApp. Someone who already chose a password just signs in with code and password.</p>
+  <p><strong>Example:</strong> a new student: their page → <em>Invite</em> → Bahasa Indonesia → <em>Send with WhatsApp</em>: the parent receives the link and the code.</p>
 </div>
 {% endblock %}

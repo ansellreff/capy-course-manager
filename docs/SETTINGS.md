@@ -22,3 +22,5 @@
 | MAIL_USER, MAIL_APP_PASSWORD | `.env` on this PC (guide part 17) | The Gmail account that sends the e-mail | not set |
 | Language, currency, time zone, screen | Profile (per person) | How the app shows itself to that person | English, IDR, GMT+7, automatic |
 | SETUP_CODE | Vercel → Settings → Environment Variables | Needed once online to create the admin tutor | none |
+| App address | Settings → Brand | The address in invitations (and later the online app) | empty (not online yet) |
+| CRON_SECRET | Vercel → Settings → Environment Variables (once online) | Lets Vercel's daily timer run the self-check | none |

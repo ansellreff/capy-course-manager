@@ -1,4 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "flask"
+  "framework": "flask",
+  "regions": ["sin1"],
+  "crons": [{ "path": "/cron/self-check", "schedule": "0 23 * * *" }]
 }

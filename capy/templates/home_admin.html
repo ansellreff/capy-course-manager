@@ -10,6 +10,15 @@
   </div>
 </div>
 
+{#- the daily self-check: a red card when something is wrong (milestone 5) -#}
+{% if check and not check.ok %}
+<section class="card alert-card" role="alert" aria-labelledby="check-title">
+  <h2 id="check-title">{{ t('selfcheck.card_title') }}</h2>
+  <ul>{% for key, values in check.problems %}<li>{{ t(key, **values) }}</li>{% endfor %}</ul>
+  <p class="small">{{ t('selfcheck.card_help') }} <a href="{{ url_for('main.settings', _anchor='selfcheck') }}">{{ t('selfcheck.title') }}</a></p>
+</section>
+{% endif %}
+
 {% if not stats.tutors and not stats.active %}
 <div class="card empty">
   <strong>{{ t('home.empty_title') }}</strong>

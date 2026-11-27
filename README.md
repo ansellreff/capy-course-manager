@@ -34,6 +34,7 @@ Close the black window to stop it.
 | `docs/studies/REFERENCE_STUDY.md` | You and Claude | What damping.asia does, feature by feature, with the plan (first version / later / left out) |
 | `docs/studies/EXCEL_AND_APP_STUDY.md` | **You (open questions)** | The Excel file vs. the reference vs. the app, and how they work together |
 | `docs/GITHUB_SIGNIN_EXPLAINED.md` | You | Why GitHub needs a token, step by step (only needed at the end) |
+| `docs/ONLINE_STORAGE_EXPLAINED.md` | You | Where the data, photos and Excel copy go on the day the app goes online |
 | `docs/archive/` | Record | Answered question files (the answers are in the brief and the decision log) |
 | `CLAUDE.md`, `CLAUDE-Ansell.md` | Claude | Your guideline and this project's own rules; Claude reads them every session |
 

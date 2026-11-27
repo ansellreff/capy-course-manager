@@ -88,6 +88,7 @@
     <h3>{{ t('signin.title') }}</h3>
     <p>{{ t('signin.code_is') }} <span class="code">{{ p.code }}</span></p>
     <p class="muted small">{{ t('signin.student_help') }}</p>
+    <a class="btn" href="{{ url_for('live.invite', user_id=p.id) }}">{{ t('invite.button') }}</a>
     {% endif %}
   </div>
 </div>

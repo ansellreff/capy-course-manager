@@ -43,3 +43,6 @@
 | 39 | The slip's layout had to reach the Excel too, but H3 / H4 / H7 (the slip's choices) sit on the slip's rows | Only columns B:G move; hidden parts go below the printed area so the first rows (with H3 / H4 / H7) always stay visible; marker H100 for copies of copies | `capy/excel_slip.py` |
 | 40 | The made-up test workbook (openpyxl) points to its parts with "/xl/…" and has no "xdr:" prefix | Shared helpers read both forms | `capy/excel_slip.py` `resolve()`, `prefix()` |
 | 41 | Phone: the slip table broke when its No. column was hidden; headings broke mid-word; the print spilled onto a second page | No. column kept (narrow), headings wrap only between words, smaller print sizes: 1 A4 page | `capy/static/app.css` (slip) |
+| 42 | Sign-ins were limited per account only: someone could try many different codes (an unused code opens "choose your password") | A limit per device: 20 failed sign-ins in 15 minutes, then it waits | `capy/auth.py` `device_blocked()` |
+| 43 | Two /health pages (an old simple one and the new one) | One, in live.py, with the database check | `capy/live.py` |
+| 44 | The owner skipped the GitHub token for now: `release.bat` would stop at the upload | It saves the version on this PC and says it is not uploaded yet | `release.bat` |

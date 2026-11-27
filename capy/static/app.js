@@ -127,6 +127,30 @@
     btn.addEventListener("click", function () { window.print(); });
   });
 
+  // The phone's home screen: the offline page is kept by a small service worker (nothing private is stored), and
+  // where the browser offers it, an "Install" button on the Profile page (Android / PC Chrome and Edge).
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" ||
+                                       location.hostname === "localhost")) {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+  }
+  var installRow = document.querySelector("[data-install-row]");
+  var offer = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    offer = e;
+    if (installRow) installRow.hidden = false;
+  });
+  document.querySelectorAll("[data-install]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (!offer) return;
+      offer.prompt();
+      offer.userChoice.then(function () { offer = null; if (installRow) installRow.hidden = true; });
+    });
+  });
+  window.addEventListener("appinstalled", function () {
+    document.querySelectorAll("[data-installed]").forEach(function (p) { p.hidden = false; });
+  });
+
   // A button that removes something asks first ("Remove this account?"); Cancel stops it.
   document.querySelectorAll("[data-confirm]").forEach(function (btn) {
     btn.addEventListener("click", function (e) {

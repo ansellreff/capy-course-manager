@@ -10,7 +10,7 @@ from itsdangerous import BadSignature, URLSafeSerializer
 from .auth import login_required
 from .backup import check_backup, checkpoints, counts, make_checkpoint, restore, snapshot
 from .db import get_db
-from .excel_export import export, newest, verify
+from .excel_export import export, keep_only, newest, verify
 from .i18n import t
 from .importer import apply, plan, read_workbook
 
@@ -42,6 +42,7 @@ def excel_copy():
         os.remove(out)                              # only the copy just made, known by its exact name
         flash(t("excel.check_failed", n=len(problems)), "error")
         return redirect(url_for("data.page"))
+    keep_only(out)                                  # only the final copy stays (owner, 27 Nov 2026)
     return send_file(out, as_attachment=True, download_name=os.path.basename(out))
 
 

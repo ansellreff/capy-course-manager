@@ -494,6 +494,15 @@ td.nowrap { white-space: nowrap; }
 .review-box { border-left: 4px solid var(--primary); }
 .card-head .btn-row { margin-top: 0; }
 
+/* ---------- going live: the self-check card, invitations, installing on the phone */
+.alert-card { border: 2px solid var(--bad); background: var(--bad-soft); }
+.alert-card h2 { color: var(--bad); }
+.alert-card ul { margin: 0 0 8px; padding-left: 1.2rem; }
+.invite-text { white-space: pre-wrap; font-family: inherit; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px 16px; margin: 0; overflow-wrap: anywhere; }
+.install-steps { padding-left: 1.2rem; margin: 10px 0 0; }
+.install-steps li { margin-bottom: 8px; }
+
 /* ---------- brand and the slip designer */
 .brand-card { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
 .brand-card .facts { flex: 1 1 18rem; }

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{#- Inviting a tutor or student: a ready message to paste into WhatsApp (free, no message service). -#}
+{% block title %}{{ t('invite.title') }} · {{ person.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a href="{{ back }}">← {{ person.name }}</a>
+  <h1>{{ t('invite.title') }}</h1>
+  <p class="muted">{{ t('invite.intro') }}</p></div></div>
+{% if local %}<p class="notice">{{ t('invite.only_this_pc') }} <a href="{{ url_for('main.edit', entity='brand', row_id=1) }}">{{ t('brand.edit') }}</a></p>{% endif %}
+{% if signed_up %}<p class="notice">{{ t('invite.already_in') }}</p>{% endif %}
+<div class="card">
+  <div class="card-head"><h2>{{ t('invite.message') }}</h2>
+    <nav class="chips" aria-label="{{ t('invite.language') }}">
+      {% for code, name in langs.items() %}<a class="chip" href="{{ url_for('live.invite', user_id=person.id, lang=code) }}"{% if lang == code %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+    </nav></div>
+  <pre class="invite-text" id="invite-text">{{ text }}</pre>
+  <div class="btn-row">
+    <a class="btn btn-primary" href="{{ wa }}" target="_blank" rel="noopener">{{ t('invite.whatsapp') }}</a>
+    <button class="btn" type="button" data-copy="{{ text }}" data-copied="{{ t('invite.copied') }}">{{ t('invite.copy') }}</button>
+  </div>
+  <p class="muted small">{% if number %}{{ t('invite.to_number', number='+' ~ number) }}{% else %}{{ t('invite.no_number') }}{% endif %}</p>
+</div>
+{% endblock %}

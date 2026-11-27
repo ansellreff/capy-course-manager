@@ -118,8 +118,10 @@ def home():
                                 month + "%")}
         from .tutor_pay import Rules, still_to_pay
         owed = still_to_pay(db, Rules.from_db(db, g.rate["idr_per_ntd"]), month)
+        from .selfcheck import check_and_tell
+        check = check_and_tell(db, sched.today_in(g.tz))        # once a day (online also by the daily timer)
         return render_template("home_admin.html", stats=stats, today=today, n_to_report=n_to_report,
-                               declined=declined, n_proofs=pay["proofs"], pay=pay, owed=owed)
+                               declined=declined, n_proofs=pay["proofs"], pay=pay, owed=owed, check=check)
     if role == "tutor":
         tid = my_tutor_id(db)
         from .tutor_pay import Rules, items, salary_payments, summary
@@ -406,10 +408,11 @@ def settings():
     db = get_db()
     from .accounts import accounts as all_accounts
     from .mail import configured
+    from .selfcheck import last
     from .slip_layout import load as slip_layout
     rows = all_accounts(db, active_only=False)
     return render_template("settings.html", s=ENTITIES["settings"].load(db), ps=ENTITIES["pay_settings"].load(db),
-                           b=ENTITIES["brand"].load(db), lay=slip_layout(db),
+                           b=ENTITIES["brand"].load(db), lay=slip_layout(db), check=last(db),
                            mail_ready=configured(), active=[a for a in rows if a["active"]],
                            removed=[a for a in rows if not a["active"]],
                            log=db.all("SELECT * FROM change_log ORDER BY id DESC LIMIT 15"))
@@ -605,9 +608,4 @@ def whats_new():
 @bp.get("/version")
 def version():
     return {"version": VERSION, "commit": (os.environ.get("VERCEL_GIT_COMMIT_SHA") or "local")[:7]}
-
-
-@bp.get("/health")
-def health():
-    get_db().value("SELECT 1")
-    return {"ok": True, "version": VERSION}
+# /health lives in live.py (with the daily self-check)

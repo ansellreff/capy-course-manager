@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from flask import Flask, g, request, session
 
-VERSION = "0.6"
+VERSION = "0.7"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -40,7 +40,7 @@ def create_app(config: dict | None = None) -> Flask:
     if app.config["TEMPORARY_DB"]:
         app.config["SQLITE_PATH"] = "/tmp/capy-temporary.sqlite3"
 
-    from . import auth, data, pay, tutor_pay_pages, views
+    from . import auth, data, live, pay, tutor_pay_pages, views
     from .db import close_db, get_db
     from .i18n import LANGS, t
     from .money import RATE_SOURCE, convert, current_rate, fmt, local_time, nice_date
@@ -51,6 +51,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(data.bp)
     app.register_blueprint(pay.bp)
     app.register_blueprint(tutor_pay_pages.bp)
+    app.register_blueprint(live.bp)
     app.teardown_appcontext(close_db)
 
     with app.app_context():                 # tables + starting course rates, once per start

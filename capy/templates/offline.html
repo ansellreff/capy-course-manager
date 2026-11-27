@@ -1,0 +1,21 @@
+<!doctype html>
+{#- Shown by the phone when there is no internet (kept by the service worker). No personal data, both languages. -#}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Offline · Tidak ada internet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ version }}">
+</head>
+<body>
+<main class="auth">
+  <div class="card prose">
+    <h1>You are offline</h1>
+    <p>There is no internet connection right now. Check your Wi-Fi or mobile data, then open the app again.</p>
+    <hr>
+    <h1 lang="id">Tidak ada internet</h1>
+    <p lang="id">Saat ini tidak ada koneksi internet. Periksa Wi-Fi atau data seluler, lalu buka aplikasi lagi.</p>
+  </div>
+</main>
+</body>
+</html>

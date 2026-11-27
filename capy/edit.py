@@ -374,13 +374,22 @@ class Brand(Settings):
     a tagline and a contact line (both may go on the slip; Excel Setup AC21, AC22), the main colour. The logo is
     its own step (upload, Settings → Brand)."""
     key = "brand"
-    NAMES = ("school_name", "app_name", "tagline", "contact_line", "brand_color")
+    NAMES = ("school_name", "app_name", "tagline", "contact_line", "brand_color", "app_url")
 
     def fields(self, db):
         return [Field("school_name", required=True, help="help.school_name"),
                 Field("app_name", required=True, help="help.app_name"), Field("tagline", help="help.tagline"),
                 Field("contact_line", help="help.contact_line"),
-                Field("brand_color", "select", required=True, options=color_options, help="help.brand_color")]
+                Field("brand_color", "select", required=True, options=color_options, help="help.brand_color"),
+                Field("app_url", help="help.app_url")]
+
+    def check(self, db, v) -> dict:
+        url = (v.get("app_url") or "").strip()
+        if url and not (url.startswith("https://") or url.startswith("http://")) or " " in url:
+            return {"app_url": "form.not_address"}
+        if url:
+            v["app_url"] = url.rstrip("/")
+        return {}
 
     def title(self, v):
         return t("brand.title")

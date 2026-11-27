@@ -45,4 +45,15 @@
     {% endif %}
   </div>
 </div>
+<div class="card" id="install">
+  <h2>{{ t('install.title') }}</h2>
+  <p class="muted">{{ t('install.intro', app=brand.app_name) }}</p>
+  <div class="btn-row" data-install-row hidden><button class="btn btn-primary" type="button" data-install>{{ t('install.button') }}</button></div>
+  <p class="small" data-installed hidden>{{ t('install.done') }}</p>
+  <ul class="install-steps">
+    <li><strong>{{ t('install.android') }}</strong> {{ t('install.android_steps') }}</li>
+    <li><strong>{{ t('install.iphone') }}</strong> {{ t('install.iphone_steps') }}</li>
+    <li><strong>{{ t('install.pc') }}</strong> {{ t('install.pc_steps') }}</li>
+  </ul>
+</div>
 {% endblock %}
