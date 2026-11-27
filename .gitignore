@@ -13,4 +13,5 @@ __pycache__/
 # The owner's materials and real data (private, never committed or deployed)
 materials/
 data/
+excel/
 

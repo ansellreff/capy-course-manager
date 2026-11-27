@@ -6,31 +6,45 @@ Each kind of record ("entity") says once which fields people TYPE; everything au
 import hashlib
 import json
 
+from flask import url_for
+
+from . import schedule
 from .auth import new_code
 from .db import now_utc
 from .money import CURRENCIES, fmt, nice_date, parse_amount, parse_day
 from .i18n import t
+from .schedule import DURATIONS, parse_time
 
 STATUSES = ("active", "break", "stopped")
 
 
 class Field:
-    def __init__(self, name, kind="text", required=False, options=None, currency_field=None, help=None):
+    # small fixed choices are shown as chips (tap one) instead of a dropdown: UI pattern U3 (REFERENCE_STUDY §6)
+    CHIPS = {"price_currency", "currency", "status", "class_type", "minutes", "weekday", "tz", "attendance",
+             "sessions", "pay_status", "brand_color", "slip_logo", "slip_logo_size"}
+
+    def __init__(self, name, kind="text", required=False, options=None, currency_field=None, help=None, cast=None,
+                 secret=False):
         self.name, self.kind, self.required = name, kind, required
+        self.secret = secret                # private value: hidden behind dots, an eye button shows it
         self.options = options              # list of (value, label) or a function(db) -> list
         self.currency_field = currency_field
         self.help = help
+        self.cast = cast                    # e.g. int: a select whose values are numbers
+        self.chips = kind == "select" and name in self.CHIPS
 
     def choices(self, db):
         opts = self.options(db) if callable(self.options) else (self.options or [])
         return [(str(v), lbl) for v, lbl in opts]
 
-    def parse(self, form) -> tuple:
-        """(value, error key or None) from the submitted form."""
+    def parse(self, form, db) -> tuple:
+        """(value, error key or None) from the submitted form. Choices are checked against their list."""
+        self._db = db
         if self.kind == "check":
             return (1 if form.get(self.name) else 0), None
         if self.kind == "multi":
-            return [v for v in form.getlist(self.name) if v], None
+            allowed = dict(self.choices(db))
+            return [v for v in form.getlist(self.name) if v in allowed], None
         raw = (form.get(self.name) or "").strip()
         if not raw:
             return None, ("form.required" if self.required else None)
@@ -48,6 +62,24 @@ class Field:
                 return parse_day(raw), None
             except ValueError:
                 return raw, "form.not_date"
+        if self.kind == "time":
+            try:
+                return parse_time(raw), None
+            except ValueError:
+                return raw, "form.not_time"
+        if self.kind == "order":                        # the slip's blocks, top to bottom: each block once
+            from .slip_layout import parse_order
+            return (raw, None) if parse_order(raw) else (raw, "form.not_a_choice")
+        if self.kind == "number":                       # e.g. sessions of a correction: + or −, may be 1.5
+            try:
+                n = float(raw.replace(",", ".").replace("−", "-").replace("+", ""))
+            except ValueError:
+                return raw, "form.not_number"
+            return (int(n) if n.is_integer() else n), None
+        if self.kind == "select" and raw not in dict(self.choices(self._db)):
+            return raw, "form.not_a_choice"
+        if self.cast:
+            return self.cast(raw), None
         return raw, None
 
     def show(self, value, values, db, lang) -> str:
@@ -59,6 +91,8 @@ class Field:
             return fmt(value, (values.get(self.currency_field) if self.currency_field else None) or "IDR", lang)
         if self.kind == "date":
             return nice_date(value)
+        if self.kind == "order":
+            return " → ".join(t(f"slip.block.{b}") for b in str(value).split(","))
         if self.kind in ("select", "multi"):
             labels = dict(self.choices(db))
             items = value if isinstance(value, list) else [value]
@@ -94,7 +128,7 @@ class Tutor:
         return [Field("name", required=True), Field("slip_name"), Field("email", "email"), Field("phone"),
                 Field("courses", "multi", options=subjects), Field("active", "check"),
                 Field("admin_fee_free", "check", help="help.admin_fee_free"), Field("bank"),
-                Field("account_number"), Field("account_holder"), Field("started_on", "date"),
+                Field("account_number", secret=True), Field("account_holder"), Field("started_on", "date"),
                 Field("note", "textarea")]
 
     def load(self, db, row_id):
@@ -137,56 +171,102 @@ class Tutor:
         return v.get("name") or ""
 
 
+def update_person_active(db, user_id):
+    """A person may sign in while at least one of their courses is not stopped (or before their first course)."""
+    statuses = [r["status"] for r in db.all("SELECT status FROM students WHERE user_id = ?", user_id)]
+    db.update("users", user_id, {"active": 1 if not statuses or any(s != "stopped" for s in statuses) else 0})
+
+
 class Student:
+    """The person: sign-in, contact, parent. Their courses (tutor, prices, status) are `Course` records."""
     key, list_endpoint = "student", "main.students"
 
     def fields(self, db):
+        return [Field("name", required=True), Field("level"), Field("parent_name"), Field("phone"),
+                Field("email", "email"), Field("address"), Field("birth_date", "date"), Field("note", "textarea")]
+
+    def load(self, db, row_id):
+        r = db.one("SELECT * FROM users WHERE id = ? AND role = 'student'", row_id)
+        return {f.name: r.get(f.name) for f in self.fields(db)} if r else None
+
+    def blank(self, db):
+        return {}
+
+    def save(self, db, row_id, v):
+        person = {**v, "email": (v["email"] or "").lower() or None}
+        if row_id is None:
+            return db.insert("users", {**person, "role": "student", "code": new_code(db), "created_at": now_utc()})
+        db.update("users", row_id, person)
+        return row_id
+
+    def undo_new(self, db, row_id):
+        for c in db.all("SELECT id FROM students WHERE user_id = ?", row_id):
+            Course().undo_new(db, c["id"])
+        db.run("DELETE FROM users WHERE id = ?", row_id)
+
+    def title(self, v):
+        return v.get("name") or ""
+
+
+def person_options(db):
+    return [(r["id"], r["name"]) for r in db.all("SELECT id, name FROM users WHERE role = 'student' ORDER BY name")]
+
+
+class Course:
+    """One course of a person, like one row of the Excel's Students list: tutor (the tag), subject, class type,
+    price and admin fee (blank = the CapyCourse rules), status. Switching the tutor moves the coming lessons."""
+    key, list_endpoint = "course", "main.students"
+
+    def fields(self, db):
         status = [(s, t(f"status.{s}")) for s in STATUSES]
-        return [Field("name", required=True), Field("tutor_id", "select", options=tutor_options),
+        return [Field("user_id", "select", required=True, options=person_options),
+                Field("tutor_id", "select", options=tutor_options),
                 Field("subject", "select", options=subjects, help="help.subject_blank"),
                 Field("class_type", "select", options=class_types),
                 Field("price_currency", "select", required=True, options=[(c, c) for c in CURRENCIES]),
                 Field("price", "money", currency_field="price_currency", help="help.price_blank"),
                 Field("admin_fee", "money", currency_field="price_currency", help="help.admin_fee_blank"),
-                Field("status", "select", required=True, options=status), Field("level"),
-                Field("parent_name"), Field("phone"), Field("email", "email"), Field("address"),
-                Field("birth_date", "date"), Field("start_date", "date"), Field("note", "textarea")]
+                Field("status", "select", required=True, options=status), Field("start_date", "date"),
+                Field("note", "textarea")]
 
     def load(self, db, row_id):
-        r = db.one("SELECT users.name, users.email, users.phone, students.* FROM students "
-                   "JOIN users ON users.id = students.user_id WHERE students.id = ?", row_id)
+        r = db.one("SELECT * FROM students WHERE id = ?", row_id)
         if not r:
             return None
-        if r.get("tutor_id") is not None:
-            r["tutor_id"] = str(r["tutor_id"])
+        for k in ("user_id", "tutor_id"):
+            r[k] = None if r[k] is None else str(r[k])
         return {f.name: r.get(f.name) for f in self.fields(db)}
 
     def blank(self, db):
-        return {"status": "active", "price_currency": "IDR"}
+        from flask import request
+        return {"user_id": request.args.get("student"), "status": "active", "price_currency": "IDR"}
 
     def save(self, db, row_id, v):
-        user = {"name": v["name"], "email": (v["email"] or "").lower() or None, "phone": v["phone"],
-                "active": 0 if v["status"] == "stopped" else 1}
-        student = {k: v[k] for k in ("subject", "class_type", "price", "admin_fee", "status", "level",
-                                     "parent_name", "address", "birth_date", "start_date", "note")}
-        student["price_currency"] = v["price_currency"] or "IDR"
-        student["tutor_id"] = int(v["tutor_id"]) if v["tutor_id"] else None
+        course = {**v, "user_id": int(v["user_id"]), "tutor_id": int(v["tutor_id"]) if v["tutor_id"] else None}
+        old_user = db.value("SELECT user_id FROM students WHERE id = ?", row_id) if row_id else None
         if row_id is None:
-            uid = db.insert("users", {**user, "role": "student", "code": new_code(db), "created_at": now_utc()})
-            row_id = db.insert("students", {**student, "user_id": uid})
+            row_id = db.insert("students", course)
         else:
-            uid = db.value("SELECT user_id FROM students WHERE id = ?", row_id)
-            db.update("users", uid, user)
-            db.update("students", row_id, student)
+            db.update("students", row_id, course)
+            schedule.refresh_student(db, row_id)       # coming lessons follow a new tutor or status
+        for uid in {course["user_id"], old_user} - {None}:
+            update_person_active(db, uid)
         return row_id
 
     def undo_new(self, db, row_id):
         uid = db.value("SELECT user_id FROM students WHERE id = ?", row_id)
+        db.run("DELETE FROM lessons WHERE student_id = ?", row_id)
+        db.run("DELETE FROM slots WHERE student_id = ?", row_id)
         db.run("DELETE FROM students WHERE id = ?", row_id)
-        db.run("DELETE FROM users WHERE id = ?", uid)
+        if uid:
+            update_person_active(db, uid)
 
     def title(self, v):
-        return v.get("name") or ""
+        return t("entity.course")
+
+    def back(self, db, row_id, v):
+        uid = v.get("user_id") or (db.value("SELECT user_id FROM students WHERE id = ?", row_id) if row_id else None)
+        return url_for("main.student", row_id=int(uid)) if uid else url_for("main.students")
 
 
 class Rate:
@@ -217,22 +297,31 @@ class Rate:
 
 
 class Settings:
-    """The school settings (Excel Setup AC6-AC10): one record, id 1."""
+    """School details (Excel Setup AC6-AC10, AC18): one record, id 1. The school's name is part of the Brand."""
     key, list_endpoint = "settings", "main.settings"
-    NAMES = ("school_name", "admin_fee_default", "start_date", "slip_footer", "signed_by")
+    NAMES = ("admin_fee_default", "start_date", "slip_footer", "slip_footer_en", "signed_by")
     DEFAULTS = {"school_name": "Capy Course", "admin_fee_default": 5000,
-                "slip_footer": "Terima kasih telah mengajar bersama Capy Course!"}
+                "slip_footer": "Terima kasih telah mengajar bersama Capy Course!",
+                "slip_footer_en": "Thank you for teaching with Capy Course!", "noshow_hours": 0,
+                "app_name": "Capy Course", "brand_color": "blue"}
+    NUMBERS = ("admin_fee_default", "noshow_hours")
 
     def fields(self, db):
-        return [Field("school_name", required=True),
-                Field("admin_fee_default", "money", required=True, help="help.admin_fee_default"),
-                Field("start_date", "date"), Field("slip_footer"), Field("signed_by")]
+        return [Field("admin_fee_default", "money", required=True, help="help.admin_fee_default"),
+                Field("start_date", "date"), Field("slip_footer", help="help.slip_footer"),
+                Field("slip_footer_en", help="help.slip_footer_en"), Field("signed_by")]
+
+    def all_values(self, db) -> dict:
+        """Every school setting, also the name (Brand): what the slip and the Excel copy read."""
+        return {**self.load(db), "school_name": Brand().load(db)["school_name"]}
 
     def load(self, db, row_id=1):
+        """A setting never saved shows its starting value; one saved empty stays empty."""
         out = {}
         for name in self.NAMES:
-            v = db.setting(name, self.DEFAULTS.get(name))
-            out[name] = int(v) if name == "admin_fee_default" and v not in (None, "") else v
+            row = db.one("SELECT value FROM settings WHERE key = ?", name)
+            v = self.DEFAULTS.get(name) if row is None else row["value"]
+            out[name] = int(v) if name in self.NUMBERS and v not in (None, "") else v
         return out
 
     def blank(self, db):
@@ -247,18 +336,621 @@ class Settings:
         pass
 
     def title(self, v):
-        return t("nav.settings")
+        return t("settings.school")
 
 
-ENTITIES = {e.key: e for e in (Tutor(), Student(), Rate(), Settings())}
+class PaySettings(Settings):
+    """Payment settings: extra instructions on the Pay page, the 'no show' moment, the e-mail for proofs.
+    Settings page, part 2 (the payment accounts are part 3, their own list)."""
+    key = "pay_settings"
+    NAMES = ("payment_info", "noshow_hours", "notify_email")
+
+    def fields(self, db):
+        from .payments import NOSHOW_CHOICES
+        noshow = [(h, t("noshow.off") if h < 0 else t("noshow.at_start") if h == 0 else t("noshow.hours", n=h))
+                  for h in NOSHOW_CHOICES]
+        return [Field("payment_info", "textarea", help="help.payment_info"),
+                Field("noshow_hours", "select", required=True, options=noshow, cast=int, help="help.noshow"),
+                Field("notify_email", "email", required=True, help="help.notify_email", secret=True)]
+
+    def load(self, db, row_id=1):
+        """No hidden 'empty = default': an e-mail never set starts as the admin tutor's own, written in the box."""
+        out = super().load(db, row_id)
+        if not out.get("notify_email"):
+            out["notify_email"] = admin_email(db)
+        return out
+
+    def title(self, v):
+        return t("settings.payments")
+
+
+def color_options(db):
+    from .brand import COLORS
+    return [(c, t(f"color.{c}")) for c in COLORS]
+
+
+class Brand(Settings):
+    """The brand (Settings → Brand): school name (on the slip; Excel Setup AC8), the app's name (top of every page),
+    a tagline and a contact line (both may go on the slip; Excel Setup AC21, AC22), the main colour. The logo is
+    its own step (upload, Settings → Brand)."""
+    key = "brand"
+    NAMES = ("school_name", "app_name", "tagline", "contact_line", "brand_color")
+
+    def fields(self, db):
+        return [Field("school_name", required=True, help="help.school_name"),
+                Field("app_name", required=True, help="help.app_name"), Field("tagline", help="help.tagline"),
+                Field("contact_line", help="help.contact_line"),
+                Field("brand_color", "select", required=True, options=color_options, help="help.brand_color")]
+
+    def title(self, v):
+        return t("brand.title")
+
+    def back(self, db, row_id, v):
+        return url_for("main.settings", _anchor="brand")
+
+
+class SlipLayout(Settings):
+    """The salary slip's layout (slip designer): the blocks in order, shown or hidden, the parts of the top, the logo
+    (place, size), the brand colour, the title in both languages (Excel Setup AC19, AC20)."""
+    key = "slip_layout"
+    form_template = "slip_designer.html"
+    from .slip_layout import DEFAULTS as _D, NAMES, SWITCHES as NUMBERS
+    DEFAULTS = {**Settings.DEFAULTS, **_D}
+
+    def fields(self, db):
+        from .slip_layout import HEADER_PARTS, HIDEABLE, LOGO_PLACES, LOGO_SIZES
+        return ([Field("slip_order", "order", required=True)]
+                + [Field(f"slip_show_{p}", "check") for p in HEADER_PARTS]
+                + [Field("slip_logo", "select", required=True, options=[(x, t(f"slip.logo_{x}")) for x in LOGO_PLACES]),
+                   Field("slip_logo_size", "select", required=True,
+                         options=[(x, t(f"slip.size_{x}")) for x in LOGO_SIZES]),
+                   Field("slip_color", "check", help="help.slip_color")]
+                + [Field(f"slip_show_{b}", "check") for b in HIDEABLE]
+                + [Field("slip_title_id", required=True), Field("slip_title_en", required=True)])
+
+    def on_post(self, values, form):
+        """Without JavaScript: the ↑ / ↓ buttons send 'block:up' / 'block:down' and the form comes back."""
+        from .slip_layout import parse_order
+        move = form.get("move", "")
+        order = parse_order(values.get("slip_order"))
+        if order and ":" in move:
+            block, way = move.split(":", 1)
+            if block in order:
+                i = order.index(block)
+                j = i - 1 if way == "up" else i + 1
+                if 0 <= j < len(order):
+                    order[i], order[j] = order[j], order[i]
+                    values["slip_order"] = ",".join(order)
+        return values
+
+    def designer(self, db, values) -> dict:
+        """The made-up sample slip in both languages, drawn with `values` (the designer's live preview and the
+        preview before saving)."""
+        from flask import g, render_template
+        from markupsafe import Markup
+        from .tutor_pay import sample_slip
+        from .tutor_pay_pages import slip_view, this_month
+        month = this_month()
+        out = {}
+        for lang in ("id", "en"):
+            tutor, sl = sample_slip(month, g.rate["idr_per_ntd"], lang)
+            out[lang] = Markup(render_template("_slip.html", designer=True,
+                                               **slip_view(db, lang, tutor, sl, values)))
+        return {"samples": out}
+
+    def title(self, v):
+        return t("slip.layout_title")
+
+    def back(self, db, row_id, v):
+        return url_for("main.settings", _anchor="slip")
+
+
+def admin_email(db) -> str | None:
+    row = db.one("SELECT email FROM users WHERE role = 'admin' AND active = 1 AND email IS NOT NULL AND email != '' "
+                 "ORDER BY id LIMIT 1")
+    return row["email"] if row else None
+
+
+# ---------------------------------------------------------------- schedule: weekly times, lessons, reports
+
+def weekday_options(db):
+    return [(i, t(f"day.{i}")) for i in range(7)]
+
+
+def tz_options(db):
+    return [("+7", t("tz.+7")), ("+8", t("tz.+8"))]
+
+
+def minute_options(db):
+    return [(m, t("minutes", n=m)) for m in DURATIONS]
+
+
+def student_options(db):
+    """Courses to choose for a weekly time or a lesson: 'Person · Subject Class type (Tutor)'."""
+    out = []
+    for r in db.all("SELECT s.id, s.subject, s.class_type, u.name, tu.name AS tutor FROM students s "
+                    "JOIN users u ON u.id = s.user_id LEFT JOIN tutors t ON t.id = s.tutor_id "
+                    "LEFT JOIN users tu ON tu.id = t.user_id WHERE s.status != 'stopped' ORDER BY u.name, tu.name"):
+        what = " ".join(x for x in (r["subject"], r["class_type"]) if x)
+        out.append((r["id"], f"{r['name']} · {what}" + (f" ({r['tutor']})" if r["tutor"] else "")))
+    return out
+
+
+def my_tutor_id(db, user) -> int | None:
+    return db.value("SELECT id FROM tutors WHERE user_id = ?", user["id"])
+
+
+class Slot:
+    """A weekly time of a student (e.g. every Monday 16:00, 60 minutes, Indonesia time)."""
+    key, list_endpoint = "slot", "main.students"
+
+    def fields(self, db):
+        return [Field("student_id", "select", required=True, options=student_options),
+                Field("weekday", "select", required=True, options=weekday_options, cast=int),
+                Field("start_time", "time", required=True, help="help.time"),
+                Field("minutes", "select", required=True, options=minute_options, cast=int),
+                Field("tz", "select", required=True, options=tz_options),
+                Field("valid_from", "date", help="help.valid_from"), Field("valid_until", "date"),
+                Field("active", "check")]
+
+    def load(self, db, row_id):
+        r = db.one("SELECT * FROM slots WHERE id = ?", row_id)
+        if not r:
+            return None
+        r["student_id"] = str(r["student_id"])
+        return {f.name: r.get(f.name) for f in self.fields(db)}
+
+    def blank(self, db):
+        from flask import g, request
+        return {"student_id": request.args.get("student"), "minutes": 60, "tz": g.tz, "active": 1,
+                "valid_from": schedule.today_in(g.tz).isoformat()}      # written in the box, not "empty = today"
+
+    def save(self, db, row_id, v):
+        values = {**v, "student_id": int(v["student_id"])}
+        if row_id is None:
+            row_id = db.insert("slots", {**values, "created_on": schedule.today_in(v["tz"]).isoformat()})
+        else:
+            db.update("slots", row_id, values)
+        schedule.refresh_slot(db, row_id)
+        return row_id
+
+    def undo_new(self, db, row_id):
+        db.run(f"DELETE FROM lessons WHERE slot_id = ? AND {schedule.UNTOUCHED}", row_id)
+        db.run("UPDATE lessons SET slot_id = NULL WHERE slot_id = ?", row_id)
+        db.run("DELETE FROM slots WHERE id = ?", row_id)
+
+    def title(self, v):
+        return f"{t('day.' + str(v.get('weekday')))} {v.get('start_time') or ''}"
+
+    def back(self, db, row_id, v):
+        """Back to the person's page (the weekly time belongs to one of their courses)."""
+        sid = v.get("student_id") or (db.value("SELECT student_id FROM slots WHERE id = ?", row_id) if row_id else None)
+        uid = db.value("SELECT user_id FROM students WHERE id = ?", int(sid)) if sid else None
+        return url_for("main.student", row_id=uid) if uid else url_for("main.students")
+
+
+class Lesson:
+    """One lesson: move it, cancel it, or add an extra one (admin tutor)."""
+    key, list_endpoint = "lesson", "main.schedule"
+    STATUSES = ("scheduled", "cancelled")
+
+    def fields(self, db):
+        return [Field("student_id", "select", required=True, options=student_options),
+                Field("tutor_id", "select", options=tutor_options, help="help.lesson_tutor"),
+                Field("day", "date", required=True), Field("start_time", "time", required=True, help="help.time"),
+                Field("minutes", "select", required=True, options=minute_options, cast=int),
+                Field("tz", "select", required=True, options=tz_options),
+                Field("status", "select", required=True, options=[(s, t(f"lesson.{s}")) for s in self.STATUSES]),
+                Field("price", "money", help="help.lesson_price"), Field("note", "textarea")]
+
+    def load(self, db, row_id):
+        r = db.one("SELECT * FROM lessons WHERE id = ?", row_id)
+        if not r:
+            return None
+        for k in ("student_id", "tutor_id"):
+            r[k] = None if r[k] is None else str(r[k])
+        return {f.name: r.get(f.name) for f in self.fields(db)}
+
+    def blank(self, db):
+        from flask import g, request
+        return {"student_id": request.args.get("student"), "day": request.args.get("day"), "minutes": 60,
+                "tz": g.tz, "status": "scheduled"}
+
+    def save(self, db, row_id, v):
+        """The tutor field: empty = the course's own tutor; another tutor = a substitute for this lesson only."""
+        sid = int(v["student_id"])
+        tutor = int(v["tutor_id"]) if v["tutor_id"] else db.value("SELECT tutor_id FROM students WHERE id = ?", sid)
+        values = {**v, "student_id": sid, "tutor_id": tutor, "edited": 1,       # edited by hand: never remade
+                  "start_utc": schedule.to_utc(v["day"], v["start_time"], v["tz"])}
+        if row_id is None:
+            return db.insert("lessons", values)
+        db.update("lessons", row_id, values)
+        return row_id
+
+    def normalize(self, db, v):
+        """Before the preview: an empty tutor becomes the course's own tutor (so the preview shows who teaches)."""
+        if not v.get("tutor_id") and v.get("student_id"):
+            tid = db.value("SELECT tutor_id FROM students WHERE id = ?", int(v["student_id"]))
+            v["tutor_id"] = str(tid) if tid else None
+
+    def undo_new(self, db, row_id):
+        db.run("DELETE FROM lessons WHERE id = ?", row_id)
+
+    def title(self, v):
+        return f"{nice_date(v.get('day'))} {v.get('start_time') or ''}"
+
+    def back(self, db, row_id, v):
+        return url_for("main.lesson", row_id=row_id) if row_id else url_for("main.schedule")
+
+
+class Report:
+    """The tutor's report of a lesson: attendance, sessions (1, or 2 for a 2-hour lesson, like Excel), topic,
+    notes, homework. The admin tutor and the lesson's own tutor may write it."""
+    key, list_endpoint = "report", "main.schedule"
+    ATTENDANCE = ("present", "absent", "excused")
+
+    def fields(self, db):
+        return [Field("attendance", "select", required=True,
+                      options=[(a, t(f"attendance.{a}")) for a in self.ATTENDANCE], help="help.attendance"),
+                Field("sessions", "select", required=True, options=[(n, str(n)) for n in (1, 2, 3)], cast=int,
+                      help="help.sessions"),
+                Field("topic"), Field("notes", "textarea"), Field("homework", "textarea")]
+
+    def load(self, db, row_id):
+        r = db.one("SELECT * FROM lessons WHERE id = ?", row_id)
+        return {f.name: r.get(f.name) for f in self.fields(db)} if r else None
+
+    def blank(self, db):
+        return {"sessions": 1}
+
+    def save(self, db, row_id, v):
+        from flask import g
+        db.update("lessons", row_id, {**v, "reported_at": now_utc(), "reported_by": g.user["name"]})
+        return row_id
+
+    def undo_new(self, db, row_id):
+        pass
+
+    def title(self, v):
+        return t("report.title")
+
+    def back(self, db, row_id, v):
+        return url_for("main.lesson", row_id=row_id)
+
+    def allowed(self, db, user, row_id) -> bool:
+        if user["role"] == "admin":
+            return True
+        lesson = db.one("SELECT tutor_id, status FROM lessons WHERE id = ?", row_id) if row_id else None
+        return bool(user["role"] == "tutor" and lesson and lesson["status"] != "cancelled"
+                    and lesson["tutor_id"] == my_tutor_id(db, user))
+
+
+class Account:
+    """One payment account (Settings → Payment accounts). Removing it archives it (active = 0): it stays in the
+    records of past payments and can be restored."""
+    key, list_endpoint = "account", "main.accounts"
+
+    def fields(self, db):
+        return [Field("name", required=True, help="help.account_name"), Field("bank", required=True),
+                Field("account_number", required=True, help="help.account_number", secret=True),
+                Field("holder", required=True),
+                Field("currency", "select", required=True, options=[(c, t(f"currency.{c}")) for c in CURRENCIES]),
+                Field("show_students", "check", help="help.show_students"), Field("note", "textarea")]
+
+    def load(self, db, row_id):
+        r = db.one("SELECT * FROM payment_accounts WHERE id = ?", row_id)
+        return {f.name: r.get(f.name) for f in self.fields(db)} if r else None
+
+    def blank(self, db):
+        return {"currency": "IDR", "show_students": 1}
+
+    def save(self, db, row_id, v):
+        if row_id is None:
+            return db.insert("payment_accounts", {**v, "active": 1})
+        db.update("payment_accounts", row_id, v)
+        return row_id
+
+    def undo_new(self, db, row_id):
+        db.run("DELETE FROM payment_accounts WHERE id = ?", row_id)
+
+    def title(self, v):
+        return v.get("name") or ""
+
+    def back(self, db, row_id, v):
+        return url_for("main.settings", _anchor="accounts")
+
+
+def account_names(db):
+    from .accounts import names
+    return [(n, n) for n in names(db)]
+
+
+# ---------------------------------------------------------------- tutors' pay: bonus, correction, salary payment
+
+def all_tutor_options(db):
+    """Every tutor (also inactive ones: their past months can still be paid or corrected)."""
+    return [(r["id"], r["name"] + ("" if r["active"] else f" ({t('status.inactive')})")) for r in db.all(
+        "SELECT tutors.id, users.name, users.active FROM tutors JOIN users ON users.id = tutors.user_id "
+        "ORDER BY users.active DESC, users.name")]
+
+
+def all_course_options(db):
+    out = []
+    for r in db.all("SELECT s.id, s.subject, s.class_type, u.name, tu.name AS tutor FROM students s "
+                    "JOIN users u ON u.id = s.user_id LEFT JOIN tutors t ON t.id = s.tutor_id "
+                    "LEFT JOIN users tu ON tu.id = t.user_id ORDER BY u.name, tu.name"):
+        what = " ".join(x for x in (r["subject"], r["class_type"]) if x)
+        out.append((r["id"], f"{r['name']} · {what}" + (f" ({r['tutor']})" if r["tutor"] else "")))
+    return out
+
+
+def month_options(db):
+    from flask import g
+    from .tutor_pay import month_name, months_choice
+    found = set(months_choice(schedule.today_in(getattr(g, "tz", "+7")), 13))
+    found |= {r["month"] for r in db.all("SELECT DISTINCT month FROM salary_payments")}
+    found |= {r["m"] for r in db.all("SELECT DISTINCT substr(day, 1, 7) AS m FROM pay_records WHERE day IS NOT NULL")}
+    return [(m, f"{month_name(m, getattr(g, 'lang', 'en'))} {m[:4]}") for m in sorted(found, reverse=True)]
+
+
+def day_in_month(month: str | None) -> str:
+    """The starting day of a new bonus / correction, written in the box: today in this month, else that month's
+    last day."""
+    from flask import g
+    from .tutor_pay import shift
+    today = schedule.today_in(getattr(g, "tz", "+7")).isoformat()
+    if not month or len(month) != 7 or month == today[:7]:
+        return today
+    from datetime import date, timedelta
+    return (date.fromisoformat(shift(month, 1) + "-01") - timedelta(days=1)).isoformat()
+
+
+def _as_text_ids(r: dict, *names):
+    for k in names:
+        r[k] = None if r.get(k) is None else str(r[k])
+    if isinstance(r.get("sessions"), float) and r["sessions"].is_integer():
+        r["sessions"] = int(r["sessions"])
+    return r
+
+
+class PayRecord:
+    """A row of a tutor's pay typed in the app (a Bonus or a Correction), like a row of the Excel's tutor area. Rows
+    read from the Excel are shown but never changed here: a mistake there is fixed with a Correction."""
+    KIND = ""
+    list_endpoint = "tutorpay.month"
+
+    def load(self, db, row_id):
+        r = db.one("SELECT * FROM pay_records WHERE id = ? AND source = 'app' AND kind = ?", row_id, self.KIND)
+        if not r:
+            return None
+        return {f.name: _as_text_ids(r, "tutor_id", "student_id").get(f.name) for f in self.fields(db)}
+
+    def blank(self, db):
+        from flask import request
+        return {"tutor_id": request.args.get("tutor"), "day": day_in_month(request.args.get("month"))}
+
+    def save(self, db, row_id, v):
+        from flask import g
+        sid = int(v["student_id"]) if v.get("student_id") else None
+        values = {"tutor_id": int(v["tutor_id"]), "day": v["day"], "kind": self.KIND, "student_id": sid,
+                  "student_name": db.value("SELECT u.name FROM students s JOIN users u ON u.id = s.user_id "
+                                           "WHERE s.id = ?", sid) if sid else None,
+                  "sessions": v.get("sessions"), "pay": v.get("pay"), "note": v.get("note")}
+        if row_id is None:
+            return db.insert("pay_records", {**values, "source": "app", "created_at": now_utc(),
+                                             "created_by": g.user["name"]})
+        db.update("pay_records", row_id, values)
+        return row_id
+
+    def undo_new(self, db, row_id):
+        db.run("DELETE FROM pay_records WHERE id = ? AND source = 'app'", row_id)
+
+    def title(self, v):
+        return f"{t('kind.' + self.KIND)} · {_tutor_name(v['tutor_id']) if v.get('tutor_id') else ''}"
+
+    def back(self, db, row_id, v):
+        tid = v.get("tutor_id")
+        if not tid and row_id:
+            tid = db.value("SELECT tutor_id FROM pay_records WHERE id = ?", row_id)
+        month = (v.get("day") or "")[:7]
+        return url_for("tutorpay.tutor_month", tutor_id=int(tid), month=month) if tid and month else \
+            url_for("tutorpay.month")
+
+
+def _tutor_name(tutor_id) -> str:
+    from .db import get_db
+    return get_db().value("SELECT u.name FROM tutors t JOIN users u ON u.id = t.user_id WHERE t.id = ?",
+                          int(tutor_id)) or ""
+
+
+class Bonus(PayRecord):
+    """Bonus: no student, the amount is the teacher's pay (Excel: kind Bonus, amount in G)."""
+    key, KIND = "bonus", "Bonus"
+
+    def fields(self, db):
+        return [Field("tutor_id", "select", required=True, options=all_tutor_options),
+                Field("day", "date", required=True), Field("pay", "money", required=True, help="help.bonus_pay"),
+                Field("note", help="help.bonus_note")]
+
+
+class Correction(PayRecord):
+    """Correction: fixes a mistake with + / − sessions (of a student) or an amount; the reason is required."""
+    key, KIND = "correction", "Correction"
+
+    def fields(self, db):
+        return [Field("tutor_id", "select", required=True, options=all_tutor_options),
+                Field("day", "date", required=True, help="help.correction_day"),
+                Field("student_id", "select", options=all_course_options, help="help.correction_student"),
+                Field("sessions", "number", help="help.correction_sessions"),
+                Field("pay", "money", help="help.correction_pay"),
+                Field("note", "textarea", required=True, help="help.correction_note")]
+
+    def check(self, db, v) -> dict:
+        if v.get("sessions") is None and v.get("pay") is None:
+            return {"sessions": "form.correction_needs"}
+        if v.get("sessions") is not None and v.get("pay") is None and not v.get("student_id"):
+            return {"student_id": "form.correction_needs_student"}
+        return {}
+
+
+class SalaryPayment:
+    """A salary payment to a tutor (Excel RECORDS U:Z): tutor, month, paid on, amount, paid from, note. A new one
+    starts with the still-to-pay amount of that month written in the box."""
+    key, list_endpoint = "salary", "tutorpay.month"
+
+    def fields(self, db):
+        return [Field("tutor_id", "select", required=True, options=all_tutor_options),
+                Field("month", "select", required=True, options=month_options, help="help.salary_month"),
+                Field("paid_on", "date", required=True), Field("amount", "money", required=True,
+                                                               help="help.salary_amount"),
+                Field("paid_from", "select", options=account_names, help="help.salary_paid_from"),
+                Field("note", "textarea")]
+
+    review_template = "_salary_review.html"
+
+    def load(self, db, row_id):
+        r = db.one("SELECT * FROM salary_payments WHERE id = ? AND source = 'app'", row_id)
+        return {f.name: _as_text_ids(r, "tutor_id").get(f.name) for f in self.fields(db)} if r else None
+
+    def guard(self, db, row_id, args):
+        """A new salary payment only from a tutor's month, after its review (owner, 27 Nov 2026: paying without
+        seeing the lessons and the students' payments is unsafe). Returns where to go instead, or None."""
+        from .tutor_pay_pages import MONTH
+        tid, month = args.get("tutor", ""), args.get("month", "")
+        if row_id is None and not (tid.isdigit() and MONTH.match(month)
+                                   and db.value("SELECT id FROM tutors WHERE id = ?", int(tid))):
+            return url_for("tutorpay.month"), "salary.choose_first"
+        return None
+
+    def fixed(self, is_new) -> set:
+        """Fields shown but not changed here: a new payment belongs to the tutor and month just reviewed."""
+        return {"tutor_id", "month"} if is_new else set()
+
+    def review(self, db, values, row_id=None) -> dict | None:
+        """The tutor's month next to the form: salary, already paid, still to pay, students' payments."""
+        from flask import g
+        from .tutor_pay import Rules, items, salary_payments, slip, start_month, student_payments, summary
+        tid, month = values.get("tutor_id"), values.get("month")
+        if not (tid and str(tid).isdigit() and month and len(str(month)) == 7):
+            return None
+        tid = int(tid)
+        rules = Rules.from_db(db, g.rate["idr_per_ntd"])
+        rows = items(db, rules, month, tid).get(tid, [])
+        pays = [p for p in salary_payments(db, month, tid).get(tid, []) if p["id"] != row_id]   # not this one
+        s = summary(rows, pays, month >= start_month(db))
+        tutor = {"name": _tutor_name(tid)}
+        lines = slip(tutor, rows, pays, month, rules.rate, g.lang)["lines"]
+        amount = values.get("amount") or 0
+        from .tutor_pay import month_name
+        return {"tutor_id": tid, "month": month, "label": f"{month_name(month, g.lang)} {month[:4]}",
+                "name": tutor["name"], "s": s, "students": student_payments(lines),
+                "too_much": max(0, amount - max(s["left"], 0)) if amount else 0,
+                "before_start": month < start_month(db)}
+
+    def blank(self, db):
+        from flask import g, request
+        tid, month = request.args.get("tutor"), request.args.get("month")
+        values = {"tutor_id": tid, "month": month, "paid_on": schedule.today_in(g.tz).isoformat()}
+        r = self.review(db, values)
+        if r:
+            values["amount"] = r["s"]["left"] if r["s"]["left"] > 0 else None
+        return values
+
+    def save(self, db, row_id, v):
+        from flask import g
+        values = {**v, "tutor_id": int(v["tutor_id"])}
+        if row_id is None:
+            return db.insert("salary_payments", {**values, "source": "app", "created_at": now_utc(),
+                                                 "created_by": g.user["name"]})
+        db.update("salary_payments", row_id, values)
+        return row_id
+
+    def undo_new(self, db, row_id):
+        db.run("DELETE FROM salary_payments WHERE id = ? AND source = 'app'", row_id)
+
+    def title(self, v):
+        return f"{t('salary.title_one')} · {_tutor_name(v['tutor_id']) if v.get('tutor_id') else ''}"
+
+    def back(self, db, row_id, v):
+        tid = v.get("tutor_id") or (db.value("SELECT tutor_id FROM salary_payments WHERE id = ?", row_id)
+                                    if row_id else None)
+        month = v.get("month")
+        return url_for("tutorpay.tutor_month", tutor_id=int(tid), month=month) if tid and month else \
+            url_for("tutorpay.month")
+
+
+class LessonPay:
+    """Mark a lesson paid or not paid by hand (e.g. the proof came by WhatsApp), with the account and a note."""
+    key, list_endpoint = "lesson_pay", "main.schedule"
+
+    def fields(self, db):
+        return [Field("pay_status", "select", options=[("paid", t("pay_state.paid"))]),
+                Field("paid_into", "select", options=account_names), Field("pay_note", "textarea")]
+
+    def load(self, db, row_id):
+        r = db.one("SELECT pay_status, paid_into, pay_note FROM lessons WHERE id = ?", row_id)
+        if not r:
+            return None
+        r["pay_status"] = "paid" if r["pay_status"] == "paid" else None
+        return r
+
+    def blank(self, db):
+        return {}
+
+    def save(self, db, row_id, v):
+        if v["pay_status"] == "paid":
+            current = db.one("SELECT paid_how, paid_at FROM lessons WHERE id = ?", row_id)
+            day = current["paid_at"] or schedule.today_in("+7").isoformat()
+            db.update("lessons", row_id, {"pay_status": "paid", "paid_how": current["paid_how"] or "hand",
+                                          "paid_at": day, "paid_into": v["paid_into"], "pay_note": v["pay_note"]})
+        else:
+            db.update("lessons", row_id, {"pay_status": None, "paid_how": None, "paid_at": None, "payment_id": None,
+                                          "paid_into": v["paid_into"], "pay_note": v["pay_note"]})
+        return row_id
+
+    def undo_new(self, db, row_id):
+        pass
+
+    def title(self, v):
+        return t("pay.title_lesson")
+
+    def back(self, db, row_id, v):
+        return url_for("main.lesson", row_id=row_id)
+
+
+# where to go after saving / cancelling, for the first four kinds
+Tutor.back = lambda self, db, row_id, v: url_for("main.tutor", row_id=row_id) if row_id else url_for("main.tutors")
+Student.back = lambda self, db, row_id, v: (url_for("main.student", row_id=row_id) if row_id
+                                            else url_for("main.students"))
+Rate.back = lambda self, db, row_id, v: url_for("main.rates")
+Settings.back = lambda self, db, row_id, v: url_for("main.settings")
+
+ENTITIES = {e.key: e for e in (Tutor(), Student(), Course(), Rate(), Settings(), PaySettings(), Brand(), SlipLayout(),
+                               Slot(), Lesson(), Report(), LessonPay(), Account(), Bonus(), Correction(),
+                               SalaryPayment())}
+ONE_RECORD = ("settings", "pay_settings", "brand", "slip_layout")      # always id 1: "change", never "new"
+
+
+def allowed(entity, db, user, row_id) -> bool:
+    """Who may change a record: the admin tutor everything; others only where the kind of record says so."""
+    check = getattr(entity, "allowed", None)
+    return check(db, user, row_id) if check else user["role"] == "admin"
 
 
 def read_form(entity, db, form) -> tuple[dict, dict]:
     values, errors = {}, {}
     for f in entity.fields(db):
-        values[f.name], err = f.parse(form)
+        values[f.name], err = f.parse(form, db)
         if err:
             errors[f.name] = err
+    if not errors and hasattr(entity, "normalize"):
+        entity.normalize(db, values)
+    if not errors and hasattr(entity, "check"):         # rules between fields (e.g. a correction needs something)
+        errors.update(entity.check(db, values))
+    if entity.key == "account" and not errors:
+        same = db.value("SELECT id FROM payment_accounts WHERE lower(name) = ?", values["name"].lower())
+        if same and str(same) != form.get("row_id", ""):
+            errors["name"] = "form.account_exists"
     if entity.key == "rate" and not errors:
         same = db.value("SELECT id FROM course_rates WHERE subject = ? AND class_type = ?",
                         values["subject"], values["class_type"])
@@ -272,7 +964,7 @@ def preview_rows(entity, db, before: dict | None, after: dict, lang: str) -> lis
     for f in entity.fields(db):
         b = f.show(before.get(f.name), before, db, lang) if before else "—"
         a = f.show(after.get(f.name), after, db, lang)
-        rows.append({"label": t(f"field.{f.name}"), "before": b, "after": a, "changed": b != a})
+        rows.append({"label": t(f"field.{f.name}"), "before": b, "after": a, "changed": b != a, "secret": f.secret})
     return rows
 
 
@@ -296,6 +988,27 @@ def undo(db, user, log_id) -> str | None:
                   "ORDER BY id DESC LIMIT 1", user["id"])
     if not last or last["id"] != log_id:
         return "undo.only_last"
+    if last["entity"] == "payment" and last["action"] in ("proof_confirmed", "proof_rejected"):
+        from .payments import reopen                # an accepted / rejected proof goes back to "to check"
+        try:
+            reopen(db, user, last["row_id"])
+        except ValueError:
+            return "undo.changed_since"
+        db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
+        db.commit()
+        return None
+    if last["entity"] == "logo":                    # a new / removed logo: the one before comes back
+        if (db.setting("logo_id") or "") != (last["after"] or ""):
+            return "undo.changed_since"
+        db.set_setting("logo_id", last["before"] or "")
+        db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
+        db.commit()
+        return None
+    if last["entity"] == "account_state":           # an account removed / restored: put its state back
+        db.update("payment_accounts", last["row_id"], json.loads(last["before"]))
+        db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
+        db.commit()
+        return None
     if last["entity"] not in ENTITIES:              # an import: undone by restoring the checkpoint made before it
         return "undo.use_checkpoint"
     entity = ENTITIES[last["entity"]]

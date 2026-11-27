@@ -2,9 +2,19 @@
 {% block title %}{{ t('nav.home') }}{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>{{ t('home.hello', name=g.user.name) }}</h1>
-  <p class="muted">{{ t('home.tutor_intro') }}</p></div></div>
+  <p class="muted">{{ t('home.tutor_intro') }}</p></div>
+  <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('main.schedule') }}">{{ t('home.my_week') }}</a></div></div>
 <div class="grid">
-  <div class="stat"><div class="label">{{ t('home.my_students') }}</div><div class="value">{{ students|length }}</div></div>
+  <a class="stat stat-link" href="{{ url_for('main.schedule') }}"><div class="label">{{ t('home.lessons_today') }}</div><div class="value">{{ today|length }}</div></a>
+  <a class="stat stat-link{% if n_to_report %} stat-warn{% endif %}" href="{{ url_for('main.to_report') }}"><div class="label">{{ t('home.to_report') }}</div><div class="value">{{ n_to_report }}</div></a>
+  <a class="stat stat-link" href="{{ url_for('main.students') }}"><div class="label">{{ t('home.my_students') }}</div><div class="value">{{ students|length }}</div></a>
+  {% if my_month %}<a class="stat stat-link" href="{{ url_for('tutorpay.my_pay') }}"><div class="label">{{ t('home.my_pay_month') }}</div>
+    <div class="value amount">{% set m = money(my_month.salary) %}{{ m.main }}<span class="other">{{ m.other }}</span></div></a>{% endif %}
+</div>
+<div class="card">
+  <h2>{{ t('home.today') }}</h2>
+  {% if today %}<div class="lesson-list">{% for l in today %}{% include "_lesson_line.html" %}{% endfor %}</div>
+  {% else %}<div class="empty"><strong>{{ t('home.no_lessons_today') }}</strong>{{ t('home.no_lessons_today_text') }}</div>{% endif %}
 </div>
 <div class="card">
   <h2>{{ t('nav.my_students') }}</h2>
@@ -14,5 +24,4 @@
   <div class="empty"><strong>{{ t('home.tutor_empty_title') }}</strong>{{ t('home.tutor_empty_text') }}</div>
   {% endif %}
 </div>
-<div class="card"><h2>{{ t('home.coming_title') }}</h2><p class="muted">{{ t('home.coming_tutor') }}</p></div>
 {% endblock %}

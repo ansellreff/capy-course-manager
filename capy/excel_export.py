@@ -1,0 +1,1129 @@
+"""The updated Excel copy (owner, 26 Nov 2026): the app's data written back into a COPY of the owner's CapyCourse
+workbook, so the Excel is never left behind. Scope ends at the copy in excel/exports/; linking it to the real
+OneDrive file belongs to Financial Plan Automation.
+
+Safety (guideline lesson: a library re-save dropped charts / dropdowns):
+- the source in excel/source/ is never written; the copy is a new file;
+- the file is edited from the inside: only the cells written change; every other part of the file is copied byte
+  for byte; nothing is re-saved with openpyxl (openpyxl is used for READING only);
+- only TYPED (blue) columns are written (docs/studies/CAPYCOURSE_EXCEL_STUDY.md), never an automatic column,
+  except "Entered by" in a lesson row, which the bot also overwrites ("App · <tutor>", improvement E2);
+- the calculation chain is removed and Excel is told to recalculate everything when the copy is opened.
+
+What is written: Setup Teachers (A, B, D-J), Teacher courses (AQ:AR), Students (P:W, one row per course; "Break"
+for on break, E1, which is added to that dropdown), Course rates (AK:AN), Settings (AC6-AC10); CAPYCOURSE LESSONS:
+each lesson reported Present goes into its tutor's area after the existing rows, its Note says "App #<number>" (E3),
+so it is never written twice. Contact details are never written (E4)."""
+import glob
+import os
+import posixpath
+import re
+import zipfile
+from datetime import date, datetime
+
+SETUP, LESSONS, RECORDS, SLIP = "CAPYCOURSE SETUP", "CAPYCOURSE LESSONS", "CAPYCOURSE RECORDS", "CAPYCOURSE SLIP"
+AREAS, AREA_WIDTH, FIRST, LAST = 30, 14, 6, 1505
+PAY_FIRST, PAY_LAST = 6, 1005                            # RECORDS salary payments U:Z (+ AE Entered by)
+EPOCH = date(1899, 12, 30)
+APP_NOTE = re.compile(r"App #(\d+)")
+APP_PAY = re.compile(r"^App · .* · pay #(\d+)$")         # a bonus / correction written by the app (Entered by)
+APP_SALARY = re.compile(r"^App · .* · salary #(\d+)$")   # a salary payment written by the app (RECORDS AE)
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+# lesson-area fields (bot/course.py): 0 date, 1 student, 2 kind, 3 sessions, 4 price, 5 teacher's pay (typed),
+# 6 paid into, 7 note, 8 pay (auto), 9 check (auto), 10 Entered by, 11 Received ✓, 12 Received on
+F_DATE, F_STUDENT, F_KIND, F_SESSIONS, F_PRICE, F_PAY, F_PAID_INTO, F_NOTE, F_ENTERED, F_RECEIVED, F_RECEIVED_ON = \
+    0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12
+
+
+# ---------------------------------------------------------------- small helpers
+
+def col_name(n: int) -> str:
+    s = ""
+    while n:
+        n, r = divmod(n - 1, 26)
+        s = chr(65 + r) + s
+    return s
+
+
+def col_number(c: str) -> int:
+    n = 0
+    for ch in c:
+        n = n * 26 + ord(ch) - 64
+    return n
+
+
+def area_col(slot: int, field: int) -> str:
+    return col_name(2 + slot * AREA_WIDTH + field)
+
+
+def serial(iso_day: str | None):
+    return (date.fromisoformat(iso_day) - EPOCH).days if iso_day else None
+
+
+def norm(v):
+    """A cell value as plain text for comparing ('' for empty, numbers without .0, dates as serial numbers)."""
+    if v is None:
+        return ""
+    if isinstance(v, datetime):
+        v = (v.date() - EPOCH).days
+    elif isinstance(v, date):
+        v = (v - EPOCH).days
+    if isinstance(v, bool):
+        return str(v)
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    return str(v).strip()
+
+
+def newest(folder: str, pattern: str = "*.xlsx") -> str | None:
+    found = sorted(glob.glob(os.path.join(folder, pattern)), key=os.path.getmtime)
+    return found[-1] if found else None
+
+
+def esc(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+# ---------------------------------------------------------------- one worksheet's XML, edited cell by cell
+
+ROW = re.compile(r'<row r="(\d+)"([^>]*?)(/>|>(.*?)</row>)', re.S)
+
+
+class Sheet:
+    def __init__(self, xml: str):
+        m = re.search(r"<sheetData>(.*)</sheetData>", xml, re.S)
+        if not m:
+            raise ValueError("no sheetData")
+        self.head, self.tail = xml[:m.start(1)], xml[m.end(1):]
+        body = m.group(1)
+        self.rows: dict[int, list] = {}
+        for r in ROW.finditer(body):
+            self.rows[int(r.group(1))] = [r.group(2), r.group(4) if r.group(3) != "/>" else None]
+        if len(self.rows) != body.count("<row "):             # a row we can't read: stop rather than lose it
+            raise ValueError("unexpected row layout")
+        self.changed: set[int] = set()
+
+    def _cell(self, inner: str, ref: str):
+        return re.search(rf'<c r="{ref}"(?P<a>[^>]*?)(?:/>|>(?P<i>.*?)</c>)', inner, re.S)
+
+    def _style_above(self, col: str, rown: int) -> str:
+        for n in range(rown - 1, max(rown - 50, 0), -1):
+            row = self.rows.get(n)
+            if row and row[1]:
+                m = self._cell(row[1], f"{col}{n}")
+                if m:
+                    s = re.search(r'\ss="(\d+)"', m.group("a"))
+                    return f' s="{s.group(1)}"' if s else ""
+        return ""
+
+    def style_of(self, ref: str) -> str:
+        """The style (look) of an existing cell, to give a new cell the same look (e.g. a typed header)."""
+        col, rown = re.match(r"([A-Z]+)(\d+)", ref).groups()
+        row = self.rows.get(int(rown))
+        m = self._cell(row[1] or "", ref) if row else None
+        s = re.search(r'\ss="(\d+)"', m.group("a")) if m else None
+        return f' s="{s.group(1)}"' if s else ""
+
+    def cell(self, ref: str) -> tuple[str, str] | None:
+        """(attributes, inner XML) of a cell, or None."""
+        rown = int(re.match(r"[A-Z]+(\d+)", ref).group(1))
+        row = self.rows.get(rown)
+        m = self._cell(row[1] or "", ref) if row else None
+        return (m.group("a"), m.group("i") or "") if m else None
+
+    def set_formula(self, ref: str, formula: str, cached: str):
+        """A cell becomes a text formula (e.g. a slip label that follows the language cell). `formula` is the
+        formula's XML text (& < > already escaped); the cached text shows until Excel recalculates on opening."""
+        self.set(ref, None, allow_formula=True, _new=lambda style: (
+            f'<c r="{ref}"{style} t="str"><f>{formula}</f><v>{esc(cached)}</v></c>'))
+
+    def edit_formula(self, ref: str, change) -> bool:
+        """Change the formula text of an existing formula cell with change(text) -> text (attributes, array
+        settings and the cached value stay). Returns False when the cell has no formula."""
+        rown = int(re.match(r"[A-Z]+(\d+)", ref).group(1))
+        row = self.rows.get(rown)
+        m = self._cell(row[1] or "", ref) if row else None
+        f = re.search(r"(<f[^>]*>)(.*?)(</f>)", m.group("i") or "", re.S) if m else None
+        if not f:
+            return False
+        new_text = change(f.group(2))
+        if new_text == f.group(2):
+            return True
+        inner = m.group("i")
+        inner = inner[:f.start(2)] + new_text + inner[f.end(2):]
+        whole = f'<c r="{ref}"{m.group("a")}>{inner}</c>'
+        row[1] = row[1][:m.start()] + whole + row[1][m.end():]
+        self.changed.add(rown)
+        return True
+
+    def set(self, ref: str, value, allow_formula: bool = False, style: str | None = None, _new=None):
+        col, rown = re.match(r"([A-Z]+)(\d+)", ref).groups()
+        rown = int(rown)
+        row = self.rows.setdefault(rown, ["", ""])
+        inner = row[1] or ""
+        m = self._cell(inner, ref)
+        if m:
+            if "<f" in (m.group("i") or "") and not allow_formula:
+                raise ValueError(f"{ref} holds a formula")
+            s = re.search(r'\ss="(\d+)"', m.group("a"))
+            style = style if style is not None else (f' s="{s.group(1)}"' if s else "")
+        elif style is None:
+            style = self._style_above(col, rown)
+        if _new:
+            new = _new(style)
+        elif value is None or value == "":
+            new = f'<c r="{ref}"{style}/>'
+        elif isinstance(value, (int, float)) and not isinstance(value, bool):
+            new = f'<c r="{ref}"{style}><v>{int(value) if float(value).is_integer() else value}</v></c>'
+        else:
+            new = f'<c r="{ref}"{style} t="inlineStr"><is><t xml:space="preserve">{esc(str(value))}</t></is></c>'
+        if m:
+            inner = inner[:m.start()] + new + inner[m.end():]
+        else:                                                  # keep the cells in column order
+            pos = len(inner)
+            for c in re.finditer(r'<c r="([A-Z]+)\d+"', inner):
+                if col_number(c.group(1)) > col_number(col):
+                    pos = c.start()
+                    break
+            inner = inner[:pos] + new + inner[pos:]
+        row[0] = re.sub(r'\sspans="[^"]*"', "", row[0])         # an optional hint; wrong once cells are added
+        row[1] = inner
+        self.changed.add(rown)
+
+    def xml(self) -> str:
+        parts = []
+        for n in sorted(self.rows):
+            attrs, inner = self.rows[n]
+            parts.append(f'<row r="{n}"{attrs}/>' if inner is None else f'<row r="{n}"{attrs}>{inner}</row>')
+        return self.head + "".join(parts) + self.tail
+
+
+# ---------------------------------------------------------------- the workbook's parts
+
+def sheet_paths(z: zipfile.ZipFile) -> dict[str, str]:
+    wb = z.read("xl/workbook.xml").decode("utf-8")
+    rels = z.read("xl/_rels/workbook.xml.rels").decode("utf-8")
+    target = {}
+    for rel in re.findall(r"<Relationship [^>]*/>", rels):
+        rid, tgt = re.search(r'Id="([^"]+)"', rel), re.search(r'Target="([^"]+)"', rel)
+        if rid and tgt:
+            target[rid.group(1)] = tgt.group(1)
+    out = {}
+    for name, rid in re.findall(r'<sheet [^>]*name="([^"]+)"[^>]*r:id="([^"]+)"', wb):
+        t = target[rid].lstrip("/")
+        out[name] = t if t.startswith("xl/") else "xl/" + t
+    return out
+
+
+def dropdown_count(xml: str) -> int:
+    return xml.count("<dataValidation ") + xml.count("<x14:dataValidation ")
+
+
+def formula_count(xml: str) -> int:
+    return xml.count("<f>") + xml.count("<f ")
+
+
+# ---------------------------------------------------------------- what the app holds
+
+REAL = "COALESCE({0}.is_practice, 0) = 0"            # practice (made-up) people never go into the Excel copy
+
+
+def app_data(db) -> dict:
+    tutors = db.all("SELECT t.*, u.name, u.active FROM tutors t JOIN users u ON u.id = t.user_id "
+                    f"WHERE {REAL.format('u')} ORDER BY t.id")
+    pairs = [(r["name"], r["subject"]) for r in db.all(
+        "SELECT u.name, c.subject FROM tutor_courses c JOIN tutors t ON t.id = c.tutor_id "
+        f"JOIN users u ON u.id = t.user_id WHERE {REAL.format('u')} ORDER BY c.id")]
+    courses = db.all("SELECT s.*, u.name, tu.name AS tutor_name FROM students s JOIN users u ON u.id = s.user_id "
+                     "LEFT JOIN tutors t ON t.id = s.tutor_id LEFT JOIN users tu ON tu.id = t.user_id "
+                     f"WHERE {REAL.format('u')} ORDER BY s.id")
+    accounts = db.all("SELECT * FROM payment_accounts WHERE active = 1 ORDER BY id")
+    rates = db.all("SELECT * FROM course_rates ORDER BY id")
+    from .brand import logo_bytes, logo_info
+    from .edit import Brand, Settings, SlipLayout
+    from .slip_layout import layout
+    # a setting never saved: its starting value (as the app shows it)
+    lay_values = SlipLayout().load(db)
+    settings = {**Settings().all_values(db), **Brand().load(db), **lay_values}
+    info = logo_info(db)
+    logo = {**info, "bytes": logo_bytes(db, info["id"])[0]} if info else None
+    pay_records = db.all("SELECT p.*, u.name AS tutor_name FROM pay_records p JOIN tutors t ON t.id = p.tutor_id "
+                         f"JOIN users u ON u.id = t.user_id WHERE p.source = 'app' AND {REAL.format('u')} "
+                         "ORDER BY p.id")
+    salary = db.all("SELECT s.*, u.name AS tutor_name FROM salary_payments s JOIN tutors t ON t.id = s.tutor_id "
+                    f"JOIN users u ON u.id = t.user_id WHERE s.source = 'app' AND {REAL.format('u')} ORDER BY s.id")
+    lessons = db.all(
+        "SELECT l.*, u.name AS student_name, tu.name AS tutor_name, cu.name AS course_tutor_name, "
+        "st.tutor_id AS course_tutor_id FROM lessons l JOIN students st ON st.id = l.student_id "
+        "JOIN users u ON u.id = st.user_id LEFT JOIN tutors t ON t.id = l.tutor_id "
+        "LEFT JOIN users tu ON tu.id = t.user_id LEFT JOIN tutors ct ON ct.id = st.tutor_id "
+        "LEFT JOIN users cu ON cu.id = ct.user_id "
+        "WHERE l.attendance = 'present' AND l.status != 'cancelled' AND l.tutor_id IS NOT NULL "
+        f"AND {REAL.format('u')} AND {REAL.format('tu')} ORDER BY l.start_utc")
+    return {"tutors": tutors, "pairs": pairs, "courses": courses, "rates": rates, "settings": settings,
+            "lessons": lessons, "accounts": accounts, "pay_records": pay_records, "salary": salary,
+            "layout": layout(lay_values), "logo": logo}
+
+
+ACCOUNT_COLS = ("AV", "AW", "AX", "AY", "AZ")             # Setup: the payment accounts block (typed)
+ACCOUNT_HEAD = ("Payment account (as in BANK ACCOUNT)", "Bank", "Account number", "Account holder", "Currency")
+
+
+def account_cells(a: dict) -> dict:
+    return dict(zip(ACCOUNT_COLS, (a["name"], a["bank"], a["account_number"], a["holder"], a["currency"])))
+
+
+def teacher_cells(t: dict) -> dict:
+    """Setup A:J (C is automatic) for one tutor. Yes / No columns compared by meaning, see `same()`."""
+    return {"A": t["name"], "B": t["slip_name"], "D": "Yes" if t["active"] else "No",
+            "E": "Yes" if t["admin_fee_free"] else "No", "F": t["bank"], "G": t["account_number"],
+            "H": t["account_holder"], "I": serial(t["started_on"]), "J": t["note"]}
+
+
+def student_cells(c: dict) -> dict:
+    active = {"stopped": "No", "break": "Break"}.get(c["status"], "Yes")
+    return {"P": c["name"], "Q": c["tutor_name"], "R": c["class_type"], "S": c["price"], "T": c["admin_fee"],
+            "U": active, "V": c["subject"], "W": c["note"]}
+
+
+def lesson_cells(les: dict) -> dict:
+    """The typed fields of one lesson row (by field number). Kind 'Lesson'; sessions only when not 1 (Excel: blank
+    = 1); price only when this lesson has its own; the note carries the App number (and a substitute)."""
+    note = f"App #{les['id']}"
+    if les["course_tutor_id"] and les["tutor_id"] != les["course_tutor_id"]:
+        note += f" · substitute for {les['course_tutor_name']}"
+    paid = les.get("pay_status") == "paid"
+    return {F_DATE: serial(les["day"]), F_STUDENT: les["student_name"], F_KIND: "Lesson",
+            F_SESSIONS: les["sessions"] if (les["sessions"] or 1) != 1 else None, F_PRICE: les["price"],
+            F_PAID_INTO: les.get("paid_into") if paid else None, F_NOTE: note, F_ENTERED: f"App · {les['tutor_name']}",
+            F_RECEIVED: "✓" if paid else None, F_RECEIVED_ON: serial(les.get("paid_at")) if paid else None}
+
+
+# filled in later on a lesson already in the copy (once it is paid); never cleared by the app
+UPDATED_LATER = (F_PAID_INTO, F_RECEIVED, F_RECEIVED_ON)
+
+
+def pay_record_cells(p: dict) -> dict:
+    """A bonus / correction typed in the app, as a row of its tutor's area. The note stays the owner's own words (the
+    slip shows it); the app's mark goes into Entered by."""
+    return {F_DATE: serial(p["day"]), F_STUDENT: p["student_name"], F_KIND: p["kind"], F_SESSIONS: p["sessions"],
+            F_PRICE: p["price"], F_PAY: p["pay"], F_NOTE: p["note"],
+            F_ENTERED: f"App · {p['created_by'] or 'admin'} · pay #{p['id']}"}
+
+
+PAY_RECORD_TYPED = (F_DATE, F_STUDENT, F_KIND, F_SESSIONS, F_PRICE, F_PAY, F_NOTE)
+SALARY_COLS = ("U", "V", "W", "X", "Y", "Z")
+
+
+def salary_cells(s: dict, month_names: list[str]) -> dict:
+    """RECORDS U:Z (+ AE) of one salary payment typed in the app."""
+    return {"U": s["tutor_name"], "V": month_names[int(s["month"][5:7]) - 1], "W": serial(s["paid_on"]),
+            "X": s["amount"], "Y": s["paid_from"], "Z": s["note"],
+            "AE": f"App · {s['created_by'] or 'admin'} · salary #{s['id']}"}
+
+
+# ---------------------------------------------------------------- the slip in two languages (owner, 27 Nov 2026)
+# H7 of the SLIP chooses the language ("Bahasa Indonesia" / "English"); every printed text follows it. Plain IF
+# formulas, not Excel's TRANSLATE: exact words (the same as the app's slip), and it works offline.
+LANG_REF, LANG_ID, LANG_EN = "H7", "Bahasa Indonesia", "English"
+IS_EN = '$H$7="English"'
+SLIP_LABELS = {                       # cells that hold plain text in the original slip: (Indonesian, English)
+    "B2": ("SLIP GAJI TUTOR", "TUTOR SALARY SLIP"), "B8": ("Nama Tutor", "Tutor"), "D8": ("Periode", "Period"),
+    "B11": ("Kursus", "Course"), "D11": ("Status Pembayaran", "Payment status"), "B14": ("No", "No."),
+    "C14": ("Nama Kelas", "Class"), "D14": ("Jumlah Sesi", "Sessions"), "E14": ("Fee per Sesi", "Fee per session"),
+    "F14": ("Total Fee", "Total fee"), "C40": ("Total Sesi", "Total sessions"),
+    "E40": ("Total Pendapatan (Rp)", "Total income (Rp)"), "E41": ("Total Pendapatan (NTD)", "Total income (NTD)"),
+    "B42": ("Nama Rekening", "Account holder"), "D42": ("Bank", "Bank"), "F42": ("Nomor Rekening", "Account number"),
+    "E45": ("Hormat kami,", "Kind regards,")}
+_MONTHS_ID = ("Januari", "Februari", "Maret", "Mei", "Juni", "Juli", "Agustus", "Oktober", "Desember")
+_MONTHS_EN = ("January", "February", "March", "May", "June", "July", "August", "October", "December")
+SLIP_SWAPS = {                        # texts inside the slip's formulas: (Indonesian, English)
+    "B4": [("REKAP FEE KURSUS", "COURSE FEE SUMMARY"), ("Inggris", "English"), ("Jepang", "Japanese")],
+    "B5": [("No. Slip: CC-", "Slip no.: CC-")],
+    "B9": [("Pilih tutor di H3", "Choose the tutor in H3")],
+    "D9": [("Pilih bulan di H4", "Choose the month in H4")] + list(zip(_MONTHS_ID, _MONTHS_EN)),
+    "B12": [("Beberapa kursus", "Several courses"), ("Inggris", "English"), ("Jepang", "Japanese")],
+    "D12": [("Belum dibayar", "Not paid yet"), ("LUNAS", "PAID"), ("Dibayar Rp ", "Paid Rp "),
+            (" dari Rp ", " of Rp "), ("Mei", "May"), ("Agu", "Aug"), ("Okt", "Oct"), ("Des", "Dec")],
+    "B15": [("Belum ada kelas tercatat untuk bulan ini", "No classes recorded for this month yet"),
+            ("Penyesuaian", "Correction")]}
+SLIP_FOOTER = ("B52", "'CAPYCOURSE SETUP'!$AC$9&amp;\"\"",
+               "IF($H$7=\"English\",'CAPYCOURSE SETUP'!$AC$18,'CAPYCOURSE SETUP'!$AC$9)&amp;\"\"")
+SLIP_HELP = ("H6", "H3 = teacher, H4 = month (this file's year), H7 = language (Bahasa Indonesia / English). "
+                   "Print: File → Print, A4, one page.")
+LANG_VALIDATION = ('<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" '
+                   'errorTitle="Language" error="Choose Bahasa Indonesia or English." promptTitle="Language" '
+                   'prompt="The language of the slip." sqref="H7"><formula1>"Bahasa Indonesia,English"</formula1>'
+                   '</dataValidation>')
+
+
+def swap(text: str, pairs) -> str:
+    """Each "Indonesian" text literal becomes IF($H$7="English","English text","Indonesian text")."""
+    for ind, eng in pairs:
+        text = text.replace(f'"{ind}"', f'IF({IS_EN},"{eng}","{ind}")')
+    return text
+
+
+def add_language(slip: Sheet, strings: list[str], report: dict):
+    """The SLIP sheet in two languages (once; a copy that already has it is left as it is)."""
+    cur = slip.cell(LANG_REF)
+    if cur and ("Bahasa" in cur[1] or "English" in cur[1]):
+        return
+    style = (re.search(r'\ss="(\d+)"', (slip.cell("H3") or ("", ""))[0]) or [None, None])[1]
+    slip.set(LANG_REF, LANG_ID, style=f' s="{style}"' if style else None)
+    slip.set(SLIP_HELP[0], SLIP_HELP[1])
+    done = 0
+    for ref, (ind, eng) in SLIP_LABELS.items():
+        if text_of(slip.cell(ref), strings) == ind:
+            slip.set_formula(ref, f'IF({IS_EN},"{esc(eng)}","{esc(ind)}")', ind)
+            done += 1
+        else:
+            report["warnings"].append(f"slip {ref}: not the expected text, left in Indonesian")
+    for ref, pairs in SLIP_SWAPS.items():
+        if not slip.edit_formula(ref, lambda f, p=pairs: swap(f, p)):
+            report["warnings"].append(f"slip {ref}: no formula, left in Indonesian")
+        else:
+            done += 1
+    ref, old, new = SLIP_FOOTER
+    if not slip.edit_formula(ref, lambda f: new if f == old else f):
+        report["warnings"].append(f"slip {ref}: no formula")
+    if "<dataValidations" in slip.tail:
+        slip.tail = re.sub(r'<dataValidations count="(\d+)">',
+                           lambda m: f'<dataValidations count="{int(m.group(1)) + 1}">' + LANG_VALIDATION,
+                           slip.tail, count=1)
+    else:                                               # its place: right after conditional formatting / merges
+        at = min([i for i in (slip.tail.find("<hyperlinks"), slip.tail.find("<printOptions"),
+                              slip.tail.find("<pageMargins")) if i >= 0] or [0])
+        slip.tail = slip.tail[:at] + f'<dataValidations count="1">{LANG_VALIDATION}</dataValidations>' + \
+            slip.tail[at:]
+    report["slip_language"] = done
+
+
+def text_of(cell: tuple | None, strings: list[str]) -> str | None:
+    """The plain text of a text cell (shared string or inline), None for a formula, a number or an empty cell."""
+    if not cell or "<f" in cell[1]:
+        return None
+    if re.search(r'\st="s"', cell[0]):
+        v = re.search(r"<v>(\d+)</v>", cell[1])
+        return re.sub(r"<[^>]+>", "", strings[int(v.group(1))]) if v and int(v.group(1)) < len(strings) else None
+    if re.search(r'\st="inlineStr"', cell[0]):
+        return re.sub(r"<[^>]+>", "", cell[1])
+    return None
+
+
+def shared_strings(z: zipfile.ZipFile) -> list[str]:
+    try:
+        xml = z.read("xl/sharedStrings.xml").decode("utf-8")
+    except KeyError:
+        return []
+    return re.findall(r"<si>(.*?)</si>", xml, re.S)
+
+
+def cached(sheet: Sheet, ref: str):
+    """The value Excel saved for a cell (e.g. the year in Setup AC11, a formula)."""
+    c = sheet.cell(ref)
+    v = re.search(r"<v>([^<]*)</v>", c[1]) if c else None
+    if not v:
+        return None
+    try:
+        return int(float(v.group(1)))
+    except ValueError:
+        return None
+
+
+def same(col: str, current, wanted) -> bool:
+    """Excel and app say the same thing. Yes / No columns: Teachers D (active: anything but 'No' = yes), E (admin
+    fee free: only 'Yes' = yes), Students U (Active: 'No' stopped, 'Break' on break, else active)."""
+    cur, want = norm(current), norm(wanted)
+    if col in ("A", "P", "Q", "AQ"):                 # names: Excel matches them without minding capitals
+        return cur.casefold() == want.casefold()
+    if col == "D":
+        return (cur != "No") == (want != "No")
+    if col == "E":
+        return (cur.lower() == "yes") == (want.lower() == "yes")
+    if col == "U":
+        meaning = lambda x: {"no": "stopped", "break": "break"}.get(x.lower(), "active")
+        return meaning(cur) == meaning(want)
+    return cur == want
+
+
+# ---------------------------------------------------------------- reading the copy's current typed values
+
+def read_typed(path: str) -> dict:
+    from openpyxl import load_workbook
+    import warnings
+    warnings.filterwarnings("ignore", category=UserWarning)
+    wb = load_workbook(path, read_only=True, data_only=False)
+    try:
+        ws = wb[SETUP]
+
+        def grid(r1, r2, c1, c2):
+            """Rows r1..r2 always all there (a sheet that stops earlier: the rest counts as empty rows)."""
+            out = {r: list(v) + [None] * (c2 - c1 + 1 - len(v)) for r, v in zip(
+                range(r1, r2 + 1), ws.iter_rows(min_row=r1, max_row=r2, min_col=c1, max_col=c2, values_only=True))}
+            return {r: out.get(r, [None] * (c2 - c1 + 1)) for r in range(r1, r2 + 1)}
+        teachers = grid(6, 55, 1, 10)                   # A..J
+        students = grid(6, 505, 16, 23)                 # P..W
+        rates = grid(6, 25, 37, 40)                     # AK..AN
+        pairs = grid(6, 255, 43, 44)                    # AQ..AR
+        settings = {r: v[0] for r, v in grid(6, 22, 29, 29).items()}        # AC6..AC22
+        accounts = grid(6, 25, 48, 52)                                      # AV..AZ (payment accounts)
+        account_head = grid(5, 5, 48, 52)[5]
+        lw = wb[LESSONS]
+        areas, used, app_ids, pay_ids = [], [0] * AREAS, {}, {}
+        for i, row in enumerate(lw.iter_rows(min_row=1, max_row=LAST, min_col=2, max_col=1 + AREAS * AREA_WIDTH,
+                                             values_only=True), start=1):
+            if i == 1:
+                areas = [norm(row[s * AREA_WIDTH]) for s in range(AREAS)]
+                continue
+            if i < FIRST:
+                continue
+            for s in range(AREAS):
+                base = s * AREA_WIDTH
+                if any(norm(row[base + f]) for f in (F_DATE, F_STUDENT, F_KIND, F_PAY)):
+                    used[s] = i - FIRST + 1
+                note = norm(row[base + F_NOTE])
+                for m in APP_NOTE.finditer(note):
+                    app_ids.setdefault(int(m.group(1)), []).append(
+                        {"slot": s, "row": i, "date": norm(row[base + F_DATE]), "student": norm(row[base + F_STUDENT]),
+                         "sessions": norm(row[base + F_SESSIONS]), "entered": norm(row[base + F_ENTERED]),
+                         F_PAID_INTO: norm(row[base + F_PAID_INTO]), F_RECEIVED: norm(row[base + F_RECEIVED]),
+                         F_RECEIVED_ON: norm(row[base + F_RECEIVED_ON])})
+                m = APP_PAY.match(norm(row[base + F_ENTERED]))
+                if m:
+                    pay_ids.setdefault(int(m.group(1)), []).append(
+                        {"slot": s, "row": i, **{f: norm(row[base + f]) for f in PAY_RECORD_TYPED}})
+        salary_used, salary_ids, months = 0, {}, [norm(v[0]) for v in grid(6, 17, 34, 34).values()]   # AH6:AH17
+        if RECORDS in wb.sheetnames:
+            for i, r in enumerate(wb[RECORDS].iter_rows(min_row=PAY_FIRST, max_row=PAY_LAST, min_col=21, max_col=31,
+                                                        values_only=True), start=PAY_FIRST):
+                if norm(r[0]):
+                    salary_used = i - PAY_FIRST + 1
+                m = APP_SALARY.match(norm(r[10]))
+                if m:
+                    salary_ids.setdefault(int(m.group(1)), []).append(
+                        {"row": i, **{c: norm(v) for c, v in zip(SALARY_COLS, r[:6])}})
+        labels = grid(18, 22, 28, 30)                                       # AB18:AD22 (the app's settings)
+        return {"teachers": teachers, "students": students, "rates": rates, "pairs": pairs, "settings": settings,
+                "accounts": accounts, "account_head": account_head, "areas": areas, "used": used, "app_ids": app_ids,
+                "pay_ids": pay_ids, "salary_used": salary_used, "salary_ids": salary_ids,
+                "months": months if len([m for m in months if m]) == 12 else list(MONTHS), "labels": labels}
+    finally:
+        wb.close()
+
+
+SETTING_CELLS = {6: "admin_fee_default", 7: "start_date", 8: "school_name", 9: "slip_footer", 10: "signed_by",
+                 18: "slip_footer_en", 19: "slip_title_id", 20: "slip_title_en", 21: "tagline", 22: "contact_line"}
+CLEARABLE = ("tagline", "contact_line")          # emptied in the app: emptied in the copy too
+# Setup AB:AD 18-22: settings the app added to the Excel (label, typed value, what it is for)
+NEW_SETTINGS = {18: ("Slip footer (English)", "Bottom line of the slip when SLIP H7 is English"),
+                19: ("Slip title (Bahasa Indonesia)", "Top line of the slip (SLIP, Bahasa Indonesia)"),
+                20: ("Slip title (English)", "Top line of the slip when SLIP H7 is English"),
+                21: ("Tagline", "Short line under the school name on the slip (when the app's slip layout shows it)"),
+                22: ("Contact line", "Address / phone / website under the school name on the slip (when shown)")}
+
+
+def setting_value(key: str, value):
+    if value in (None, ""):
+        return None
+    if key == "admin_fee_default":
+        return int(value)
+    if key == "start_date":
+        return serial(value)
+    return value
+
+
+# ---------------------------------------------------------------- the export
+
+def export(db, source: str, out: str) -> dict:
+    """Write the app's data into a new copy of `source` at `out`. Returns what was done (counts, warnings)."""
+    if os.path.abspath(source) == os.path.abspath(out):
+        raise ValueError("the source is never written")
+    cur = read_typed(source)
+    app = app_data(db)
+    report = {"teacher_cells": 0, "teachers_added": 0, "course_pairs_added": 0, "student_cells": 0,
+              "students_added": 0, "rate_cells": 0, "rates_added": 0, "setting_cells": 0, "lessons_added": 0,
+              "areas_added": 0, "warnings": [], "path": out}
+    with zipfile.ZipFile(source) as z:
+        paths = sheet_paths(z)
+        setup = Sheet(z.read(paths[SETUP]).decode("utf-8"))
+        lessons_xml = Sheet(z.read(paths[LESSONS]).decode("utf-8"))
+        records = Sheet(z.read(paths[RECORDS]).decode("utf-8")) if RECORDS in paths else None
+        slip = Sheet(z.read(paths[SLIP]).decode("utf-8")) if SLIP in paths else None
+        year = cached(setup, "AC11")
+
+        # Teachers A:J
+        rows = {norm(v[0]).lower(): r for r, v in cur["teachers"].items() if norm(v[0])}
+        free = [r for r, v in cur["teachers"].items() if not norm(v[0])]
+        for t in app["tutors"]:
+            r = rows.get(t["name"].lower())
+            if r is None:
+                if not free:
+                    report["warnings"].append("teachers: no free row in Setup A6:A55")
+                    continue
+                r = free.pop(0)
+                report["teachers_added"] += 1
+            for col, wanted in teacher_cells(t).items():
+                current = cur["teachers"][r][col_number(col) - 1]
+                if not same(col, current, wanted):
+                    setup.set(f"{col}{r}", wanted)
+                    report["teacher_cells"] += 1
+        # Teacher courses AQ:AR (only added; a pair is never removed)
+        have = {(norm(v[0]).lower(), norm(v[1]).lower()) for v in cur["pairs"].values() if norm(v[0])}
+        free = [r for r, v in cur["pairs"].items() if not norm(v[0])]
+        for name, subject in app["pairs"]:
+            if (name.lower(), subject.lower()) not in have and free:
+                r = free.pop(0)
+                setup.set(f"AQ{r}", name)
+                setup.set(f"AR{r}", subject)
+                have.add((name.lower(), subject.lower()))
+                report["course_pairs_added"] += 1
+        # Students P:W (one row per course)
+        rows = {(norm(v[0]).lower(), norm(v[1]).lower()): r for r, v in cur["students"].items() if norm(v[0])}
+        free = [r for r, v in cur["students"].items() if not norm(v[0])]
+        for c in app["courses"]:
+            key = (c["name"].lower(), (c["tutor_name"] or "").lower())
+            r = rows.get(key)
+            if r is None:
+                if not free:
+                    report["warnings"].append("students: no free row in Setup P6:P505")
+                    continue
+                r = free.pop(0)
+                rows[key] = r
+                report["students_added"] += 1
+            for col, wanted in student_cells(c).items():
+                current = cur["students"][r][col_number(col) - col_number("P")]
+                if not same(col, current, wanted):
+                    setup.set(f"{col}{r}", wanted)
+                    report["student_cells"] += 1
+        # Course rates AK:AN
+        rows = {(norm(v[0]).lower(), norm(v[1]).lower()): r for r, v in cur["rates"].items() if norm(v[0])}
+        free = [r for r, v in cur["rates"].items() if not norm(v[0])]
+        for rate in app["rates"]:
+            key = (rate["subject"].lower(), rate["class_type"].lower())
+            r = rows.get(key)
+            if r is None:
+                if not free:
+                    report["warnings"].append("course rates: no free row in Setup AK6:AK25")
+                    continue
+                r = free.pop(0)
+                report["rates_added"] += 1
+            for i, (col, wanted) in enumerate(zip(("AK", "AL", "AM", "AN"), (rate["subject"], rate["class_type"],
+                                                                            rate["price"], rate["admin_fee"]))):
+                if not same(col, cur["rates"][r][i], wanted):
+                    setup.set(f"{col}{r}", wanted)
+                    report["rate_cells"] += 1
+        # Settings AC6:AC10 and the app's own AC18:AC22 (labels in AB, what they are for in AD, like row 17)
+        for r, (label, what) in NEW_SETTINGS.items():
+            if norm(cur["labels"][r][0]) != label:
+                setup.set(f"AB{r}", label, style=setup.style_of("AB17"))
+                setup.set(f"AD{r}", what, style=setup.style_of("AD17"))
+                if setup.style_of("AC17") and not norm(cur["labels"][r][1]):
+                    setup.set(f"AC{r}", None, style=setup.style_of("AC17"))    # looks like the other typed settings
+        for r, key in SETTING_CELLS.items():
+            wanted = setting_value(key, app["settings"].get(key))
+            if wanted is not None and not same("AC", cur["settings"].get(r), wanted):
+                setup.set(f"AC{r}", wanted)
+                report["setting_cells"] += 1
+            elif wanted is None and key in CLEARABLE and norm(cur["settings"].get(r)):
+                setup.set(f"AC{r}", None)
+                report["setting_cells"] += 1
+        # Payment accounts AV5:AZ25 (a new typed block: headers look like the other typed headers, e.g. AQ5)
+        report["account_cells"] = 0
+        if [norm(v) for v in cur["account_head"]] != list(ACCOUNT_HEAD):
+            head_style, cell_style = setup.style_of("AQ5"), setup.style_of("AQ6")
+            for col, text in zip(ACCOUNT_COLS, ACCOUNT_HEAD):
+                setup.set(f"{col}5", text, style=head_style)
+        else:
+            cell_style = None
+        rows = {norm(v[0]).lower(): r for r, v in cur["accounts"].items() if norm(v[0])}
+        free = [r for r, v in cur["accounts"].items() if not norm(v[0])]
+        for a in app["accounts"]:
+            r = rows.get(a["name"].lower())
+            if r is None:
+                if not free:
+                    report["warnings"].append("payment accounts: no free row in Setup AV6:AV25")
+                    continue
+                r = free.pop(0)
+            for i, (col, wanted) in enumerate(account_cells(a).items()):
+                if wanted is not None and not same(col, cur["accounts"][r][i], wanted):
+                    setup.set(f"{col}{r}", str(wanted), style=cell_style)    # text: leading zeros stay
+                    report["account_cells"] += 1
+        # E1: "Break" in the students' Active dropdown (U6:U505)
+        setup.tail = re.sub(r'(<dataValidation [^>]*sqref="U6:U505"[^>]*>\s*<formula1>)"Yes,No"(</formula1>)',
+                            r'\1"Yes,No,Break"\2', setup.tail, count=1)        # the dropdowns follow the cells
+
+        # Lessons: Present lessons into their tutor's area, never twice
+        areas = list(cur["areas"])
+        used = list(cur["used"])
+        report["lessons_updated"] = 0
+        for les in app["lessons"]:
+            if les["id"] in cur["app_ids"]:                     # already in the copy: only add what came later
+                where = cur["app_ids"][les["id"]][0]
+                wanted = lesson_cells(les)
+                changed = False
+                for field in UPDATED_LATER:
+                    if wanted[field] is not None and norm(wanted[field]) != where[field]:
+                        lessons_xml.set(f"{area_col(where['slot'], field)}{where['row']}", wanted[field])
+                        changed = True
+                report["lessons_updated"] += changed
+                continue
+            name = (les["tutor_name"] or "").lower()
+            slot = next((s for s, a in enumerate(areas) if a.lower() == name), None)
+            if slot is None:
+                slot = next((s for s, a in enumerate(areas) if not a), None)
+                if slot is None:
+                    report["warnings"].append("lessons: no free teacher area")
+                    continue
+                areas[slot] = les["tutor_name"]
+                lessons_xml.set(f"{area_col(slot, 0)}1", les["tutor_name"])
+                report["areas_added"] += 1
+            row = FIRST + used[slot]
+            if row > LAST:
+                report["warnings"].append(f"lessons: teacher area {slot + 1} is full")
+                continue
+            for field, value in lesson_cells(les).items():
+                if value is not None:
+                    lessons_xml.set(f"{area_col(slot, field)}{row}", value, allow_formula=(field == F_ENTERED))
+            used[slot] += 1
+            report["lessons_added"] += 1
+
+        # Bonuses and corrections typed in the app: rows of their tutor's area, never twice (Entered by "… pay #id")
+        report.update(pay_added=0, pay_updated=0, salary_added=0, salary_updated=0)
+        app_pay = {p["id"]: p for p in app["pay_records"]}
+        for pid in set(cur["pay_ids"]) - set(app_pay):
+            report["warnings"].append(f"app bonus / correction #{pid} was removed in the app; it is still in the "
+                                      f"copy (row {cur['pay_ids'][pid][0]['row']}): delete that row in Excel")
+        for p in app["pay_records"]:
+            if not year or not (p["day"] or "").startswith(str(year)):
+                report["warnings"].append(f"app bonus / correction #{p['id']}: not this file's year, not written")
+                continue
+            wanted = pay_record_cells(p)
+            if p["id"] in cur["pay_ids"]:
+                where = cur["pay_ids"][p["id"]][0]
+                changed_row = False
+                for field in PAY_RECORD_TYPED:
+                    if norm(wanted[field]) != where[field]:
+                        lessons_xml.set(f"{area_col(where['slot'], field)}{where['row']}", wanted[field])
+                        changed_row = True
+                report["pay_updated"] += changed_row
+                continue
+            name = (p["tutor_name"] or "").lower()
+            slot = next((s for s, a in enumerate(areas) if a.lower() == name), None)
+            if slot is None:
+                slot = next((s for s, a in enumerate(areas) if not a), None)
+                if slot is None:
+                    report["warnings"].append("bonus / correction: no free teacher area")
+                    continue
+                areas[slot] = p["tutor_name"]
+                lessons_xml.set(f"{area_col(slot, 0)}1", p["tutor_name"])
+                report["areas_added"] += 1
+            row = FIRST + used[slot]
+            if row > LAST:
+                report["warnings"].append(f"bonus / correction: teacher area {slot + 1} is full")
+                continue
+            for field, value in wanted.items():
+                if value is not None:
+                    lessons_xml.set(f"{area_col(slot, field)}{row}", value, allow_formula=(field == F_ENTERED))
+            used[slot] += 1
+            report["pay_added"] += 1
+
+        # Salary payments typed in the app: RECORDS U:Z after the used rows (+ AE "App · … · salary #id")
+        if records is not None:
+            next_row = PAY_FIRST + cur["salary_used"]
+            app_salary = {s["id"]: s for s in app["salary"]}
+            for sid in set(cur["salary_ids"]) - set(app_salary):
+                report["warnings"].append(f"app salary payment #{sid} was removed in the app; it is still in the "
+                                          f"copy (row {cur['salary_ids'][sid][0]['row']}): delete that row in Excel")
+            for s in app["salary"]:
+                if not year or not s["month"].startswith(str(year)):
+                    report["warnings"].append(f"app salary payment #{s['id']}: not this file's year, not written")
+                    continue
+                wanted = salary_cells(s, cur["months"])
+                if s["id"] in cur["salary_ids"]:
+                    where = cur["salary_ids"][s["id"]][0]
+                    changed_row = False
+                    for col in SALARY_COLS:
+                        if norm(wanted[col]) != where[col]:
+                            records.set(f"{col}{where['row']}", wanted[col])
+                            changed_row = True
+                    report["salary_updated"] += changed_row
+                    continue
+                if next_row > PAY_LAST:
+                    report["warnings"].append("salary payments: RECORDS U6:U1005 is full")
+                    continue
+                for col, value in wanted.items():
+                    if value is not None:
+                        records.set(f"{col}{next_row}", value, allow_formula=(col == "AE"))
+                next_row += 1
+                report["salary_added"] += 1
+
+        # The slip: in two languages (SLIP H7, once), then in the app's layout (order, hidden parts, titles, colour,
+        # logo; every time, so a changed layout reaches the copy)
+        changed, added = {}, {}
+        workbook_xml = z.read("xl/workbook.xml").decode("utf-8")
+        types_xml = z.read("[Content_Types].xml").decode("utf-8")
+        if slip is not None:
+            add_language(slip, shared_strings(z), report)
+            changed.update(slip_layout_parts(z, paths[SLIP], slip, app, report, added))
+            if "workbook" in report.get("_slip", {}):
+                workbook_xml = report["_slip"].pop("workbook")(workbook_xml)
+            if "types" in report.get("_slip", {}):
+                types_xml = report["_slip"].pop("types")(types_xml)
+            report.pop("_slip", None)
+
+        # write the copy: changed sheets replaced, the calculation chain dropped, everything else byte for byte
+        changed.update({paths[SETUP]: setup.xml().encode("utf-8"), paths[LESSONS]: lessons_xml.xml().encode("utf-8")})
+        if records is not None and records.changed:
+            changed[paths[RECORDS]] = records.xml().encode("utf-8")
+        if slip is not None and slip.changed:
+            changed[paths[SLIP]] = slip.xml().encode("utf-8")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
+            for info in z.infolist():
+                name = info.filename
+                if name == "xl/calcChain.xml":
+                    continue
+                data = z.read(name)
+                if name in added:                                   # an earlier copy's app logo: the new one
+                    continue
+                if name in changed:
+                    data = changed[name]
+                elif name == "xl/workbook.xml":
+                    data = _recalc_on_open(workbook_xml).encode("utf-8")
+                elif name == "[Content_Types].xml":
+                    data = re.sub(r'<Override [^>]*PartName="/xl/calcChain\.xml"[^>]*/>', "",
+                                  types_xml).encode("utf-8")
+                elif name == "xl/_rels/workbook.xml.rels":
+                    data = re.sub(r'<Relationship [^>]*Target="[^"]*calcChain\.xml"[^>]*/>', "",
+                                  data.decode("utf-8")).encode("utf-8")
+                else:
+                    zout.writestr(info, data)                       # untouched: same bytes, same settings
+                    continue
+                new = zipfile.ZipInfo(name, date_time=info.date_time)
+                new.compress_type = zipfile.ZIP_DEFLATED
+                new.external_attr = info.external_attr
+                zout.writestr(new, data)
+            for name, data in added.items():                        # new parts (the app's logo picture)
+                if not data:                                        # an earlier copy's app logo, now replaced
+                    continue
+                new = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+                new.compress_type = zipfile.ZIP_DEFLATED
+                zout.writestr(new, data)
+    return report
+
+
+APP_LOGO = "xl/media/capy_app_logo"              # + .png / .jpeg: the app's logo in the copy
+
+
+def slip_layout_parts(z, sheet_path: str, slip: Sheet, app: dict, report: dict, added: dict) -> dict:
+    """The slip in the app's layout (excel_slip): the sheet's rows, its styles, the logo's place and picture, the
+    print area. Returns the changed parts; new parts go into `added`; workbook / content types changes are handed
+    back through report['_slip']."""
+    from .brand import COLORS, DEFAULT_COLOR
+    from . import excel_slip as xs
+    lay = app["layout"]
+    texts = {"tagline": app["settings"].get("tagline"), "contact": app["settings"].get("contact_line")}
+    placed = xs.arrange(slip, lay, texts, report)
+    xs.set_texts(slip, placed["rows"])
+    out = {}
+    color = COLORS.get(app["settings"].get("brand_color"), COLORS[DEFAULT_COLOR])["excel"]
+    styles = z.read("xl/styles.xml").decode("utf-8")
+    new_styles = xs.restyle(slip, styles, lay, placed, color)
+    if new_styles != styles:
+        out["xl/styles.xml"] = new_styles.encode("utf-8")
+    report["_slip"] = {"workbook": lambda wb: xs.print_area(wb, placed["last_shown"])}
+    names = set(z.namelist())
+    found = xs.drawing_path(names, z.read, sheet_path)
+    report["slip_logo"] = "none"
+    if found and found[0] in names:
+        dpath, rpath = found
+        logo = app.get("logo")
+        drawing = z.read(dpath).decode("utf-8")
+        rels = z.read(rpath).decode("utf-8")
+        size = None
+        if logo:
+            ext = "png" if logo["mime"] == "image/png" else "jpeg"
+            target = xs.image_target(rels)
+            current = xs.resolve(dpath, target) if target else None
+            if current is None or current not in names or z.read(current) != logo["bytes"]:   # another picture
+                name = f"{APP_LOGO}.{ext}"
+                for old in names:
+                    if old.startswith(APP_LOGO):
+                        added[old] = b""                               # an earlier app logo: dropped
+                added.pop(name, None)
+                added[name] = logo["bytes"]
+                rel_target = posixpath.relpath(name, posixpath.dirname(dpath))
+                rels = re.sub(r'<Relationship [^>]*Type="[^"]*/image"[^>]*/>',
+                              lambda m: re.sub(r'Target="[^"]+"', f'Target="{rel_target}"', m.group(0)), rels,
+                              count=1)
+                out[rpath] = rels.encode("utf-8")
+                if f'Extension="{ext}"' not in z.read("[Content_Types].xml").decode("utf-8"):
+                    mime = logo["mime"]
+                    report["_slip"]["types"] = lambda t: t.replace(
+                        "<Default ", f'<Default Extension="{ext}" ContentType="{mime}"/><Default ', 1)
+                report["slip_logo"] = "app logo"
+            else:
+                report["slip_logo"] = "the Excel's own"
+            size = (logo.get("width"), logo.get("height"))
+        new_drawing = xs.place_logo(drawing, lay, placed["rows"]["title"], size)
+        if new_drawing != drawing:
+            out[dpath] = new_drawing.encode("utf-8")
+    report["slip_layout"] = ", ".join(b for b in lay["order"] if lay["shown"][b])
+    return out
+
+
+def _recalc_on_open(wb: str) -> str:
+    if "<calcPr" in wb:
+        if "fullCalcOnLoad=" in wb:
+            return re.sub(r'fullCalcOnLoad="[^"]*"', 'fullCalcOnLoad="1"', wb)
+        return wb.replace("<calcPr", '<calcPr fullCalcOnLoad="1"', 1)
+    for tag in ("<oleSize", "<customWorkbookViews", "<pivotCaches", "<smartTagPr", "<smartTagTypes",
+                "<webPublishing", "<fileRecoveryPr", "<webPublishObjects", "<extLst", "</workbook>"):
+        if tag in wb:
+            return wb.replace(tag, '<calcPr fullCalcOnLoad="1"/>' + tag, 1)
+    return wb
+
+
+# ---------------------------------------------------------------- the check (runs at the end of every build)
+
+MODIFIED_PARTS = {"xl/workbook.xml", "[Content_Types].xml", "xl/_rels/workbook.xml.rels", "xl/calcChain.xml"}
+
+
+def verify(db, export_path: str, source_path: str) -> list[str]:
+    """Problems found (cell references and counts, never names); empty = the copy is right."""
+    problems = []
+    with zipfile.ZipFile(source_path) as src, zipfile.ZipFile(export_path) as exp:
+        paths = sheet_paths(src)
+        allowed = MODIFIED_PARTS | {paths[SETUP], paths[LESSONS]} | {paths[s] for s in (RECORDS, SLIP) if s in paths}
+        if SLIP in paths:                                # the slip's look and logo (0.6): styles, its drawing
+            from . import excel_slip as xs
+            allowed.add("xl/styles.xml")
+            found = xs.drawing_path(set(src.namelist()), src.read, paths[SLIP])
+            if found:
+                allowed |= set(found)
+        if exp.testzip() is not None:
+            problems.append("the copy is damaged (zip check)")
+        src_names, exp_names = set(src.namelist()), set(exp.namelist())
+        allowed |= {n for n in src_names if n.startswith(APP_LOGO)}          # an earlier copy's app logo
+        if {n for n in exp_names - src_names if not n.startswith(APP_LOGO)}:
+            problems.append(f"unexpected parts in the copy: {len(exp_names - src_names)}")
+        if "xl/calcChain.xml" in exp_names:
+            problems.append("the calculation chain is still there")
+        for name in src_names - allowed:
+            if name not in exp_names or src.read(name) != exp.read(name):
+                problems.append(f"a part changed that must stay the same: {name}")
+        import xml.etree.ElementTree as ET
+        for name in {n for n in allowed if n.endswith((".xml", ".rels"))} - {"xl/calcChain.xml"}:
+            if name not in src_names and name not in exp_names:
+                continue
+            # every changed part must still be well-formed XML
+            try:
+                ET.fromstring(exp.read(name))
+            except ET.ParseError:
+                problems.append(f"a changed part is not readable: {name}")
+            except KeyError:
+                problems.append(f"a part is missing: {name}")
+        for sheet in (SETUP, LESSONS, RECORDS):
+            if sheet not in paths:
+                continue
+            a, b = src.read(paths[sheet]).decode("utf-8"), exp.read(paths[sheet]).decode("utf-8")
+            if dropdown_count(a) != dropdown_count(b):
+                problems.append(f"{sheet}: dropdowns {dropdown_count(a)} -> {dropdown_count(b)}")
+            if sheet == SETUP and formula_count(a) != formula_count(b):
+                problems.append(f"{sheet}: formulas {formula_count(a)} -> {formula_count(b)}")
+        if SLIP in paths:
+            app_now = app_data(db)
+            slip_after = exp.read(paths[SLIP]).decode("utf-8")
+            problems += check_slip(src.read(paths[SLIP]).decode("utf-8"), slip_after, app_now)
+            problems += check_slip_parts(exp, paths[SLIP], slip_after, app_now)
+        setup_xml = exp.read(paths[SETUP]).decode("utf-8")
+        if '"Yes,No"' in re.findall(r'<dataValidation [^>]*sqref="U6:U505"[^>]*>\s*<formula1>([^<]*)', setup_xml)[:1]:
+            problems.append("students' Active dropdown has no Break (E1)")
+    # typed values = the app
+    cur, app = read_typed(export_path), app_data(db)
+    before = read_typed(source_path)
+    rows = {norm(v[0]).lower(): r for r, v in cur["teachers"].items() if norm(v[0])}
+    for t in app["tutors"]:
+        r = rows.get(t["name"].lower())
+        if r is None:
+            problems.append("a tutor is missing in Setup A6:A55")
+            continue
+        for col, wanted in teacher_cells(t).items():
+            if not same(col, cur["teachers"][r][col_number(col) - 1], wanted):
+                problems.append(f"Setup {col}{r} differs from the app")
+    pairs = {(norm(v[0]).lower(), norm(v[1]).lower()) for v in cur["pairs"].values() if norm(v[0])}
+    for name, subject in app["pairs"]:
+        if (name.lower(), subject.lower()) not in pairs:
+            problems.append("a tutor's course is missing in Setup AQ:AR")
+    rows = {(norm(v[0]).lower(), norm(v[1]).lower()): r for r, v in cur["students"].items() if norm(v[0])}
+    for c in app["courses"]:
+        r = rows.get((c["name"].lower(), (c["tutor_name"] or "").lower()))
+        if r is None:
+            problems.append("a student's course is missing in Setup P6:P505")
+            continue
+        for col, wanted in student_cells(c).items():
+            if not same(col, cur["students"][r][col_number(col) - col_number("P")], wanted):
+                problems.append(f"Setup {col}{r} differs from the app")
+    rows = {(norm(v[0]).lower(), norm(v[1]).lower()): r for r, v in cur["rates"].items() if norm(v[0])}
+    for rate in app["rates"]:
+        r = rows.get((rate["subject"].lower(), rate["class_type"].lower()))
+        if r is None or not all(same(c, cur["rates"][r][i], w) for i, (c, w) in enumerate(zip(
+                ("AK", "AL", "AM", "AN"), (rate["subject"], rate["class_type"], rate["price"], rate["admin_fee"])))):
+            problems.append(f"a course rate differs in Setup AK:AN (row {r})")
+    for r, key in SETTING_CELLS.items():
+        wanted = setting_value(key, app["settings"].get(key))
+        if wanted is not None and not same("AC", cur["settings"].get(r), wanted):
+            problems.append(f"Setup AC{r} differs from the app")
+        elif wanted is None and key in CLEARABLE and norm(cur["settings"].get(r)):
+            problems.append(f"Setup AC{r} should be empty, like the app")
+    for r, (label, _what) in NEW_SETTINGS.items():
+        if norm(cur["labels"][r][0]) != label:
+            problems.append(f"Setup AB{r}: the label is missing")
+    rows = {norm(v[0]).lower(): r for r, v in cur["accounts"].items() if norm(v[0])}
+    for a in app["accounts"]:
+        r = rows.get(a["name"].lower())
+        if r is None or not all(w is None or same(c, cur["accounts"][r][i], w)
+                                for i, (c, w) in enumerate(account_cells(a).items())):
+            problems.append(f"a payment account differs in Setup AV:AZ (row {r})")
+    for les in app["lessons"]:
+        found = cur["app_ids"].get(les["id"], [])
+        if len(found) != 1:
+            problems.append(f"app lesson #{les['id']} is in the copy {len(found)} times (must be once)")
+            continue
+        cell = found[0]
+        want = lesson_cells(les)
+        if cur["areas"][cell["slot"]].lower() != (les["tutor_name"] or "").lower():
+            problems.append(f"app lesson #{les['id']} is in another tutor's area")
+        if cell["date"] != norm(want[F_DATE]) or cell["student"].lower() != les["student_name"].lower() \
+                or cell["sessions"] != norm(want[F_SESSIONS]):
+            problems.append(f"app lesson #{les['id']} differs (row {cell['row']})")
+        for field in UPDATED_LATER:                               # a paid lesson: paid into, Received ✓, Received on
+            if want[field] is not None and cell[field] != norm(want[field]):
+                problems.append(f"app lesson #{les['id']}: payment not in the copy (row {cell['row']})")
+                break
+    old = sum(len(v) for v in before["app_ids"].values())
+    if sum(len(v) for v in cur["app_ids"].values()) - old != len([x for x in app["lessons"]
+                                                                   if x["id"] not in before["app_ids"]]):
+        problems.append("the number of app lessons added does not match")
+    year = None
+    with zipfile.ZipFile(export_path) as exp:
+        year = cached(Sheet(exp.read(sheet_paths(exp)[SETUP]).decode("utf-8")), "AC11")
+    for p in app["pay_records"]:                     # bonuses / corrections: once each, the typed values
+        if not year or not (p["day"] or "").startswith(str(year)):
+            continue
+        found = cur["pay_ids"].get(p["id"], [])
+        if len(found) != 1:
+            problems.append(f"app bonus / correction #{p['id']} is in the copy {len(found)} times (must be once)")
+            continue
+        want = pay_record_cells(p)
+        if cur["areas"][found[0]["slot"]].lower() != (p["tutor_name"] or "").lower() or \
+                any(found[0][f] != norm(want[f]) for f in PAY_RECORD_TYPED):
+            problems.append(f"app bonus / correction #{p['id']} differs (row {found[0]['row']})")
+    for s in app["salary"]:                          # salary payments: once each in RECORDS U:Z
+        if not year or not s["month"].startswith(str(year)):
+            continue
+        found = cur["salary_ids"].get(s["id"], [])
+        if len(found) != 1:
+            problems.append(f"app salary payment #{s['id']} is in the copy {len(found)} times (must be once)")
+            continue
+        want = salary_cells(s, cur["months"])
+        if any(found[0][c] != norm(want[c]) for c in SALARY_COLS):
+            problems.append(f"app salary payment #{s['id']} differs (RECORDS row {found[0]['row']})")
+    return problems
+
+
+def _cells(xml: str) -> dict:
+    """ref -> the cell's whole XML (to compare a sheet cell by cell)."""
+    return {m.group(1): m.group(0) for m in re.finditer(r'<c r="([A-Z]+\d+)"[^>]*?(?:/>|>.*?</c>)', xml, re.S)}
+
+
+def check_slip(before: str, after: str, app: dict) -> list[str]:
+    """The SLIP of the copy: the parts in the app's layout (order, hidden ones hidden), every cell moved intact (its
+    formula pointing at the moved cells), the language cell with its dropdown and every printed text following it,
+    the title from Setup AC19 / AC20, the new top lines from AC21 / AC22; nothing else changed."""
+    from . import excel_slip as xs
+    problems = []
+    sb, sa = Sheet(before), Sheet(after)
+    pb, pa = xs.parts_now(sb), xs.parts_now(sa)
+    texts = {"tagline": app["settings"].get("tagline"), "contact": app["settings"].get("contact_line")}
+    order, n_shown = xs.wanted(app["layout"], texts)
+    if sorted(pa, key=pa.get) != order:
+        problems.append("SLIP: the parts are not in the order of the app's slip layout")
+        return problems
+    for i, p in enumerate(order):
+        hidden = 'hidden="1"' in (sa.rows.get(pa[p]) or [""])[0]
+        if hidden != (i >= n_shown):
+            problems.append(f"SLIP row {pa[p]}: {'hidden' if hidden else 'shown'}, the layout says otherwise")
+    canon_part = {r: p for p, r in xs.CANON.items()}
+
+    def mapped(ref):                                      # a cell of the canonical slip -> where it is now
+        col, row = re.match(r"([A-Z]+)(\d+)", ref).groups()
+        return f"{col}{pa[canon_part[int(row)]]}"
+    a = _cells(after)
+    lang = a.get(LANG_REF, "")
+    if LANG_ID not in lang and LANG_EN not in lang:
+        problems.append("SLIP H7: no language")
+    if 'sqref="H7"' not in after:
+        problems.append("SLIP H7: no language dropdown")
+    language_refs = [r for r in list(SLIP_LABELS) + list(SLIP_SWAPS) + [SLIP_FOOTER[0]] if r != "B2"]
+    for ref in language_refs:
+        if IS_EN not in a.get(mapped(ref), ""):
+            problems.append(f"SLIP {mapped(ref)}: does not follow the language")
+    title = a.get(f"B{pa['title']}", "")
+    if "$AC$19" not in title or "$AC$20" not in title or IS_EN not in title:
+        problems.append(f"SLIP B{pa['title']}: the title does not come from Setup AC19 / AC20")
+    for p, r in xs.NEW_PARTS.items():
+        if f"$AC${r}" not in a.get(f"B{pa[p]}", ""):
+            problems.append(f"SLIP B{pa[p]}: the {p} line does not come from Setup AC{r}")
+    # every other cell: moved intact (slip columns) or unchanged (A, H, ...)
+    rowmap = {pb[p]: pa[p] for p in pb if p in pa}
+    own = {mapped(r) for r in language_refs} | {f"B{pa['title']}", LANG_REF, SLIP_HELP[0], xs.MARKER_REF}
+    no_style = lambda x: re.sub(r'\ss="\d+"', "", x or "")
+    for m in xs.CELL.finditer(re.search(r"<sheetData>(.*)</sheetData>", before, re.S).group(1)):
+        col, row, attrs, _, inner = m.group(1), int(m.group(2)), m.group(3), m.group(4), m.group(5)
+        inner = inner if m.group(4) != "/>" else None
+        if col in xs.SLIP_COLS:
+            if row not in rowmap:
+                continue                                  # an empty cell past the old slip's end
+            ref = f"{col}{rowmap[row]}"
+            want = xs.cell_xml(col, rowmap[row], attrs, inner, rowmap)
+        else:
+            ref, want = f"{col}{row}", m.group(0)
+        if ref not in own and no_style(a.get(ref)) != no_style(want):
+            problems.append(f"SLIP {ref}: changed (must stay the same)")
+    if dropdown_count(after) - dropdown_count(before) not in (0, 1):
+        problems.append("SLIP: dropdowns changed")
+    return problems
+
+
+def check_slip_parts(exp: zipfile.ZipFile, sheet_path: str, slip_xml: str, app: dict) -> list[str]:
+    """The slip's print area and logo in the copy: printed up to its last shown row; the logo on the title's row,
+    in the layout's place, hidden when 'no logo', and the app's picture."""
+    from . import excel_slip as xs
+    problems = []
+    lay = app["layout"]
+    sheet = Sheet(slip_xml)
+    rows = xs.parts_now(sheet)
+    texts = {"tagline": app["settings"].get("tagline"), "contact": app["settings"].get("contact_line")}
+    order, n_shown = xs.wanted(lay, texts)
+    last = xs.FIRST + n_shown - 1
+    wb = exp.read("xl/workbook.xml").decode("utf-8")
+    if "'CAPYCOURSE SLIP'!$B$2:$F$" in wb and f"'CAPYCOURSE SLIP'!$B$2:$F${last}<" not in wb:
+        problems.append(f"SLIP: the print area does not end at row {last}")
+    found = xs.drawing_path(set(exp.namelist()), exp.read, sheet_path)
+    if not found or found[0] not in exp.namelist():
+        return problems
+    corner = xs.logo_corner(exp.read(found[0]).decode("utf-8"))
+    want_col = (xs.LOGO_LEFT if lay["logo"] == "left" else xs.LOGO_RIGHT)[0]
+    if not corner or corner[1] != rows["title"] - 1 or corner[0] != want_col:
+        problems.append("SLIP: the logo is not in the layout's place")
+    elif corner[2] != (lay["logo"] == "off"):
+        problems.append("SLIP: the logo is shown / hidden against the layout")
+    logo = app.get("logo")
+    if logo:
+        target = xs.image_target(exp.read(found[1]).decode("utf-8"))
+        path = xs.resolve(found[0], target) if target else None
+        if not path or path not in exp.namelist() or exp.read(path) != logo["bytes"]:
+            problems.append("SLIP: the logo is not the app's logo")
+    return problems

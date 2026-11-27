@@ -33,8 +33,9 @@ def checkpoints(db) -> list[dict]:
 
 
 def check_backup(data) -> bool:
+    core = ("users", "tutors", "students", "course_rates")            # tables added later may be missing
     return isinstance(data, dict) and data.get("format") == FORMAT and isinstance(data.get("tables"), dict) \
-        and all(t in data["tables"] for t in BACKUP_TABLES)
+        and all(t in data["tables"] for t in core)
 
 
 def restore(db, data: dict, user: dict):
@@ -43,7 +44,7 @@ def restore(db, data: dict, user: dict):
     for table in reversed(BACKUP_TABLES):
         db.run(f"DELETE FROM {table}")
     for table in BACKUP_TABLES:
-        for row in tables[table]:
+        for row in tables.get(table, []):
             cols = list(row)
             db.run(f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
                    *row.values())

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ t('brand.logo_change') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a href="{{ url_for('main.settings', _anchor='brand') }}">← {{ t('nav.settings') }}</a>
+  <h1>{{ t('brand.logo_change') }}</h1>
+  <p class="muted">{{ t('brand.logo_intro') }}</p></div></div>
+<form method="post" enctype="multipart/form-data" class="card" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div class="logo-compare">
+    <figure><figcaption class="slip-label">{{ t('preview.before') }}</figcaption>
+      {% if current %}<img class="logo-big" src="{{ url_for('main.brand_logo', image_id=current.id) }}" alt="{{ t('brand.logo_now') }}">
+      {% else %}<div class="logo-big logo-none">{{ t('brand.logo_none_yet') }}</div>{% endif %}</figure>
+    <figure><figcaption class="slip-label">{{ t('preview.after') }}</figcaption>
+      <img class="logo-big" data-proof-preview alt="{{ t('brand.logo_new') }}" hidden>
+      <div class="logo-big logo-none" data-logo-empty>{{ t('brand.logo_choose_first') }}</div></figure>
+  </div>
+  <div class="field">
+    <label for="logo">{{ t('brand.logo_file') }}</label>
+    <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" data-shrink="{{ 512 }}" data-shrink-type="image/png">
+    <span class="help">{{ t('brand.logo_rules') }}</span>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-primary" type="submit" name="step" value="save">{{ t('brand.logo_save') }}</button>
+    <button class="btn" type="submit" name="step" value="cancel" formnovalidate>{{ t('form.cancel') }}</button>
+    {% if current %}<button class="btn btn-danger" type="submit" name="step" value="remove" formnovalidate data-confirm="{{ t('brand.logo_remove_confirm') }}">{{ t('brand.logo_remove') }}</button>{% endif %}
+  </div>
+</form>
+{% endblock %}

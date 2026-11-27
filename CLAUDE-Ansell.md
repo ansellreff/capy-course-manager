@@ -1,6 +1,10 @@
 # Project guideline
 
-**Version 2.3 · 20 Nov 2026**
+**Version 2.4 · 26 Nov 2026**
+
+*2.4: new chapter 14 "File and folder names" (one naming format in every project; the version log is
+`VERSION_LOG.md`), and the file names in this guideline follow it. Written in the Tutor and Student Course
+Management System project; the master copy is updated by the owner, project by project.*
 
 The rules Claude follows to set up, build, document, release and look after **every** project of this owner. They
 are general: they don't depend on what the project is about.
@@ -39,7 +43,7 @@ are general: they don't depend on what the project is about.
 
 ## Contents
 
-1. [The 13 rules at a glance](#1-the-13-rules-at-a-glance)
+1. [The 14 rules at a glance](#1-the-14-rules-at-a-glance)
 2. [The owner's computer](#2-the-owners-computer)
 3. [Money and outside services](#3-money-and-outside-services)
 4. [Working with the owner](#4-working-with-the-owner)
@@ -52,10 +56,11 @@ are general: they don't depend on what the project is about.
 11. [Every session: start and finish](#11-every-session-start-and-finish)
 12. [Efficiency: no double work](#12-efficiency-no-double-work)
 13. [Lessons learned](#13-lessons-learned)
+14. [File and folder names](#14-file-and-folder-names)
 
 ---
 
-## 1. The 13 rules at a glance
+## 1. The 14 rules at a glance
 
 | # | Rule | Chapter |
 |---|---|---|
@@ -72,6 +77,7 @@ are general: they don't depend on what the project is about.
 | 11 | A readable, consistent, well-organised UI on every page. | 8 |
 | 12 | Releases run automatically, and the live app is checked after each one. | 10 |
 | 13 | Efficient: no double work, one source for each thing, nothing heavy, leftovers removed. | 12 |
+| 14 | One naming format for every file and folder; the standard files have the same name in every project. | 14 |
 
 ---
 
@@ -131,7 +137,7 @@ are general: they don't depend on what the project is about.
   the owner corrects a term, change it everywhere.
 - **Study first, change nothing.** When the owner gives a file, a folder or an idea to study: read it, report, and
   ask. Build only after the owner confirms.
-- **Questions go in a question file** (`docs/<topic>-study.md`):
+- **Questions go in a question file** (`docs/studies/<TOPIC>_STUDY.md`; answered ones move to `docs/archive/`):
   1. what was found;
   2. the proposal;
   3. numbered questions (Q1, Q2 …), each with lettered options, the recommended one marked, and an empty
@@ -184,7 +190,7 @@ from **inside the app**. Everything else is for the owner and for Claude, to kee
 
 ### Must: the version log
 - Every release gets a **version number** (`1.0`, `1.1`, `2.0`: big change = first number, small change = second
-  number) and an entry in `CHANGELOG.md`:
+  number) and an entry in `VERSION_LOG.md`:
   - the version;
   - the date;
   - a short title;
@@ -214,8 +220,8 @@ from **inside the app**. Everything else is for the owner and for Claude, to kee
 
 | File | What it holds | When it is updated |
 |---|---|---|
-| `PROJECT-PLAN.md` | Overview, status, rules, how to run the project | When a status or a rule changes |
-| `docs/milestones/` | One file per milestone + a table in `README.md` | Whenever something is done; read at the start of each session |
+| `PROJECT_PLAN.md` | Overview, status, rules, how to run the project | When a status or a rule changes |
+| `docs/milestones/` | One file per milestone (`M01_<TOPIC>.md` …) + the table in `MILESTONES.md` | Whenever something is done; read at the start of each session |
 | `docs/ISSUES.md` | Every problem: #, Issue, How it was handled, Where to look | In the same step as the milestone update |
 | `docs/SETTINGS.md` | Every setting the owner asked to be changeable: where, what, default | After every layout change |
 
@@ -469,3 +475,41 @@ These mistakes happened in earlier projects. Avoid them from the start.
 | A whole-column insert was refused by Excel online, and whole-column formulas made the file slow | Bounded ranges only, covering every used row (also spill lists) (chapter 12) |
 | A template kept by hand next to the real file doubled every change | Change the real file, then rebuild the template from it (chapter 12) |
 | Test copies cost time and usage, and were left behind | No test copies: checkpoint first, then change the target itself (chapter 12) |
+| The same kind of file had a different name in each project (`CHANGELOG.md` / `PROGRESS_LOG.md`, `PROJECT-PLAN.md` / `PROJECT_PLAN.md`, `start.bat` / `run-local.bat`) | One naming format, fixed names for the standard files (chapter 14) |
+
+---
+
+## 14. File and folder names
+
+### Must
+- **One format per kind of file, in every project.** A new file gets its name from this table; an existing file
+  with another name is renamed to it (with every reference to it updated in the same step).
+
+  | Kind | Format | Examples |
+  |---|---|---|
+  | Names fixed by a tool: never renamed | as the tool needs | `README.md`, `CLAUDE.md`, `CLAUDE-Ansell.md`, `requirements.txt`, `.gitignore`, `.env`, `.env.example`, `vercel.json`, `__init__.py` |
+  | Documents (Markdown) | `UPPER_SNAKE_CASE.md` | `VERSION_LOG.md`, `PROJECT_PLAN.md` |
+  | Milestones | `docs/milestones/MILESTONES.md` (the table) + `M01_<TOPIC>.md`, `M02_<TOPIC>.md` … | `M02_SCHEDULE.md` |
+  | Question files | `docs/studies/<TOPIC>_STUDY.md`; answered ones move to `docs/archive/` | `EXCEL_AND_APP_STUDY.md` |
+  | Explanations for the owner | `docs/<TOPIC>_EXPLAINED.md` | `GITHUB_SIGNIN_EXPLAINED.md` |
+  | Double-click files (main folder) | `lower_snake_case.bat` | `github_signin.bat` |
+  | Scripts | `scripts/lower_snake_case.py` / `.ps1`, starting with a verb | `take_screenshots.py`, `check_private.py` |
+  | Code | `lower_snake_case` (Python needs it); page parts start with `_` | `money.py`, `_lesson_line.html` |
+  | Tests | `tests/test_<topic>.py` | `test_schedule.py` |
+  | Folders | `lower_snake_case`, no spaces; tool folders `.venv/`, `.tools/` | `excel/source/`, `docs/studies/` |
+  | Files the app or a script makes | `<project>_<what>_<YYYY-MM-DD>[_HHMM].<ext>` | `capycourse_export_2026-11-26_1930.xlsx` |
+
+- **The standard files always have these names:**
+
+  | Where | Names |
+  |---|---|
+  | Main folder | `README.md`, `VERSION_LOG.md`, `PROJECT_PLAN.md`, `CLAUDE.md`, `CLAUDE-Ansell.md`, `start.bat`, `test.bat`, `release.bat`, `upload.bat`, `env.ps1` |
+  | `docs/` | `BRIEF.md`, `DECISIONS.md`, `ISSUES.md`, `SETTINGS.md`, `ACCOUNTS.md`, `TROUBLESHOOTING.md`, `USER_GUIDE.md` (when the user guide's master is a document) |
+  | Folders | `docs/`, `docs/milestones/`, `docs/studies/`, `docs/archive/`, `tests/`, `scripts/`, `data/`, `.tools/`, `.venv/` |
+
+- **Everywhere:** English words, no spaces, dates as `YYYY-MM-DD` (they sort correctly), never two names for the
+  same thing.
+
+### Should
+- A test fails when a new file breaks this format, so a wrong name is caught at once.
+- The README lists every document and what it is for.

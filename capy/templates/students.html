@@ -7,7 +7,7 @@
   {% if g.user.role == 'admin' %}
   <div class="btn-row">
     <a class="btn" href="{{ url_for('main.students_csv') }}">{{ t('students.download') }}</a>
-    <a class="btn btn-primary" href="{{ url_for('main.edit', entity='student') }}">{{ t('student.add') }}</a>
+    <a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='student') }}">{{ t('student.add') }}</a>
   </div>
   {% endif %}
 </div>
@@ -23,8 +23,8 @@
   <button class="btn" type="submit">{{ t('students.search_button') }}</button>
 </form>
 <div class="card">
-  {% if students %}
-  {% include "_students_table.html" %}
+  {% if rows %}
+  {% if g.user.role == 'admin' %}{% include "_people_table.html" %}{% else %}{% set students = rows %}{% include "_students_table.html" %}{% endif %}
   {% elif counts.all %}
   <div class="empty"><strong>{{ t('students.none_found') }}</strong>{{ t('students.none_found_text') }}</div>
   {% else %}

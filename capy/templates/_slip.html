@@ -1,0 +1,78 @@
+{#- The salary slip, laid out like the Excel's CAPYCOURSE SLIP (columns B:F, 25 table lines, the same words), in the
+    blocks and order of the slip layout (lay). Used by the slip page, the slip designer and its preview.
+    Needs: sl, lang, school, br (brand), lay, pad, st, sd, tutor; designer=True also draws hidden parts (greyed). -#}
+{%- from "_secret.html" import secret with context -%}
+{%- set designer = designer|default(false) -%}
+{%- macro part(name, shown, empty=false) -%}
+{%- if designer %} data-part="{{ name }}"{% if not shown %} hidden{% endif %}{% if empty %} data-empty{% endif %}{% endif -%}
+{%- endmacro -%}
+<article class="slip{% if lay.color %} slip-brand{% endif %}" lang="{{ lang }}" data-slip>
+{%- for block in lay.order %}
+{%- if lay.shown[block] or designer %}
+{%- set hidden_attr = '' if lay.shown[block] else ' hidden' %}
+{%- if block == 'header' %}
+  <header class="slip-head logo-{{ lay.logo }} logo-{{ lay.logo_size }}" data-block="header">
+    <div class="slip-head-text">
+      <div class="slip-title" data-part="title" data-title-id="{{ lay.title.id }}" data-title-en="{{ lay.title.en }}">{{ lay.title[lang] }}</div>
+      {% if lay.parts.school or designer %}<div class="slip-school"{{ part('school', lay.parts.school) }}>{{ br.school_name }}</div>{% endif %}
+      {% if (lay.parts.tagline and br.tagline) or designer %}<div class="slip-tagline"{{ part('tagline', lay.parts.tagline, not br.tagline) }}>{{ br.tagline or st('slip.no_tagline') }}</div>{% endif %}
+      {% if (lay.parts.contact and br.contact_line) or designer %}<div class="slip-contact"{{ part('contact', lay.parts.contact, not br.contact_line) }}>{{ br.contact_line or st('slip.no_contact') }}</div>{% endif %}
+      {% if lay.parts.courses or designer %}<div class="slip-sub"{{ part('courses', lay.parts.courses) }}>{{ st('slip.summary') }}{% if sl.title_courses %} {{ sl.title_courses }}{% endif %}</div>{% endif %}
+      {% if lay.parts.number or designer %}<div class="slip-number"{{ part('number', lay.parts.number) }}>{{ st('slip.number') }}: {{ sl.number }}</div>{% endif %}
+    </div>
+    {% if br.logo and (lay.logo != 'off' or designer) %}<img class="slip-logo" src="{{ url_for('main.brand_logo', image_id=br.logo.id) }}" alt="{{ br.school_name }}"{% if designer %} data-part="logo"{% if lay.logo == 'off' %} hidden{% endif %}{% endif %}>
+    {% elif designer %}<div class="slip-logo slip-logo-empty" data-part="logo"{% if lay.logo == 'off' %} hidden{% endif %}>{{ st('slip.no_logo') }}</div>{% endif %}
+  </header>
+{%- elif block == 'tutor' %}
+  <div class="slip-pair" data-block="tutor"{{ hidden_attr }}>
+    <div><span class="slip-label">{{ st('slip.tutor') }}</span><strong class="slip-value">{{ sl.name }}</strong></div>
+    <div><span class="slip-label">{{ st('slip.period') }}</span><strong class="slip-value">{{ sl.period }}</strong></div>
+  </div>
+{%- elif block == 'course' %}
+  <div class="slip-pair" data-block="course"{{ hidden_attr }}>
+    <div><span class="slip-label">{{ st('slip.course') }}</span><strong class="slip-value">{{ sl.courses or '—' }}</strong></div>
+    <div><span class="slip-label">{{ st('slip.status') }}</span><strong class="slip-value small-value slip-status-{{ sl.status[0] }}">
+      {%- if sl.status[0] == 'unpaid' %}{{ st('slip.unpaid') }}
+      {%- elif sl.status[0] == 'paid' %}{{ st('slip.paid') }}{% if sl.status[1] %} ({{ sd(sl.status[1]) }}){% endif %}
+      {%- else %}{{ st('slip.partly', paid=fmt(sl.paid, 'IDR', lang), due=fmt(sl.total_idr, 'IDR', lang)) }}{% if sl.status[1] %} ({{ sd(sl.status[1]) }}){% endif %}{% endif %}</strong></div>
+  </div>
+{%- elif block == 'table' %}
+  <div class="slip-table-wrap" data-block="table"><table class="slip-table">
+    <colgroup><col class="c-no"><col class="c-class"><col class="c-sessions"><col class="c-fee"><col class="c-total"></colgroup>
+    <thead><tr><th>{{ st('slip.no') }}</th><th>{{ st('slip.class') }}</th><th>{{ st('slip.sessions') }}</th>
+      <th>{{ st('slip.fee') }}</th><th>{{ st('slip.total') }}</th></tr></thead>
+    <tbody>
+      {% for x in sl.lines %}
+      <tr><td class="center">{{ loop.index }}</td><td>{{ x.label }}</td><td class="center">{{ num(x.sessions) if x.sessions is not none else '' }}</td>
+        <td class="num">{{ fmt(x.fee, x.currency, lang) if x.fee is not none else '' }}</td>
+        <td class="num">{{ fmt(x.total, x.currency, lang) }}</td></tr>
+      {% else %}
+      <tr><td class="center">—</td><td colspan="4">{{ st('slip.no_classes') }}</td></tr>
+      {% endfor %}
+      {% for _ in range(pad - (0 if sl.lines else 1)) %}<tr class="slip-empty"><td></td><td></td><td></td><td></td><td></td></tr>{% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="slip-sum"><td></td><td class="num">{{ st('slip.total_sessions') }}</td><td class="center">{{ num(sl.sessions) }}</td>
+        <td class="num slip-sum-label">{{ st('slip.total_idr') }}</td><td class="num">{{ fmt(sl.total_idr, 'IDR', lang) }}</td></tr>
+      <tr class="slip-sum2"><td></td><td></td><td></td><td class="num slip-sum-label">{{ st('slip.total_ntd') }}</td>
+        <td class="num">{{ fmt(sl.total_ntd, 'NTD', lang) if sl.total_ntd else '' }}</td></tr>
+    </tfoot>
+  </table></div>
+{%- elif block == 'bank' %}
+  <div class="slip-bank" data-block="bank"{{ hidden_attr }}>
+    <div><span class="slip-label">{{ st('slip.holder') }}</span><strong class="slip-value small-value">{{ tutor.account_holder or '—' }}</strong></div>
+    <div><span class="slip-label">{{ st('slip.bank') }}</span><strong class="slip-value small-value">{{ tutor.bank or '—' }}</strong></div>
+    <div><span class="slip-label">{{ st('slip.account_number') }}</span><strong class="slip-value small-value">{% if designer %}{{ tutor.account_number }}{% else %}{{ secret(tutor.account_number, 'mono') }}{% endif %}</strong></div>
+  </div>
+{%- elif block == 'sign' %}
+  <div class="slip-sign" data-block="sign"{{ hidden_attr }}>
+    <div>{{ st('slip.regards') }}</div>
+    <div class="slip-signer">{{ school.signed_by or '' }}</div>
+    <div>{{ br.school_name }}</div>
+  </div>
+{%- elif block == 'footer' %}
+  <footer class="slip-footer" data-block="footer"{{ hidden_attr }}>{{ school.slip_footer_en if lang == 'en' else school.slip_footer }}</footer>
+{%- endif %}
+{%- endif %}
+{%- endfor %}
+</article>

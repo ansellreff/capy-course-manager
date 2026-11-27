@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ st('slip.title') }} · {{ tutor.name }}{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div><a href="{{ back }}">← {{ tutor.name }}</a>
+    <h1>{{ t('slip.title_short') }}</h1>
+    <p class="muted">{{ t('slip.intro') }}</p></div>
+  <div class="btn-row">
+    <nav class="chips" aria-label="{{ t('slip.language') }}">
+      {% for code, name in langs.items() %}
+      <a class="chip" href="{{ url_for('tutorpay.slip_page', tutor_id=tutor.id, month=month, lang=code) }}"{% if lang == code %} aria-current="true"{% endif %}>{{ name }}</a>
+      {% endfor %}
+    </nav>
+    <button class="btn btn-primary" type="button" data-print>{{ t('slip.print') }}</button>
+    {% if can_design %}<a class="btn" href="{{ url_for('main.edit', entity='slip_layout', row_id=1) }}">{{ t('slip.change_layout') }}</a>{% endif %}
+  </div>
+</div>
+{% include "_slip.html" %}
+{% endblock %}

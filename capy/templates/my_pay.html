@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.my_pay') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('nav.my_pay') }}</h1><p class="muted">{{ year }} · {{ t('mypay.intro') }}</p></div></div>
+<nav class="chips" aria-label="{{ t('mypay.year') }}">
+  {% for y in years|reverse %}<a class="chip" href="{{ url_for('tutorpay.my_pay', year=y) }}"{% if y == year %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
+</nav>
+<div class="card">
+  {% if months %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('mypay.month') }}</th><th class="num">{{ t('tutorpay.sessions') }}</th><th class="num">{{ t('tutorpay.salary') }}</th>
+      <th class="num">{{ t('tutorpay.paid') }}</th><th class="num">{{ t('tutorpay.left') }}</th><th>{{ t('field.status') }}</th><th>{{ t('slip.title_short') }}</th></tr></thead>
+    <tbody>{% for r in months %}
+      <tr><td data-label="{{ t('mypay.month') }}"><a class="row-link" href="{{ url_for('tutorpay.tutor_month', tutor_id=tutor_id, month=r.month) }}">{{ r.label }}</a></td>
+        <td class="num" data-label="{{ t('tutorpay.sessions') }}">{{ num(r.sessions) }}</td>
+        <td class="num" data-label="{{ t('tutorpay.salary') }}">{{ fmt(r.salary, 'IDR', g.lang) }}</td>
+        <td class="num" data-label="{{ t('tutorpay.paid') }}">{{ fmt(r.paid, 'IDR', g.lang) }}</td>
+        <td class="num" data-label="{{ t('tutorpay.left') }}">{{ fmt(r.left, 'IDR', g.lang) if r.left > 0 else '—' }}</td>
+        <td data-label="{{ t('field.status') }}"><span class="badge badge-salary-{{ r.status }}">{{ t('salary_state.' ~ r.status) }}</span></td>
+        <td data-label="{{ t('slip.title_short') }}"><a href="{{ url_for('tutorpay.slip_page', tutor_id=tutor_id, month=r.month) }}">{{ t('slip.open') }}</a></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}
+  <div class="empty"><strong>{{ t('mypay.none_title') }}</strong>{{ t('mypay.none_text') }}</div>
+  {% endif %}
+</div>
+<p class="muted small">{{ t('mypay.rules_note') }}</p>
+{% endblock %}

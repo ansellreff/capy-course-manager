@@ -5,52 +5,69 @@
   <div><h1>{{ t('home.hello', name=g.user.name) }}</h1>
     <p class="muted">{{ t('home.admin_intro') }}</p></div>
   <div class="btn-row">
-    <a class="btn btn-primary" href="{{ url_for('main.edit', entity='student') }}">{{ t('student.add') }}</a>
-    <a class="btn" href="{{ url_for('main.edit', entity='tutor') }}">{{ t('tutor.add') }}</a>
+    <a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='student') }}">{{ t('student.add') }}</a>
+    <a class="btn btn-add" href="{{ url_for('main.edit', entity='lesson') }}">{{ t('lesson.add') }}</a>
   </div>
-</div>
-
-<div class="grid">
-  <div class="stat"><div class="label">{{ t('home.active_students') }}</div><div class="value">{{ stats.active }}</div></div>
-  <div class="stat"><div class="label">{{ t('home.on_break') }}</div><div class="value">{{ stats['break'] }}</div></div>
-  <div class="stat"><div class="label">{{ t('home.active_tutors') }}</div><div class="value">{{ stats.tutors|length }}</div></div>
-  <div class="stat"><div class="label">{{ t('home.no_tutor') }}</div><div class="value">{{ stats.no_tutor|length }}</div></div>
 </div>
 
 {% if not stats.tutors and not stats.active %}
 <div class="card empty">
   <strong>{{ t('home.empty_title') }}</strong>
   <p>{{ t('home.empty_text') }}</p>
-  <div class="btn-row center">
-    <a class="btn btn-primary" href="{{ url_for('data.page') }}">{{ t('import.title') }}</a>
-  </div>
+  <div class="btn-row center"><a class="btn btn-primary" href="{{ url_for('data.page') }}">{{ t('import.title') }}</a></div>
 </div>
 {% endif %}
 
+{#- 1. the numbers -#}
+<div class="grid">
+  <a class="stat stat-link" href="{{ url_for('main.schedule') }}"><div class="label">{{ t('home.lessons_today') }}</div><div class="value">{{ today|length }}</div></a>
+  <a class="stat stat-link{% if n_to_report %} stat-warn{% endif %}" href="{{ url_for('main.to_report') }}"><div class="label">{{ t('home.to_report') }}</div><div class="value">{{ n_to_report }}</div></a>
+  <a class="stat stat-link" href="{{ url_for('main.students', status='active') }}"><div class="label">{{ t('home.active_students') }}</div><div class="value">{{ stats.active }}</div>
+    {% if stats['break'] %}<div class="muted small">{{ t('home.on_break_line', n=stats['break']) }}</div>{% endif %}</a>
+  <a class="stat stat-link" href="{{ url_for('main.tutors') }}"><div class="label">{{ t('home.active_tutors') }}</div><div class="value">{{ stats.tutors|length }}</div></a>
+</div>
+
+{#- 2. payments: tap a chip to go there -#}
+<section class="card" aria-labelledby="pay-title">
+  <h2 id="pay-title">{{ t('home.pay_summary') }}</h2>
+  <div class="pay-chips">
+    <a class="pay-chip pay-chip-check{% if pay.proofs %} is-urgent{% endif %}" href="{{ url_for('pay.payments_page') }}"><strong>{{ pay.proofs }}</strong><span>{{ t('home.chip_proofs') }}</span></a>
+    <a class="pay-chip pay-chip-warn" href="{{ url_for('main.schedule') }}"><strong>{{ pay.unpaid }}</strong><span>{{ t('home.chip_unpaid') }}</span></a>
+    <a class="pay-chip pay-chip-bad" href="{{ url_for('main.schedule') }}"><strong>{{ pay.noshow }}</strong><span>{{ t('home.chip_noshow') }}</span></a>
+    <a class="pay-chip pay-chip-ok" href="{{ url_for('pay.payments_page', status='confirmed') }}"><strong>{{ pay.paid }}</strong><span>{{ t('home.chip_paid') }}</span></a>
+    <a class="pay-chip pay-chip-salary{% if owed.n %} is-urgent{% endif %}" href="{{ url_for('tutorpay.month', month=owed.months[0] if owed.months else none) }}"><strong>{{ owed.n }}</strong><span>{{ t('home.chip_salary_owed') }}{% if owed.n %} · {{ fmt(owed.amount, 'IDR', g.lang) }}{% endif %}</span></a>
+  </div>
+</section>
+
+{#- 3. what needs you -#}
+{% if declined %}
+<div class="notice"><strong>{{ t('home.declined_title', n=declined|length) }}</strong>
+  <div class="lesson-list">{% set show_day = true %}{% for l in declined %}{% include "_lesson_line.html" %}{% endfor %}</div>
+</div>
+{% endif %}
 {% if stats.no_tutor %}
 <div class="notice"><strong>{{ t('home.no_tutor_title', n=stats.no_tutor|length) }}</strong>
-  {% for s in stats.no_tutor[:8] %}<a href="{{ url_for('main.student', row_id=s.id) }}">{{ s.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
+  {% for s in stats.no_tutor[:8] %}<a href="{{ url_for('main.student', row_id=s.user_id) }}">{{ s.name }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
 </div>
 {% endif %}
 
-{% if stats.tutors %}
-<div class="card">
-  <h2>{{ t('home.tutors_now') }}</h2>
-  <div class="table-wrap"><table class="list stack">
-    <thead><tr><th>{{ t('field.name') }}</th><th>{{ t('field.courses') }}</th><th class="num">{{ t('tutor.n_students') }}</th></tr></thead>
-    <tbody>
-    {% for tu in stats.tutors %}
-      <tr><td data-label="{{ t('field.name') }}"><a class="row-link" href="{{ url_for('main.tutor', row_id=tu.id) }}">{{ tu.name }}</a>
-          {% if tu.admin_fee_free %}<span class="badge badge-accent">{{ t('tutor.free_badge') }}</span>{% endif %}</td>
-        <td data-label="{{ t('field.courses') }}">{{ tu.courses|join(', ') or '—' }}</td>
-        <td class="num" data-label="{{ t('tutor.n_students') }}">{{ tu.n_students }}</td></tr>
-    {% endfor %}
-    </tbody></table></div>
-</div>
-{% endif %}
+{#- 4. today -#}
+<section class="card" aria-labelledby="today-title">
+  <div class="card-head"><h2 id="today-title">{{ t('home.today') }}</h2>
+    <a class="btn" href="{{ url_for('main.schedule') }}">{{ t('home.whole_week') }}</a></div>
+  {% if today %}<div class="lesson-list">{% for l in today %}{% include "_lesson_line.html" %}{% endfor %}</div>
+  {% else %}<p class="muted">{{ t('home.no_lessons_today') }}</p>{% endif %}
+</section>
 
-<div class="card">
-  <h2>{{ t('home.coming_title') }}</h2>
-  <p class="muted">{{ t('home.coming_text') }}</p>
-</div>
+{#- 5. quick access -#}
+<h2 class="section-title">{{ t('home.quick_access') }}</h2>
+<nav class="tiles" aria-label="{{ t('home.quick_access') }}">
+  {% for ep, icon, label in [('main.schedule', 'i-schedule', 'nav.schedule'), ('pay.payments_page', 'i-pay', 'nav.payments'),
+       ('main.students', 'i-students', 'nav.students'), ('main.tutors', 'i-tutors', 'nav.tutors'),
+       ('tutorpay.month', 'i-wallet', 'nav.tutor_pay'),
+       ('main.rates', 'i-rates', 'nav.rates'), ('main.accounts', 'i-pay', 'accounts.title'),
+       ('data.page', 'i-data', 'nav.data'), ('main.settings', 'i-settings', 'nav.settings'), ('main.guide', 'i-guide', 'nav.guide')] %}
+  <a class="tile" href="{{ url_for(ep) }}"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#{{ icon }}"/></svg></span>{{ t(label) }}</a>
+  {% endfor %}
+</nav>
 {% endblock %}

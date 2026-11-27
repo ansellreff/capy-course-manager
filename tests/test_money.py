@@ -1,4 +1,4 @@
-"""The CapyCourse money rules (docs/capycourse-excel-study.md), the same as the Excel formulas."""
+"""The CapyCourse money rules (docs/studies/CAPYCOURSE_EXCEL_STUDY.md), the same as the Excel formulas."""
 from capy.money import convert, fmt, nice_date, parse_amount, parse_day, terms
 
 RATES = {("English", "Private"): (45000, 5000), ("Mandarin", "Group"): (100000, 10000), ("Japanese", "Private"): (None, None)}

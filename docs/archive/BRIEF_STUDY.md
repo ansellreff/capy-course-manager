@@ -13,7 +13,7 @@
 - So nothing is assumed yet. The questions below fill in the brief.
 
 **Update 25 Nov 2026:** the idea is now known: a tutor and student course management system with the same kind of
-features as **damping.asia**. The reference is studied first in `docs/reference-study.md`. The feature list from
+features as **damping.asia**. The reference is studied first in `docs/studies/REFERENCE_STUDY.md`. The feature list from
 that study **replaces Q7** below. The other questions still count, and you can answer them at any time.
 
 ## 2. The proposal

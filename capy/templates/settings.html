@@ -1,21 +1,109 @@
 {% extends "base.html" %}
+{% from "_secret.html" import secret with context %}
 {% block title %}{{ t('nav.settings') }}{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div><h1>{{ t('nav.settings') }}</h1><p class="muted">{{ t('settings.intro') }}</p></div>
-  <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('main.edit', entity='settings') }}">{{ t('settings.edit') }}</a></div>
-</div>
-<div class="card">
+<div class="page-head"><div><h1>{{ t('nav.settings') }}</h1><p class="muted">{{ t('settings.intro') }}</p></div></div>
+
+{#- Part 1: the brand (logo, names, colour) -#}
+<section class="card" id="brand" aria-labelledby="brand-title">
+  <div class="card-head"><h2 id="brand-title">{{ t('brand.title') }}</h2>
+    <div class="btn-row"><a class="btn" href="{{ url_for('main.logo_page') }}">{{ t('brand.logo_change') }}</a>
+      <a class="btn" href="{{ url_for('main.edit', entity='brand', row_id=1) }}">{{ t('brand.edit') }}</a></div></div>
+  <div class="brand-card">
+    {% if brand.logo %}<img class="logo-big" src="{{ url_for('main.brand_logo', image_id=brand.logo.id) }}" alt="{{ t('brand.logo_now') }}">
+    {% else %}<div class="logo-big logo-none">{{ t('brand.logo_none_yet') }}</div>{% endif %}
+    <dl class="facts">
+      <dt>{{ t('field.school_name') }}</dt><dd>{{ b.school_name or '—' }}</dd>
+      <dt>{{ t('field.app_name') }}</dt><dd>{{ b.app_name or '—' }}</dd>
+      <dt>{{ t('field.tagline') }}</dt><dd>{{ b.tagline or '—' }}</dd>
+      <dt>{{ t('field.contact_line') }}</dt><dd>{{ b.contact_line or '—' }}</dd>
+      <dt>{{ t('field.brand_color') }}</dt><dd><span class="color-swatch" aria-hidden="true"></span> {{ t('color.' ~ brand.brand_color) }}</dd>
+    </dl>
+  </div>
+</section>
+
+{#- Part 2: the salary slip's layout -#}
+<section class="card" id="slip" aria-labelledby="slip-title">
+  <div class="card-head"><h2 id="slip-title">{{ t('slip.layout_title') }}</h2>
+    <a class="btn btn-primary" href="{{ url_for('main.edit', entity='slip_layout', row_id=1) }}">{{ t('slip.change_layout') }}</a></div>
   <dl class="facts">
-    <dt>{{ t('field.school_name') }}</dt><dd>{{ s.school_name or '—' }}</dd>
+    <dt>{{ t('slip.blocks') }}</dt><dd>{% for blk in lay.order if lay.shown[blk] %}{{ t('slip.block.' ~ blk) }}{% if not loop.last %} → {% endif %}{% endfor %}</dd>
+    <dt>{{ t('field.slip_logo') }}</dt><dd>{{ t('slip.logo_' ~ lay.logo) }}{% if lay.logo != 'off' %} · {{ t('slip.size_' ~ lay.logo_size) }}{% endif %}</dd>
+    <dt>{{ t('field.slip_title_id') }}</dt><dd>{{ lay.title.id }}</dd>
+    <dt>{{ t('field.slip_title_en') }}</dt><dd>{{ lay.title.en }}</dd>
+  </dl>
+</section>
+
+{#- Part 3: school details -#}
+<section class="card" id="school" aria-labelledby="school-title">
+  <div class="card-head"><h2 id="school-title">{{ t('settings.school') }}</h2>
+    <a class="btn" href="{{ url_for('main.edit', entity='settings', row_id=1) }}">{{ t('settings.edit_school') }}</a></div>
+  <dl class="facts">
     <dt>{{ t('field.admin_fee_default') }}</dt><dd>{{ fmt(s.admin_fee_default, 'IDR', g.lang) }}</dd>
     <dt>{{ t('field.start_date') }}</dt><dd>{{ nice_date(s.start_date) }}</dd>
     <dt>{{ t('field.slip_footer') }}</dt><dd>{{ s.slip_footer or '—' }}</dd>
+    <dt>{{ t('field.slip_footer_en') }}</dt><dd>{{ s.slip_footer_en or '—' }}</dd>
     <dt>{{ t('field.signed_by') }}</dt><dd>{{ s.signed_by or '—' }}</dd>
   </dl>
-</div>
-<div class="card">
-  <h2>{{ t('settings.log') }}</h2>
+</section>
+
+{#- Part 2: payment settings -#}
+<section class="card" id="payments" aria-labelledby="payments-title">
+  <div class="card-head"><h2 id="payments-title">{{ t('settings.payments') }}</h2>
+    <a class="btn" href="{{ url_for('main.edit', entity='pay_settings', row_id=1) }}">{{ t('settings.edit_payments') }}</a></div>
+  <dl class="facts">
+    <dt>{{ t('field.payment_info') }}</dt><dd class="pre">{{ ps.payment_info or '—' }}</dd>
+    <dt>{{ t('field.noshow_hours') }}</dt><dd>{{ t('noshow.off') if ps.noshow_hours < 0 else (t('noshow.at_start') if ps.noshow_hours == 0 else t('noshow.hours', n=ps.noshow_hours)) }}</dd>
+    <dt>{{ t('field.notify_email') }}</dt><dd>{{ secret(ps.notify_email) }}</dd>
+    <dt>{{ t('settings.email') }}</dt><dd>{% if mail_ready %}<span class="badge badge-active">{{ t('settings.email_on') }}</span>{% else %}<span class="badge badge-break">{{ t('settings.email_off') }}</span> <span class="muted small">{{ t('settings.email_how') }}</span>{% endif %}</dd>
+  </dl>
+</section>
+
+{#- Part 3: payment accounts (a list) -#}
+<section class="card" id="accounts" aria-labelledby="accounts-title">
+  <div class="card-head"><h2 id="accounts-title">{{ t('accounts.title') }}</h2>
+    <a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='account') }}">{{ t('accounts.add') }}</a></div>
+  <p class="muted small">{{ t('accounts.intro') }}</p>
+  {% for a in active %}
+  <div class="account-row">
+    <div class="account-main">
+      <strong>{{ a.name }}</strong>
+      <span class="badge">{{ a.currency }}</span>
+      {% if a.show_students %}<span class="badge badge-active">{{ t('accounts.shown') }}</span>{% else %}<span class="badge">{{ t('accounts.hidden') }}</span>{% endif %}
+      {% if a.bank and a.account_number %}
+      <div class="small">{{ a.bank }} · {{ secret(a.account_number, 'mono') }} · {{ a.holder or '—' }}</div>
+      {% else %}
+      <div class="small warn-text">{{ t('accounts.missing_details') }}</div>
+      {% endif %}
+    </div>
+    <div class="account-actions">
+      <a class="btn{% if not (a.bank and a.account_number) %} btn-primary{% endif %}" href="{{ url_for('main.edit', entity='account', row_id=a.id) }}">{{ t('accounts.fill_in') if not (a.bank and a.account_number) else t('edit.button') }}</a>
+      <form method="post" action="{{ url_for('main.account_active', row_id=a.id, action='remove') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-danger" type="submit" data-confirm="{{ t('accounts.remove_confirm', name=a.name) }}">{{ t('accounts.remove') }}</button></form>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty"><strong>{{ t('accounts.none_title') }}</strong>{{ t('accounts.none_text') }}</div>
+  {% endfor %}
+  {% if removed %}
+  <details class="removed">
+    <summary>{{ t('accounts.removed_title') }} ({{ removed|length }})</summary>
+    <p class="muted small">{{ t('accounts.removed_text') }}</p>
+    {% for a in removed %}
+    <div class="account-row muted">
+      <div class="account-main"><strong>{{ a.name }}</strong> <span class="small">{{ a.bank or '' }} {{ secret(a.account_number) if a.account_number }}</span></div>
+      <form method="post" action="{{ url_for('main.account_active', row_id=a.id, action='restore') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn" type="submit">{{ t('accounts.restore') }}</button></form>
+    </div>
+    {% endfor %}
+  </details>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="log-title">
+  <h2 id="log-title">{{ t('settings.log') }}</h2>
   {% if log %}
   <div class="table-wrap"><table class="list stack">
     <thead><tr><th>{{ t('log.when') }}</th><th>{{ t('log.who') }}</th><th>{{ t('log.what') }}</th></tr></thead>
@@ -24,5 +112,5 @@
         <td data-label="{{ t('log.what') }}">{{ t('log.' ~ e.action) }} · {{ t('entity.' ~ e.entity) }}{% if e.undone %} <span class="badge">{{ t('log.undone') }}</span>{% endif %}</td></tr>
     {% endfor %}</tbody></table></div>
   {% else %}<p class="muted">{{ t('settings.log_empty') }}</p>{% endif %}
-</div>
+</section>
 {% endblock %}

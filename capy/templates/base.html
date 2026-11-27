@@ -1,13 +1,15 @@
 <!doctype html>
 {%- set role = g.user.role if g.user else None -%}
 {%- set here = request.path -%}
-<html lang="{{ g.lang }}"{% if g.user and g.user.theme in ('light', 'dark') %} data-theme="{{ g.user.theme }}"{% endif %}>
+{%- from "_brand.html" import brand_link with context -%}
+<html lang="{{ g.lang }}" data-brand="{{ brand.brand_color }}"{% if g.user and g.user.theme in ('light', 'dark') %} data-theme="{{ g.user.theme }}"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{% endblock %} · Capy Course Manager</title>
+  <title>{% block title %}{% endblock %} · {{ brand.app_name }}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ version }}">
-  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+  {% if brand.logo %}<link rel="icon" href="{{ url_for('main.brand_logo', image_id=brand.logo.id) }}" type="{{ brand.logo.mime }}">
+  {% else %}<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">{% endif %}
 </head>
 <body data-rate="{{ g.rate.idr_per_ntd }}">
 <svg class="sprite" aria-hidden="true">
@@ -20,16 +22,23 @@
   <symbol id="i-profile" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/></g></symbol>
   <symbol id="i-guide" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6"/></g></symbol>
   <symbol id="i-new" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></g></symbol>
+  <symbol id="i-schedule" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7.5 14h3M7.5 17.5h3M13.5 14h3"/></g></symbol>
+  <symbol id="i-pay" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9v.01M18 15v.01"/></g></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><path d="M4 7.5V18a2 2 0 0 0 2 2h14V8H6.5A2.5 2.5 0 0 1 4 7.5z"/><path d="M16.5 14h.01"/></g></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
 </svg>
 {% if g.user %}
 {%- set items = [('main.home', '/', 'i-home', 'nav.home')] -%}
+{%- if role in ('admin', 'tutor') %}{% set items = items + [('main.schedule', '/schedule', 'i-schedule', 'nav.schedule')] %}{% endif -%}
+{%- if role == 'admin' %}{% set items = items + [('pay.payments_page', '/payments', 'i-pay', 'nav.payments')] %}{% endif -%}
 {%- if role in ('admin', 'tutor') %}{% set items = items + [('main.students', '/students', 'i-students', 'nav.students' if role == 'admin' else 'nav.my_students')] %}{% endif -%}
-{%- if role == 'admin' %}{% set items = items + [('main.tutors', '/tutors', 'i-tutors', 'nav.tutors'), ('main.rates', '/rates', 'i-rates', 'nav.rates'), ('data.page', '/data', 'i-data', 'nav.data'), ('main.settings', '/settings', 'i-settings', 'nav.settings')] %}{% endif -%}
+{%- if role == 'tutor' %}{% set items = items + [('tutorpay.my_pay', '/my-pay', 'i-wallet', 'nav.my_pay')] %}{% endif -%}
+{%- if role == 'student' %}{% set items = items + [('main.my_lessons', '/my-lessons', 'i-schedule', 'nav.my_lessons'), ('pay.pay', '/pay', 'i-pay', 'nav.pay')] %}{% endif -%}
+{%- if role == 'admin' %}{% set items = items + [('main.tutors', '/tutors', 'i-tutors', 'nav.tutors'), ('tutorpay.month', '/tutor-pay', 'i-wallet', 'nav.tutor_pay'), ('main.rates', '/rates', 'i-rates', 'nav.rates'), ('data.page', '/data', 'i-data', 'nav.data'), ('main.settings', '/settings', 'i-settings', 'nav.settings')] %}{% endif -%}
 {%- set extra = [('main.profile', '/profile', 'i-profile', 'nav.profile'), ('main.guide', '/guide', 'i-guide', 'nav.guide'), ('main.whats_new', '/whats-new', 'i-new', 'nav.whats_new')] -%}
 <div class="shell">
   <aside class="side">
-    <a class="brand" href="{{ url_for('main.home') }}"><span class="brand-mark" aria-hidden="true">C</span> Capy Course</a>
+    {{ brand_link(url_for('main.home')) }}
     <nav class="nav" aria-label="{{ t('nav.menu') }}">
       {% for ep, path, icon, label in items %}
       <a href="{{ url_for(ep) }}"{% if (path == '/' and here == '/') or (path != '/' and here.startswith(path)) %} aria-current="page"{% endif %}>
@@ -49,7 +58,7 @@
     </div>
   </aside>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('main.home') }}"><span class="brand-mark" aria-hidden="true">C</span> Capy Course</a>
+    {{ brand_link(url_for('main.home')) }}
     <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
       <button class="linkbtn" type="submit">{{ t('nav.sign_out') }}</button></form>
   </header>
@@ -75,7 +84,8 @@
 {% else %}
 <main class="auth">
   <div class="card">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">C</span> Capy Course</div>
+    <div class="auth-brand">{{ brand_link(url_for('main.home')) }}
+      {% if brand.tagline %}<p class="muted small">{{ brand.tagline }}</p>{% endif %}</div>
     {% if config.TEMPORARY_DB %}<div class="notice">{{ t('db.temporary') }}</div>{% endif %}
     {% include "_flash.html" %}
     {% block auth %}{% endblock %}

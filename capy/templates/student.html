@@ -1,49 +1,94 @@
 {% extends "base.html" %}
-{% block title %}{{ s.name }}{% endblock %}
+{% block title %}{{ p.name }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><a href="{{ url_for('main.students') }}">← {{ t('nav.students') }}</a>
-    <h1>{{ s.name }} <span class="badge badge-{{ s.status }}">{{ t('status.' ~ s.status) }}</span></h1>
-    <p class="muted">{{ s.level or '' }}{% if s.tutor_name %} · {{ t('field.tutor_id') }}: {{ s.tutor_name }}{% endif %}</p></div>
+    <h1>{{ p.name }} <span class="badge badge-{{ status }}">{{ t('status.' ~ status) }}</span>
+      {% if p.is_practice %}<span class="badge badge-accent">{{ t('practice.badge') }}</span>{% endif %}</h1>
+    <p class="muted">{{ p.level or '' }}{% if p.parent_name %} · {{ t('field.parent_name') }}: {{ p.parent_name }}{% endif %}</p></div>
   {% if g.user.role == 'admin' %}
-  <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('main.edit', entity='student', row_id=s.id) }}">{{ t('student.edit') }}</a></div>
+  <div class="btn-row">
+    <a class="btn" href="{{ url_for('main.edit', entity='student', row_id=p.id) }}">{{ t('student.edit') }}</a>
+    <a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='course', student=p.id) }}">{{ t('course.add') }}</a>
+  </div>
   {% endif %}
 </div>
+
+{% for c in courses %}
+<div class="card course-card">
+  <div class="card-head">
+    <h2>{{ c.terms.subject or t('course.no_subject') }} · {{ c.class_type or '—' }}
+      <span class="badge badge-{{ c.status }}">{{ t('status.' ~ c.status) }}</span></h2>
+    {% if g.user.role == 'admin' %}<a class="btn" href="{{ url_for('main.edit', entity='course', row_id=c.id) }}">{{ t('course.edit') }}</a>{% endif %}
+  </div>
+  <div class="grid-2 tight">
+    <dl class="facts">
+      <dt>{{ t('field.tutor_id') }}</dt><dd>{{ c.tutor_name or '—' }}</dd>
+      {#- a tutor sees their own fee, never the student's price or what Capy Course keeps (owner, 27 Nov 2026) -#}
+      {% if g.user.role == 'admin' %}
+      <dt>{{ t('student.price_per_session') }}</dt>
+      <dd>{% set m = money(c.terms.price) %}<span class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></span>
+        <span class="muted small">{{ t('student.own_price') if c.price is not none else t('student.course_rate') }}</span></dd>
+      <dt>{{ t('field.admin_fee') }}</dt>
+      <dd>{% set m = money(c.terms.admin_fee) %}<span class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></span></dd>
+      {% endif %}
+      <dt>{{ t('student.tutor_fee') }}</dt>
+      <dd>{% set m = money(c.terms.tutor_fee) %}<strong class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></strong>
+        <span class="muted small">{{ t('student.auto') }}</span></dd>
+      {% if c.price_currency == 'NTD' %}<dt>{{ t('field.price_currency') }}</dt><dd>NTD</dd>{% endif %}
+      {% if c.start_date %}<dt>{{ t('field.start_date') }}</dt><dd>{{ nice_date(c.start_date) }}</dd>{% endif %}
+      {% if c.note and g.user.role == 'admin' %}<dt>{{ t('field.note') }}</dt><dd>{{ c.note }}</dd>{% endif %}
+    </dl>
+    <div>
+      <div class="card-head"><h3>{{ t('slot.title') }}</h3>
+        {% if g.user.role == 'admin' %}<a class="btn btn-add" href="{{ url_for('main.edit', entity='slot', student=c.id) }}">{{ t('slot.add') }}</a>{% endif %}</div>
+      {% if c.slots %}
+      <ul class="plain-list">
+      {% for sl in c.slots %}
+        <li{% if not sl.active %} class="muted"{% endif %}>
+          <strong>{{ t('day.' ~ sl.weekday) }} {{ sl.start_time }}</strong> · {{ t('minutes', n=sl.minutes) }} · {{ t('tz.' ~ sl.tz) }}
+          {% if sl.valid_from or sl.valid_until %}<span class="small"> ({{ nice_date(sl.valid_from) if sl.valid_from else '…' }} – {{ nice_date(sl.valid_until) if sl.valid_until else '…' }})</span>{% endif %}
+          {% if not sl.active %}<span class="badge">{{ t('slot.inactive') }}</span>{% endif %}
+          {% if g.user.role == 'admin' %}<a href="{{ url_for('main.edit', entity='slot', row_id=sl.id) }}">{{ t('edit.button') }}</a>{% endif %}
+        </li>
+      {% endfor %}
+      </ul>
+      {% if c.status != 'active' %}<p class="muted small">{{ t('slot.not_active_student') }}</p>{% endif %}
+      {% else %}
+      <p class="muted">{{ t('slot.none') }}</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card empty"><strong>{{ t('course.none_title') }}</strong>{{ t('course.none_text') }}</div>
+{% endfor %}
+
 <div class="grid-2">
   <div class="card">
-    <h2>{{ t('student.course_and_fees') }}</h2>
-    <dl class="facts">
-      <dt>{{ t('field.subject') }}</dt><dd>{{ s.terms.subject or '—' }}{% if not s.subject and s.terms.subject %} <span class="muted small">({{ t('student.from_tutor') }})</span>{% endif %}</dd>
-      <dt>{{ t('field.class_type') }}</dt><dd>{{ s.class_type or '—' }}</dd>
-      <dt>{{ t('student.price_per_session') }}</dt>
-      <dd>{% set m = money(s.terms.price) %}<span class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></span>
-        <span class="muted small">{{ t('student.own_price') if s.price is not none else t('student.course_rate') }}</span></dd>
-      <dt>{{ t('field.admin_fee') }}</dt>
-      <dd>{% set m = money(s.terms.admin_fee) %}<span class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></span></dd>
-      <dt>{{ t('student.tutor_fee') }}</dt>
-      <dd>{% set m = money(s.terms.tutor_fee) %}<strong class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></strong>
-        <span class="muted small">{{ t('student.auto') }}</span></dd>
-      {% if s.price_currency == 'NTD' %}<dt>{{ t('field.price_currency') }}</dt><dd>NTD</dd>{% endif %}
-    </dl>
+    <div class="card-head"><h2>{{ t('student.coming_lessons') }}</h2>
+      {% if g.user.role == 'admin' and courses %}<a class="btn btn-add" href="{{ url_for('main.edit', entity='lesson', student=courses[0].id) }}">{{ t('lesson.add') }}</a>{% endif %}</div>
+    {% if coming %}<div class="lesson-list">{% set show_day = true %}{% for l in coming %}{% include "_lesson_line.html" %}{% endfor %}</div>
+    {% else %}<p class="muted">{{ t('student.no_coming') }}</p>{% endif %}
   </div>
   <div class="card">
     <h2>{{ t('student.contact') }}</h2>
     <dl class="facts">
-      <dt>{{ t('field.parent_name') }}</dt><dd>{{ s.parent_name or '—' }}</dd>
-      <dt>{{ t('field.phone') }}</dt><dd>{{ s.phone or '—' }}</dd>
-      <dt>{{ t('field.email') }}</dt><dd>{{ s.email or '—' }}</dd>
-      <dt>{{ t('field.address') }}</dt><dd>{{ s.address or '—' }}</dd>
-      <dt>{{ t('field.birth_date') }}</dt><dd>{{ nice_date(s.birth_date) }}</dd>
-      <dt>{{ t('field.start_date') }}</dt><dd>{{ nice_date(s.start_date) }}</dd>
-      {% if s.note %}<dt>{{ t('field.note') }}</dt><dd>{{ s.note }}</dd>{% endif %}
+      <dt>{{ t('field.parent_name') }}</dt><dd>{{ p.parent_name or '—' }}</dd>
+      <dt>{{ t('field.phone') }}</dt><dd>{{ p.phone or '—' }}</dd>
+      {#- a tutor: only what is needed to teach and reach the student; address, birth date and notes stay private -#}
+      {% if g.user.role == 'admin' %}
+      <dt>{{ t('field.email') }}</dt><dd>{{ p.email or '—' }}</dd>
+      <dt>{{ t('field.address') }}</dt><dd>{{ p.address or '—' }}</dd>
+      <dt>{{ t('field.birth_date') }}</dt><dd>{{ nice_date(p.birth_date) }}</dd>
+      {% if p.note %}<dt>{{ t('field.note') }}</dt><dd>{{ p.note }}</dd>{% endif %}
+      {% endif %}
     </dl>
+    {% if g.user.role == 'admin' %}
+    <h3>{{ t('signin.title') }}</h3>
+    <p>{{ t('signin.code_is') }} <span class="code">{{ p.code }}</span></p>
+    <p class="muted small">{{ t('signin.student_help') }}</p>
+    {% endif %}
   </div>
 </div>
-{% if g.user.role == 'admin' %}
-<div class="card">
-  <h2>{{ t('signin.title') }}</h2>
-  <p>{{ t('signin.code_is') }} <span class="code">{{ s.code }}</span></p>
-  <p class="muted small">{{ t('signin.student_help') }}</p>
-</div>
-{% endif %}
 {% endblock %}

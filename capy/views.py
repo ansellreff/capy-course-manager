@@ -12,9 +12,11 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from . import VERSION
 from .auth import MIN_PASSWORD, login_required
 from .db import get_db
-from .edit import ENTITIES, STATUSES, fingerprint, preview_rows, read_form, save_change, undo
+from . import schedule as sched
+from .edit import ENTITIES, ONE_RECORD, STATUSES, allowed, fingerprint, preview_rows, read_form, save_change, undo
 from .i18n import LANGS, t
 from .money import CURRENCIES, DEFAULT_ADMIN_FEE, terms
+from .payments import noshow_cutoff, pay_state
 
 bp = Blueprint("main", __name__)
 ROOT = os.path.dirname(os.path.dirname(__file__))
@@ -35,16 +37,39 @@ def tutor_courses(db) -> dict:
 
 
 def students_query(db, where="1 = 1", *args) -> list[dict]:
-    rows = db.all("SELECT s.*, u.name, u.code, u.email, u.phone, tu.name AS tutor_name, t.admin_fee_free "
+    """Courses (one row per person + tutor, like the Excel's Students list), with the person's details and the
+    automatic price / admin fee / tutor's fee (`terms`)."""
+    rows = db.all("SELECT s.*, u.name, u.code, u.email, u.phone, u.level, u.parent_name, u.address, u.birth_date, "
+                  "tu.name AS tutor_name, t.admin_fee_free "
                   "FROM students s JOIN users u ON u.id = s.user_id "
                   "LEFT JOIN tutors t ON t.id = s.tutor_id LEFT JOIN users tu ON tu.id = t.user_id "
-                  f"WHERE {where} ORDER BY u.name", *args)
+                  f"WHERE {where} ORDER BY u.name, tu.name", *args)
     rates, courses = rate_table(db), tutor_courses(db)
     default_admin = int(db.setting("admin_fee_default", DEFAULT_ADMIN_FEE))
     for r in rows:
         tutor = {"admin_fee_free": r["admin_fee_free"]} if r["tutor_id"] else None
         r["terms"] = terms(r, tutor, courses.get(r["tutor_id"], []), rates, default_admin, g.rate["idr_per_ntd"])
     return rows
+
+
+def person_status(courses: list[dict]) -> str:
+    """A person's overall status: active if any course is active, else on break if any is, else stopped."""
+    found = {c["status"] for c in courses}
+    if not courses or "active" in found:
+        return "active"
+    return "break" if "break" in found else "stopped"
+
+
+def people_query(db, where="1 = 1", *args) -> list[dict]:
+    """People (students / parents), each with their courses."""
+    people = db.all(f"SELECT * FROM users u WHERE u.role = 'student' AND {where} ORDER BY u.name", *args)
+    courses = {}
+    for c in students_query(db):
+        courses.setdefault(c["user_id"], []).append(c)
+    for p in people:
+        p["courses"] = courses.get(p["id"], [])
+        p["status"] = person_status(p["courses"])
+    return people
 
 
 def tutors_query(db, where="1 = 1", *args) -> list[dict]:
@@ -69,19 +94,47 @@ def my_tutor_id(db) -> int | None:
 def home():
     db = get_db()
     role = g.user["role"]
+    sched.keep_ahead(db, g.tz)
+    where, args = lesson_scope(db)
+    first, last = day_window(sched.today_in(g.tz))
+    today = shown(sched.lessons(db, f"{where} AND l.start_utc >= ? AND l.start_utc < ?", *args, first, last))
+    n_to_report = len(to_report_rows(db))
     if role == "admin":
-        students = students_query(db)
-        stats = {"active": sum(s["status"] == "active" for s in students),
-                 "break": sum(s["status"] == "break" for s in students),
-                 "no_tutor": [s for s in students if not s["tutor_id"] and s["status"] != "stopped"],
+        people = people_query(db)
+        stats = {"active": sum(p["status"] == "active" and bool(p["courses"]) for p in people),
+                 "break": sum(p["status"] == "break" for p in people),
+                 "no_tutor": students_query(db, "s.tutor_id IS NULL AND s.status != 'stopped'"),
                  "tutors": tutors_query(db, "u.active = 1")}
-        return render_template("home_admin.html", stats=stats)
+        declined = shown(sched.lessons(db, "l.reply = 'declined' AND l.status = 'scheduled' AND l.start_utc >= ?",
+                                       sched.utc_now()))
+        now, cutoff = sched.utc_now(), noshow_cutoff(db)
+        month = sched.today_in(g.tz).isoformat()[:7]
+        pay = {"proofs": db.value("SELECT COUNT(*) FROM payments WHERE status = 'pending'"),
+               "unpaid": db.value("SELECT COUNT(*) FROM lessons WHERE status = 'scheduled' AND pay_status IS NULL "
+                                  "AND attendance IS NULL AND start_utc > ?", now),
+               "noshow": db.value("SELECT COUNT(*) FROM lessons WHERE status = 'scheduled' AND attendance IS NULL "
+                                  "AND COALESCE(pay_status, '') != 'paid' AND start_utc <= ?", cutoff) if cutoff else 0,
+               "paid": db.value("SELECT COUNT(*) FROM lessons WHERE pay_status = 'paid' AND paid_at LIKE ?",
+                                month + "%")}
+        from .tutor_pay import Rules, still_to_pay
+        owed = still_to_pay(db, Rules.from_db(db, g.rate["idr_per_ntd"]), month)
+        return render_template("home_admin.html", stats=stats, today=today, n_to_report=n_to_report,
+                               declined=declined, n_proofs=pay["proofs"], pay=pay, owed=owed)
     if role == "tutor":
         tid = my_tutor_id(db)
-        return render_template("home_tutor.html",
+        from .tutor_pay import Rules, items, salary_payments, summary
+        month = sched.today_in(g.tz).isoformat()[:7]
+        rules = Rules.from_db(db, g.rate["idr_per_ntd"])
+        mine = summary(items(db, rules, month, tid).get(tid, []), salary_payments(db, month, tid).get(tid, [])) \
+            if tid else None
+        return render_template("home_tutor.html", today=today, n_to_report=n_to_report, my_month=mine,
                                students=students_query(db, "s.tutor_id = ? AND s.status != 'stopped'", tid))
-    me = students_query(db, "s.user_id = ?", g.user["id"])
-    return render_template("home_student.html", me=me[0] if me else None)
+    mine = students_query(db, "s.user_id = ? AND s.status != 'stopped'", g.user["id"])
+    coming = shown(sched.lessons(db, f"{where} AND l.start_utc >= ? AND l.status = 'scheduled'", *args,
+                                 sched.utc_now()))[:3]
+    from .payments import payable
+    return render_template("home_student.html", courses=mine, coming=coming,
+                           n_unpaid=len(payable(db, g.user["id"], g.tz)))
 
 
 # ---------------------------------------------------------------- tutors
@@ -108,34 +161,48 @@ def tutor(row_id):
 @bp.get("/students")
 @login_required("admin", "tutor")
 def students():
+    """Admin: people (one row each, with their courses). Tutor: their own courses (one row per student)."""
     db = get_db()
     status = request.args.get("status", "all")
     q = request.args.get("q", "").strip().lower()[:60]
-    where, args = ["1 = 1"], []
-    if g.user["role"] == "tutor":
-        where.append("s.tutor_id = ?")
-        args.append(my_tutor_id(db))
-    rows = students_query(db, " AND ".join(where), *args)
+    if g.user["role"] == "admin":
+        rows = people_query(db)
+        match = lambda r: q in r["name"].lower() or any(q in (c["tutor_name"] or "").lower() for c in r["courses"])
+    else:
+        rows = students_query(db, "s.tutor_id = ?", my_tutor_id(db))
+        match = lambda r: q in r["name"].lower()
     counts = {s: sum(r["status"] == s for r in rows) for s in STATUSES}
     counts["all"] = len(rows)
     if status in STATUSES:
         rows = [r for r in rows if r["status"] == status]
     if q:
-        rows = [r for r in rows if q in r["name"].lower() or q in (r["tutor_name"] or "").lower()]
-    return render_template("students.html", students=rows, status=status, counts=counts, q=q)
+        rows = [r for r in rows if match(r)]
+    return render_template("students.html", rows=rows, status=status, counts=counts, q=q)
 
 
 @bp.get("/students/<int:row_id>")
 @login_required("admin", "tutor")
 def student(row_id):
+    """A person's page: their details, each course (tutor, prices, status, weekly times), coming lessons.
+    A tutor sees only their own courses of that person."""
     db = get_db()
-    found = students_query(db, "s.id = ?", row_id)
-    if not found:
+    person = db.one("SELECT * FROM users WHERE id = ? AND role = 'student'", row_id)
+    if not person:
         abort(404)
-    s = found[0]
-    if g.user["role"] == "tutor" and s["tutor_id"] != my_tutor_id(db):
-        abort(403)
-    return render_template("student.html", s=s)
+    courses = students_query(db, "s.user_id = ?", row_id)
+    if g.user["role"] == "tutor":
+        courses = [c for c in courses if c["tutor_id"] == my_tutor_id(db)]
+        if not courses:
+            abort(403)
+    sched.keep_ahead(db, g.tz)
+    for c in courses:
+        c["slots"] = db.all("SELECT * FROM slots WHERE student_id = ? ORDER BY active DESC, weekday, start_time",
+                            c["id"])
+    ids = [c["id"] for c in courses]
+    marks = ", ".join("?" for _ in ids) or "NULL"
+    coming = shown(sched.lessons(db, f"l.student_id IN ({marks}) AND l.start_utc >= ?", *ids, sched.utc_now()))[:8]
+    return render_template("student.html", p=person, courses=courses, coming=coming,
+                           status=person_status(courses))
 
 
 @bp.get("/students.csv")
@@ -155,6 +222,143 @@ def students_csv():
                     headers={"Content-Disposition": "attachment; filename=students.csv"})
 
 
+# ---------------------------------------------------------------- schedule and lessons
+
+def lesson_scope(db) -> tuple[str, list]:
+    """The lessons this person may see: admin all, a tutor their own, a student their own."""
+    role = g.user["role"]
+    if role == "admin":
+        return "1 = 1", []
+    if role == "tutor":
+        return "l.tutor_id = ?", [my_tutor_id(db)]
+    return "l.student_id IN (SELECT id FROM students WHERE user_id = ?)", [g.user["id"]]       # all their courses
+
+
+def shown(rows: list[dict]) -> list[dict]:
+    """Add what the pages show: the day and time in the viewer's time zone, and the lesson's state."""
+    from datetime import timedelta
+    for r in rows:
+        loc = sched.local(r["start_utc"], g.tz)
+        r["local_day"] = loc.date()
+        r["local_time"] = loc.strftime("%H:%M")
+        r["local_end"] = (loc + timedelta(minutes=r["minutes"])).strftime("%H:%M")
+        if "noshow_cutoff" not in g:
+            g.noshow_cutoff = noshow_cutoff(get_db())
+        r["state"] = sched.state(r, g.noshow_cutoff)
+        r["pay"] = pay_state(r)
+    return rows
+
+
+def day_window(day, days=1) -> tuple[str, str]:
+    from datetime import timedelta
+    return sched.to_utc(day.isoformat(), "00:00", g.tz), sched.to_utc((day + timedelta(days=days)).isoformat(),
+                                                                       "00:00", g.tz)
+
+
+def to_report_rows(db, limit=200) -> list[dict]:
+    where, args = lesson_scope(db)
+    return shown(sched.lessons(db, f"{where} AND l.status = 'scheduled' AND l.attendance IS NULL AND l.start_utc < ?",
+                               *args, sched.utc_now(), order="l.start_utc DESC"))[:limit]
+
+
+@bp.get("/schedule")
+@login_required("admin", "tutor")
+def schedule():
+    from datetime import date, timedelta
+    db = get_db()
+    sched.keep_ahead(db, g.tz)
+    try:
+        picked = date.fromisoformat(request.args.get("week", ""))
+    except ValueError:
+        picked = sched.today_in(g.tz)
+    monday = sched.week_start(picked)
+    where, args = lesson_scope(db)
+    tutor = request.args.get("tutor", "")
+    if g.user["role"] == "admin" and tutor.isdigit():
+        where, args = where + " AND l.tutor_id = ?", args + [int(tutor)]
+    first, last = day_window(monday, 7)
+    rows = shown(sched.lessons(db, f"{where} AND l.start_utc >= ? AND l.start_utc < ?", *args, first, last))
+    days = [(monday + timedelta(days=i), [r for r in rows if r["local_day"] == monday + timedelta(days=i)])
+            for i in range(7)]
+    today = sched.today_in(g.tz)
+    return render_template("schedule.html", days=days, monday=monday, today=today,
+                           prev=(monday - timedelta(days=7)).isoformat(), next=(monday + timedelta(days=7)).isoformat(),
+                           # the month chooser: a month opens the week of its first day
+                           link=lambda m: url_for("main.schedule", week=f"{m}-01", tutor=tutor or None),
+                           years=list(range(min(today.year, monday.year) - 1, max(today.year, monday.year) + 2)),
+                           is_this_week=monday == sched.week_start(today),
+                           tutors=tutors_query(db, "u.active = 1") if g.user["role"] == "admin" else [],
+                           tutor=tutor, n_to_report=len(to_report_rows(db)), total=len(rows))
+
+
+@bp.get("/to-report")
+@login_required("admin", "tutor")
+def to_report():
+    return render_template("to_report.html", rows=to_report_rows(get_db()))
+
+
+@bp.get("/lessons/<int:row_id>")
+@login_required()
+def lesson(row_id):
+    db = get_db()
+    where, args = lesson_scope(db)
+    found = shown(sched.lessons(db, f"l.id = ? AND {where}", row_id, *args))
+    if not found:
+        abort(404 if not db.value("SELECT id FROM lessons WHERE id = ?", row_id) else 403)
+    les = found[0]
+    pay = None
+    if g.user["role"] != "student":
+        st = students_query(db, "s.id = ?", les["student_id"])
+        if st:
+            # the fee follows the tutor who teaches this lesson (a substitute's own admin-fee-free setting);
+            # an empty subject still comes from the course's own tutor
+            free = db.value("SELECT admin_fee_free FROM tutors WHERE id = ?", les["tutor_id"])
+            tutor = {"admin_fee_free": free} if les["tutor_id"] else None
+            courses = tutor_courses(db).get(st[0]["tutor_id"], [])
+            tm = terms(st[0], tutor, courses, rate_table(db), int(db.setting("admin_fee_default", DEFAULT_ADMIN_FEE)),
+                       g.rate["idr_per_ntd"], les["price"])
+            pay = {"terms": tm, "sessions": sched.counts(les),
+                   "total": None if tm["tutor_fee"] is None else tm["tutor_fee"] * sched.counts(les)}
+    return render_template("lesson.html", les=les, pay=pay, started=les["start_utc"] < sched.utc_now(),
+                           can_report=allowed(ENTITIES["report"], db, g.user, row_id),
+                           can_reply=g.user["role"] == "student" and les["state"] in ("scheduled", "confirmed",
+                                                                                      "declined"))
+
+
+@bp.post("/lessons/<int:row_id>/reply")
+@login_required("student")
+def lesson_reply(row_id):
+    db = get_db()
+    answer = request.form.get("answer")
+    les = db.one("SELECT * FROM lessons WHERE id = ? AND student_id IN (SELECT id FROM students WHERE user_id = ?)",
+                 row_id, g.user["id"])
+    if not les or answer not in ("confirmed", "declined"):
+        abort(404)
+    if les["status"] != "scheduled" or les["start_utc"] < sched.utc_now():
+        flash(t("reply.too_late"), "error")
+    else:
+        sched.reply(db, row_id, answer)
+        db.insert("change_log", {"at": sched.now_utc(), "user_id": g.user["id"], "who": g.user["name"],
+                                 "entity": "lesson", "row_id": row_id, "action": answer})
+        db.commit()
+        flash(t(f"reply.{answer}"), "success")
+    back = request.form.get("back", "")
+    return redirect(back if back.startswith("/") and not back.startswith("//") else url_for("main.my_lessons"))
+
+
+@bp.get("/my-lessons")
+@login_required("student")
+def my_lessons():
+    db = get_db()
+    sched.keep_ahead(db, g.tz)
+    where, args = lesson_scope(db)
+    now = sched.utc_now()
+    coming = shown(sched.lessons(db, f"{where} AND l.start_utc >= ?", *args, now))
+    past = shown(sched.lessons(db, f"{where} AND l.start_utc < ? AND l.attendance IS NOT NULL", *args, now,
+                               order="l.start_utc DESC"))[:20]
+    return render_template("my_lessons.html", coming=coming, past=past)
+
+
 # ---------------------------------------------------------------- course rates, settings
 
 @bp.get("/rates")
@@ -170,61 +374,160 @@ def rates():
     return render_template("rates.html", rates=rows)
 
 
+@bp.get("/settings/accounts")
+@login_required("admin")
+def accounts():
+    """The payment accounts are part 3 of the Settings page (one place for every setting)."""
+    return redirect(url_for("main.settings", _anchor="accounts"))
+
+
+@bp.post("/settings/accounts/<int:row_id>/<action>")
+@login_required("admin")
+def account_active(row_id, action):
+    """Remove (archive) or restore an account: logged like every change, so the message offers Undo."""
+    if action not in ("remove", "restore"):
+        abort(404)
+    db = get_db()
+    ent = ENTITIES["account"]
+    before = ent.load(db, row_id) or abort(404)
+    db.update("payment_accounts", row_id, {"active": 0 if action == "remove" else 1})
+    log_id = db.insert("change_log", {"at": sched.now_utc(), "user_id": g.user["id"], "who": g.user["name"],
+                                      "entity": "account_state", "row_id": row_id, "action": action,
+                                      "before": json.dumps({"active": 1 if action == "remove" else 0}),
+                                      "after": json.dumps({"active": 0 if action == "remove" else 1})})
+    db.commit()
+    flash(t(f"accounts.{action}d", name=before["name"]), f"undo:{log_id}")
+    return redirect(url_for("main.settings", _anchor="accounts"))
+
+
 @bp.get("/settings")
 @login_required("admin")
 def settings():
     db = get_db()
-    return render_template("settings.html", s=ENTITIES["settings"].load(db),
+    from .accounts import accounts as all_accounts
+    from .mail import configured
+    from .slip_layout import load as slip_layout
+    rows = all_accounts(db, active_only=False)
+    return render_template("settings.html", s=ENTITIES["settings"].load(db), ps=ENTITIES["pay_settings"].load(db),
+                           b=ENTITIES["brand"].load(db), lay=slip_layout(db),
+                           mail_ready=configured(), active=[a for a in rows if a["active"]],
+                           removed=[a for a in rows if not a["active"]],
                            log=db.all("SELECT * FROM change_log ORDER BY id DESC LIMIT 15"))
+
+
+# ---------------------------------------------------------------- the brand logo (Settings → Brand)
+
+@bp.get("/brand/logo/<int:image_id>")
+def brand_logo(image_id):
+    """The logo is public (the sign-in page shows it); its address changes with every new logo, so it is kept long."""
+    from .brand import logo_bytes
+    found = logo_bytes(get_db(), image_id)
+    if not found:
+        abort(404)
+    resp = Response(found[0], mimetype=found[1])
+    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return resp
+
+
+@bp.route("/settings/logo", methods=["GET", "POST"])
+@login_required("admin")
+def logo_page():
+    """Change the logo: choose a picture, see it next to the current one (in the browser), save; undo afterwards."""
+    from .brand import add_logo, logo_info, set_logo
+    db = get_db()
+    if request.method == "POST":
+        if request.form.get("step") == "cancel":
+            return redirect(url_for("main.settings", _anchor="brand"))
+        if request.form.get("step") == "remove":
+            if logo_info(db):
+                log_id = set_logo(db, g.user, None)
+                flash(t("brand.logo_removed"), f"undo:{log_id}")
+            return redirect(url_for("main.settings", _anchor="brand"))
+        f = request.files.get("logo")
+        try:
+            new_id = add_logo(db, f.read() if f else b"", g.user["name"])
+        except ValueError as e:
+            db.rollback()
+            flash(t(str(e)), "error")
+            return redirect(url_for("main.logo_page"))
+        log_id = set_logo(db, g.user, new_id)
+        flash(t("brand.logo_saved"), f"undo:{log_id}")
+        return redirect(url_for("main.settings", _anchor="brand"))
+    return render_template("logo.html", current=logo_info(db))
 
 
 # ---------------------------------------------------------------- the one editing flow for every record
 
 @bp.route("/edit/<entity>/new", methods=["GET", "POST"], defaults={"row_id": None})
 @bp.route("/edit/<entity>/<int:row_id>", methods=["GET", "POST"])
-@login_required("admin")
+@login_required("admin", "tutor")
 def edit(entity, row_id):
     db = get_db()
     ent = ENTITIES.get(entity) or abort(404)
-    if entity == "settings":
+    if entity in ONE_RECORD:                                # one record: always "change", never "new"
+        if row_id is None:
+            return redirect(url_for("main.edit", entity=entity, row_id=1))
         row_id = 1
+    if entity == "report" and row_id is None:
+        abort(404)
+    if not allowed(ent, db, g.user, row_id):
+        abort(403)
+    if hasattr(ent, "guard") and request.method == "GET":
+        stop = ent.guard(db, row_id, request.args)
+        if stop:
+            flash(t(stop[1]), "info")
+            return redirect(stop[0])
     before = ent.load(db, row_id) if row_id is not None else None
     if row_id is not None and before is None:
         abort(404)
     is_new = before is None
     step = request.form.get("step", "form")
     values, errors = (before or ent.blank(db)), {}
+    if entity == "report" and not before.get("attendance"):
+        values = {**before, **ent.blank(db)}          # a new report starts with 1 session
+    fixed = ent.fixed(is_new) if hasattr(ent, "fixed") else set()
     if request.method == "POST":
         values, errors = read_form(ent, db, request.form)
+        if hasattr(ent, "on_post"):
+            values = ent.on_post(values, request.form)
         if step == "cancel":
-            return redirect(url_for(ent.list_endpoint))
+            return redirect(ent.back(db, row_id, values))
         if step == "preview" and not errors:
             return render_template("preview.html", ent=ent, row_id=row_id, values=values, is_new=is_new, db=db,
                                    rows=preview_rows(ent, db, before, values, g.lang),
-                                   values_json=json.dumps(values), before_fp=fingerprint(before or {}))
+                                   review=ent.review(db, values, row_id) if hasattr(ent, "review") else None,
+                                   values_json=json.dumps(values), before_fp=fingerprint(before or {}),
+                                   **(ent.designer(db, values) if hasattr(ent, "designer") else {}))
         if step == "save" and not errors:
             if fingerprint(before or {}) != request.form.get("before_fp"):
                 flash(t("edit.changed_meanwhile"), "error")
             else:
                 new_id, log_id = save_change(ent, db, g.user, row_id, before, values)
                 flash(t("edit.saved", what=ent.title(values)), f"undo:{log_id}")
-                if entity == "settings":
-                    return redirect(url_for("main.settings"))
-                if entity == "rate":
-                    return redirect(url_for("main.rates"))
-                return redirect(url_for(f"main.{entity}", row_id=new_id))
-    return render_template("form.html", ent=ent, row_id=row_id, values=values, errors=errors,
-                           fields=ent.fields(db), is_new=is_new, db=db)
+                if entity == "student" and is_new:              # next: their first course
+                    flash(t("student.add_course_next"), "info")
+                    return redirect(url_for("main.edit", entity="course", student=new_id))
+                return redirect(ent.back(db, new_id, values))
+    extra = ent.designer(db, values) if hasattr(ent, "designer") else {}
+    return render_template(getattr(ent, "form_template", "form.html"), ent=ent, row_id=row_id, values=values,
+                           errors=errors, fields=ent.fields(db), is_new=is_new, db=db, fixed=fixed,
+                           review=ent.review(db, values, row_id) if hasattr(ent, "review") else None, **extra)
 
 
 @bp.post("/undo/<int:log_id>")
-@login_required("admin")
+@login_required("admin", "tutor")
 def undo_change(log_id):
     db = get_db()
     entity = db.value("SELECT entity FROM change_log WHERE id = ?", log_id)
     error = undo(db, g.user, log_id)
     flash(t(error) if error else t("undo.done"), "error" if error else "success")
     # Back to the list: after undoing a new record, its own page no longer exists.
+    if entity == "account_state":
+        return redirect(url_for("main.settings", _anchor="accounts"))
+    if entity == "logo":
+        return redirect(url_for("main.settings", _anchor="brand"))
+    if entity == "payment":
+        return redirect(url_for("pay.payments_page"))
     return redirect(url_for(ENTITIES[entity].list_endpoint) if entity in ENTITIES else url_for("main.home"))
 
 
@@ -274,9 +577,9 @@ def set_lang(code):
 # ---------------------------------------------------------------- guide, what's new, version, health
 
 def changelog_entries() -> list[dict]:
-    """CHANGELOG.md -> [{version, date, title, items}], newest first (the file's own order)."""
+    """VERSION_LOG.md -> [{version, date, title, items}], newest first (the file's own order)."""
     entries, cur = [], None
-    with open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "VERSION_LOG.md"), encoding="utf-8") as f:
         for line in f:
             m = re.match(r"^## (\S+) · (.+?) · (.+)$", line.strip())
             if m:

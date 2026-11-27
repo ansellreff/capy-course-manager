@@ -6,13 +6,16 @@
 
 Capy Course Manager: tutors, students, schedule, attendance, invoices with payment proof and tutors' pay for Capy
 Course, in the browser (phone + PC), for the admin tutor, tutors and students/parents. Brief: `docs/BRIEF.md`
-(approved 25 Nov 2026). Plan and status: `PROJECT-PLAN.md`, `docs/milestones/`.
+(approved 25 Nov 2026). Plan and status: `PROJECT_PLAN.md`, `docs/milestones/`.
 
 ## Folders
 
 `capy/` the Flask app (one stylesheet `static/app.css`, texts `i18n/en.json` + `id.json` with the same keys) ·
-`tests/` · `scripts/` · `docs/` · `data/` local SQLite (private) · `materials/` private captures · `.tools/`
-portable git, pip cache, private-words list · `.venv/` Python 3.12 libraries.
+`tests/` · `scripts/` · `docs/` (`studies/`, `milestones/`, `archive/`) · `data/` local SQLite (private) ·
+`excel/source/` the owner's workbook copy, `excel/exports/` the updated copies (both private) · `materials/` private
+captures · `.tools/` portable git, pip cache, private-words list · `.venv/` Python 3.12 libraries.
+File names follow chapter 14 of `CLAUDE-Ansell.md` (this project's copy is version 2.4; the master is updated by
+the owner, project by project: never change other projects from here).
 Local app: `start.bat` → http://127.0.0.1:5055. Release: `release.bat` (tests, `scripts/check_private.py`, push).
 
 ## Special rules
@@ -25,5 +28,15 @@ Local app: `start.bat` → http://127.0.0.1:5055. Release: `release.bat` (tests,
 - Real CapyCourse data may be used in the app (owner, 25 Nov 2026); it stays in the app's database only. Tests and
   screenshots use made-up data.
 - The app only lets people type what the Excel lets people type; automatic columns are worked out with the same
-  rules (`docs/capycourse-excel-study.md`, `capy/money.py` `terms()`).
+  rules (`docs/studies/CAPYCOURSE_EXCEL_STUDY.md`, `capy/money.py` `terms()`).
 - Vercel stays on the free Hobby plan while use is not commercial (owner, 25 Nov 2026).
+- **The Excel copy is never left behind** (owner, 26 + 27 Nov 2026): every improvement or change, not only typed data
+  (e.g. the slip's language switch went into SLIP H7 too), also extends the updated Excel copy and its check (`capy/excel_export.py` `export()` / `verify()`, tests in
+  `tests/test_excel_export.py`) in the same build, and `update_excel.bat` (`scripts/update_excel.py`) runs on the
+  owner's copy at the end of every build and must say CHECK OK. Scope ends at the exported copy in `excel/exports/`; linking
+  it to the real OneDrive file belongs to Financial Plan Automation, later. Never re-save a workbook with openpyxl
+  (it drops the dropdowns): edit the file's inside, on a copy, never the source.
+- No commits or pushes until the owner says the build is done (owner, 26 Nov 2026).
+- Practice (made-up) people are marked `users.is_practice`; they never go into the Excel copy and are removed only
+  through Data → Remove practice data. Follow the reference's UI patterns (`docs/studies/REFERENCE_STUDY.md` §6) in
+  our own look: examples in fields, switches, chips, lists with add / edit / remove, never "one per line" text boxes.

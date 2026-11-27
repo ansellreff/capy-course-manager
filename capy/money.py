@@ -1,4 +1,4 @@
-"""Money: the CapyCourse rules (docs/capycourse-excel-study.md, "The rules behind the automatic columns"), the
+"""Money: the CapyCourse rules (docs/studies/CAPYCOURSE_EXCEL_STUDY.md, "The rules behind the automatic columns"), the
 IDR / NTD exchange rate, and how amounts are shown. Amounts are whole numbers (rupiah, NT dollars): exact, no
 rounding errors. Computed amounts are in rupiah, like the Excel file."""
 import json

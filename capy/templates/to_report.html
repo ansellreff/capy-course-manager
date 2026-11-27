@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ t('to_report.title') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a href="{{ url_for('main.schedule') }}">← {{ t('nav.schedule') }}</a>
+  <h1>{{ t('to_report.title') }}</h1><p class="muted">{{ t('to_report.intro') }}</p></div></div>
+<div class="card">
+  {% if rows %}
+  <div class="lesson-list">{% set show_day = true %}{% for l in rows %}{% include "_lesson_line.html" %}{% endfor %}</div>
+  {% else %}
+  <div class="empty"><strong>{{ t('to_report.none_title') }}</strong>{{ t('to_report.none_text') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{#- Next to a salary payment (form and preview): the tutor's month as reviewed, so nothing is paid blind. -#}
+<section class="card review-box" aria-labelledby="review-title">
+  <div class="card-head"><h2 id="review-title">{{ t('salary.review_title', name=review.name, month=review.label) }}</h2>
+    <a href="{{ url_for('tutorpay.tutor_month', tutor_id=review.tutor_id, month=review.month) }}">{{ t('salary.review_open') }}</a></div>
+  <dl class="facts">
+    <dt>{{ t('tutorpay.sessions') }}</dt><dd>{{ num(review.s.sessions) }}</dd>
+    <dt>{{ t('tutorpay.salary') }}</dt><dd class="amount">{{ fmt(review.s.salary, 'IDR', g.lang) }}</dd>
+    <dt>{{ t('salary.already_paid') }}</dt><dd class="amount">{{ fmt(review.s.paid, 'IDR', g.lang) }}</dd>
+    <dt><strong>{{ t('tutorpay.left') }}</strong></dt><dd class="amount"><strong>{{ fmt(review.s.left if review.s.left > 0 else 0, 'IDR', g.lang) }}</strong></dd>
+    <dt>{{ t('tutorpay.student_paid') }}</dt><dd>{% if review.students.unpaid %}<span class="warn-text">{{ t('tutorpay.students_unpaid', n=review.students.unpaid|length, lessons=review.students.unpaid_lessons) }}</span>
+      <ul class="small">{% for x in review.students.unpaid %}<li>{{ x.label }}: {{ t('tutorpay.some_paid', paid=x.paid_n, n=x.n) }}</li>{% endfor %}</ul>
+      {% else %}{{ t('tutorpay.students_all_paid') }}{% endif %}</dd>
+  </dl>
+  {% if review.too_much %}<p class="notice">{{ t('salary.too_much', amount=fmt(review.too_much, 'IDR', g.lang)) }}</p>{% endif %}
+  {% if review.before_start %}<p class="notice">{{ t('tutorpay.before_start') }}</p>{% endif %}
+</section>

@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% from "_secret.html" import secret with context %}
 {% block title %}{{ t('preview.title') }}{% endblock %}
 {% block content %}
 <div class="page-head"><div>
   <h1>{{ t('preview.title') }}</h1>
   <p class="muted">{{ t('preview.intro_new') if is_new else t('preview.intro') }}</p></div></div>
+{% if review %}{% include ent.review_template %}{% endif %}
 <div class="card">
   <div class="table-wrap"><table class="list stack">
     <thead><tr><th>{{ t('preview.field') }}</th>{% if not is_new %}<th>{{ t('preview.before') }}</th>{% endif %}<th>{{ t('preview.after') }}</th></tr></thead>
@@ -11,8 +13,8 @@
     {% for r in rows %}
       <tr{% if r.changed and not is_new %} class="changed"{% endif %}>
         <td data-label="{{ t('preview.field') }}"><strong>{{ r.label }}</strong></td>
-        {% if not is_new %}<td data-label="{{ t('preview.before') }}">{{ r.before }}</td>{% endif %}
-        <td data-label="{{ t('preview.after') }}">{{ r.after }}</td>
+        {% if not is_new %}<td data-label="{{ t('preview.before') }}">{{ secret(r.before) if r.secret else r.before }}</td>{% endif %}
+        <td data-label="{{ t('preview.after') }}">{{ secret(r.after) if r.secret else r.after }}</td>
       </tr>
     {% endfor %}
     </tbody></table></div>
@@ -34,4 +36,10 @@
     </div>
   </form>
 </div>
+{% if samples %}
+<section class="card" aria-labelledby="after-title">
+  <h2 id="after-title">{{ t('slip.how_it_looks') }}</h2>
+  <div class="slip-sample">{{ samples[g.lang] }}</div>
+</section>
+{% endif %}
 {% endblock %}

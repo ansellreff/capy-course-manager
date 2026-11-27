@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS users (
   code TEXT UNIQUE NOT NULL, password_hash TEXT,
   lang TEXT DEFAULT 'en', currency TEXT DEFAULT 'IDR', tz TEXT DEFAULT '+7', theme TEXT DEFAULT 'auto',
   active INTEGER DEFAULT 1, failed INTEGER DEFAULT 0, locked_until TEXT,
-  last_login TEXT, created_at TEXT);
+  last_login TEXT, created_at TEXT, parent_name TEXT, address TEXT, birth_date TEXT, level TEXT, note TEXT,
+  is_practice INTEGER);
 CREATE TABLE IF NOT EXISTS tutors (
   id {pk}, user_id INTEGER UNIQUE NOT NULL REFERENCES users(id), slip_name TEXT, admin_fee_free INTEGER DEFAULT 0,
   bank TEXT, account_number TEXT, account_holder TEXT, started_on TEXT, note TEXT);
@@ -25,18 +26,72 @@ CREATE TABLE IF NOT EXISTS course_rates (
   id {pk}, subject TEXT NOT NULL, class_type TEXT NOT NULL, price INTEGER, admin_fee INTEGER,
   UNIQUE (subject, class_type));
 CREATE TABLE IF NOT EXISTS students (
-  id {pk}, user_id INTEGER UNIQUE NOT NULL REFERENCES users(id), tutor_id INTEGER REFERENCES tutors(id),
+  id {pk}, user_id INTEGER NOT NULL REFERENCES users(id), tutor_id INTEGER REFERENCES tutors(id),
   class_type TEXT, subject TEXT, price INTEGER, admin_fee INTEGER, price_currency TEXT DEFAULT 'IDR',
-  status TEXT DEFAULT 'active', level TEXT, parent_name TEXT, address TEXT, birth_date TEXT, start_date TEXT,
-  note TEXT);
+  status TEXT DEFAULT 'active', start_date TEXT, note TEXT);
+CREATE TABLE IF NOT EXISTS slots (
+  id {pk}, student_id INTEGER NOT NULL REFERENCES students(id), weekday INTEGER NOT NULL, start_time TEXT NOT NULL,
+  minutes INTEGER NOT NULL DEFAULT 60, tz TEXT NOT NULL DEFAULT '+7', valid_from TEXT, valid_until TEXT,
+  active INTEGER DEFAULT 1, created_on TEXT);
+CREATE TABLE IF NOT EXISTS lessons (
+  id {pk}, student_id INTEGER NOT NULL REFERENCES students(id), tutor_id INTEGER REFERENCES tutors(id),
+  slot_id INTEGER REFERENCES slots(id), slot_day TEXT, day TEXT NOT NULL, start_time TEXT NOT NULL,
+  start_utc TEXT NOT NULL, minutes INTEGER NOT NULL, tz TEXT NOT NULL, status TEXT DEFAULT 'scheduled',
+  attendance TEXT, sessions INTEGER, topic TEXT, notes TEXT, homework TEXT, reported_at TEXT, reported_by TEXT,
+  reply TEXT, reply_at TEXT, price INTEGER, note TEXT, edited INTEGER,
+  pay_status TEXT, paid_how TEXT, payment_id INTEGER, paid_at TEXT, paid_into TEXT, pay_note TEXT,
+  UNIQUE (slot_id, slot_day));
+CREATE INDEX IF NOT EXISTS lessons_start ON lessons (start_utc);
+CREATE TABLE IF NOT EXISTS payment_accounts (
+  id {pk}, name TEXT NOT NULL UNIQUE, bank TEXT, account_number TEXT, holder TEXT, currency TEXT DEFAULT 'IDR',
+  show_students INTEGER DEFAULT 1, active INTEGER DEFAULT 1, note TEXT);
+CREATE TABLE IF NOT EXISTS payments (
+  id {pk}, user_id INTEGER NOT NULL REFERENCES users(id), amount INTEGER, currency TEXT DEFAULT 'IDR',
+  amount_other INTEGER, file TEXT, file_type TEXT, note TEXT, sent_at TEXT NOT NULL, status TEXT DEFAULT 'pending',
+  checked_by TEXT, checked_at TEXT, paid_into TEXT, reason TEXT);
+CREATE TABLE IF NOT EXISTS payment_lessons (
+  id {pk}, payment_id INTEGER NOT NULL REFERENCES payments(id), lesson_id INTEGER NOT NULL REFERENCES lessons(id),
+  UNIQUE (payment_id, lesson_id));
+CREATE TABLE IF NOT EXISTS pay_records (
+  id {pk}, tutor_id INTEGER NOT NULL REFERENCES tutors(id), day TEXT, kind TEXT NOT NULL DEFAULT 'Lesson',
+  student_id INTEGER REFERENCES students(id), student_name TEXT, sessions REAL, price INTEGER, pay INTEGER,
+  paid_into TEXT, note TEXT, received INTEGER, received_on TEXT, source TEXT NOT NULL DEFAULT 'app',
+  excel_year INTEGER, excel_area INTEGER, excel_row INTEGER, created_at TEXT, created_by TEXT);
+CREATE INDEX IF NOT EXISTS pay_records_month ON pay_records (tutor_id, day);
+CREATE TABLE IF NOT EXISTS salary_payments (
+  id {pk}, tutor_id INTEGER NOT NULL REFERENCES tutors(id), month TEXT NOT NULL, paid_on TEXT, amount INTEGER,
+  paid_from TEXT, note TEXT, source TEXT NOT NULL DEFAULT 'app', excel_year INTEGER, excel_row INTEGER,
+  created_at TEXT, created_by TEXT);
+CREATE TABLE IF NOT EXISTS images (
+  id {pk}, kind TEXT NOT NULL, mime TEXT NOT NULL, data TEXT NOT NULL, width INTEGER, height INTEGER, sha TEXT,
+  source TEXT, created_at TEXT, created_by TEXT);
 CREATE TABLE IF NOT EXISTS rates (day TEXT PRIMARY KEY, idr_per_ntd TEXT NOT NULL, fetched_at TEXT, source TEXT);
 CREATE TABLE IF NOT EXISTS change_log (
   id {pk}, at TEXT NOT NULL, user_id INTEGER, who TEXT, entity TEXT NOT NULL, row_id INTEGER, action TEXT NOT NULL,
   before TEXT, after TEXT, undone INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS checkpoints (id {pk}, at TEXT NOT NULL, label TEXT, data TEXT NOT NULL);
 """
+# A row of `students` is ONE COURSE of a person (tutor, subject, class type, price, admin fee, status), like a row of
+# the Excel's Students list; the person (sign-in, contact, parent) is the `users` row. Weekly times and lessons
+# point to the course (their column is still called student_id).
+ADDED_COLUMNS = [("slots", "created_on", "TEXT"),           # (table, column, type), oldest first
+                 ("users", "parent_name", "TEXT"), ("users", "address", "TEXT"), ("users", "birth_date", "TEXT"),
+                 ("users", "level", "TEXT"), ("users", "note", "TEXT"), ("lessons", "edited", "INTEGER"),
+                 # milestone 3: pay before the lesson
+                 ("lessons", "pay_status", "TEXT"), ("lessons", "paid_how", "TEXT"), ("lessons", "payment_id", "INTEGER"),
+                 ("lessons", "paid_at", "TEXT"), ("lessons", "paid_into", "TEXT"), ("lessons", "pay_note", "TEXT"),
+                 # 27 Nov 2026: practice (made-up) people for testing; never in the Excel copy, removed in one step
+                 ("users", "is_practice", "INTEGER")]
+STUDENT_COURSE_COLUMNS = ("id", "user_id", "tutor_id", "class_type", "subject", "price", "admin_fee",
+                          "price_currency", "status", "start_date", "note")
 # Tables in a backup / checkpoint, in an order that respects their links.
-BACKUP_TABLES = ("users", "tutors", "tutor_courses", "course_rates", "students", "rates", "change_log")
+BACKUP_TABLES = ("users", "tutors", "tutor_courses", "course_rates", "students", "slots", "lessons",
+                 "payment_accounts", "payments", "payment_lessons", "pay_records", "salary_payments", "images",
+                 "rates", "change_log")
+# images: the brand logo (Settings → Brand), kept in the database so it works the same online; old ones stay for undo.
+# pay_records: the rows of a tutor's pay that are not app lessons (milestone 4): bonuses and corrections typed in the
+# app (source 'app'), and the rows of the Excel's tutor areas read by the import (source 'excel': lessons, bonuses,
+# corrections; never written back, they are already there). salary_payments: like Excel RECORDS U:Z.
 
 
 def now_utc() -> str:
@@ -99,6 +154,55 @@ class DB:
             if statement.strip():
                 self.run(statement)
         self.commit()
+        # Columns added after a table was first made: add them to an older database (data is kept).
+        for table, column, kind in ADDED_COLUMNS:
+            try:
+                self.run(f"SELECT {column} FROM {table} LIMIT 1")
+            except Exception:
+                self.rollback()
+                self.run(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+                self.commit()
+        self._students_become_courses()
+        self._accounts_become_rows()
+
+    def _accounts_become_rows(self):
+        """Once (27 Nov 2026): the old one-per-line 'accounts' setting becomes a list of account rows."""
+        text = self.setting("accounts")
+        if not text or self.value("SELECT COUNT(*) FROM payment_accounts"):
+            return
+        for name in dict.fromkeys(a.strip() for a in text.splitlines() if a.strip()):
+            self.insert("payment_accounts", {"name": name, "currency": "NTD" if "ntd" in name.lower() else "IDR"})
+        self.commit()
+
+    def _students_become_courses(self):
+        """Once, for a database from before 26 Nov 2026: one person may have several courses. The person details
+        (parent, address, birth date, level) move to the person; `students` keeps only the course."""
+        try:
+            self.run("SELECT parent_name FROM students LIMIT 1")
+        except Exception:
+            self.rollback()
+            return                                          # already done (or a new database)
+        for r in self.all("SELECT user_id, parent_name, address, birth_date, level FROM students"):
+            self.run("UPDATE users SET parent_name = ?, address = ?, birth_date = ?, level = ? WHERE id = ?",
+                     r["parent_name"], r["address"], r["birth_date"], r["level"], r["user_id"])
+        cols = ", ".join(STUDENT_COURSE_COLUMNS)
+        if self.pg:
+            self.run("ALTER TABLE students DROP CONSTRAINT IF EXISTS students_user_id_key")
+            self.run("ALTER TABLE students DROP COLUMN parent_name, DROP COLUMN address, DROP COLUMN birth_date, "
+                     "DROP COLUMN level")
+            self.commit()
+            return
+        self.commit()
+        self.conn.execute("PRAGMA foreign_keys = OFF")
+        self.run("CREATE TABLE students_new (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL "
+                 "REFERENCES users(id), tutor_id INTEGER REFERENCES tutors(id), class_type TEXT, subject TEXT, "
+                 "price INTEGER, admin_fee INTEGER, price_currency TEXT DEFAULT 'IDR', status TEXT DEFAULT 'active', "
+                 "start_date TEXT, note TEXT)")
+        self.run(f"INSERT INTO students_new ({cols}) SELECT {cols} FROM students")
+        self.run("DROP TABLE students")
+        self.run("ALTER TABLE students_new RENAME TO students")
+        self.commit()
+        self.conn.execute("PRAGMA foreign_keys = ON")
 
     # settings: one key/value table, read through here only
     def setting(self, key: str, default=None):

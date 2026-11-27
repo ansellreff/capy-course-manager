@@ -18,6 +18,10 @@ def texts(lang: str) -> dict:
 
 
 def t(key: str, **values) -> str:
-    lang = getattr(g, "lang", "en")
-    text = texts(lang).get(key) or texts("en").get(key) or key
+    return t_in(getattr(g, "lang", "en"), key, **values)
+
+
+def t_in(lang: str, key: str, **values) -> str:
+    """A text in a chosen language (e.g. the salary slip, which has its own language switch)."""
+    text = texts(lang if lang in LANGS else "en").get(key) or texts("en").get(key) or key
     return text.format(**values) if values else text

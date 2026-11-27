@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_month_picker.html" import month_picker with context %}
+{% block title %}{{ t('nav.tutor_pay') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ t('nav.tutor_pay') }}</h1>
+    <p class="muted">{{ label }} · {{ t('tutorpay.intro') }}</p></div>
+</div>
+{{ month_picker(month, link, marks, years, now, label) }}
+<p class="muted small">{{ t('tutorpay.how_to_pay') }}</p>
+
+{% if owed.n %}
+<div class="notice"><strong>{{ t('tutorpay.owed_title', n=owed.n, amount=fmt(owed.amount, 'IDR', g.lang)) }}</strong>
+  <div>{% for m in owed.months %}<a href="{{ url_for('tutorpay.month', month=m) }}">{{ m }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</div></div>
+{% endif %}
+
+{% if before_start %}<p class="notice">{{ t('tutorpay.before_start') }}</p>{% endif %}
+<div class="grid">
+  <div class="stat"><div class="label">{{ t('tutorpay.salary') }}</div><div class="value amount">{% set m = money(total.salary) %}{{ m.main }}<span class="other">{{ m.other }}</span></div></div>
+  <div class="stat"><div class="label">{{ t('tutorpay.paid') }}</div><div class="value amount">{% set m = money(total.paid) %}{{ m.main }}<span class="other">{{ m.other }}</span></div></div>
+  <div class="stat{% if total.left > 0 %} stat-warn{% endif %}"><div class="label">{{ t('tutorpay.left') }}</div><div class="value amount">{% set m = money(total.left if total.left > 0 else 0) %}{{ m.main }}<span class="other">{{ m.other }}</span></div></div>
+  <div class="stat"><div class="label">{{ t('tutorpay.sessions') }}</div><div class="value">{{ num(total.sessions) }}</div></div>
+</div>
+
+<div class="card">
+  {% if rows %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('field.tutor_id') }}</th><th class="num">{{ t('tutorpay.sessions') }}</th><th class="num">{{ t('tutorpay.salary') }}</th>
+      <th class="num">{{ t('tutorpay.paid') }}</th><th class="num">{{ t('tutorpay.left') }}</th><th>{{ t('field.status') }}</th><th>{{ t('tutorpay.action') }}</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr><td data-label="{{ t('field.tutor_id') }}"><a class="row-link" href="{{ url_for('tutorpay.tutor_month', tutor_id=r.id, month=month) }}">{{ r.name }}</a>
+          {% if r.is_practice %}<span class="badge badge-accent">{{ t('practice.badge') }}</span>{% endif %}</td>
+        <td class="num" data-label="{{ t('tutorpay.sessions') }}">{{ num(r.sessions) }}</td>
+        <td class="num" data-label="{{ t('tutorpay.salary') }}">{{ fmt(r.salary, 'IDR', g.lang) }}</td>
+        <td class="num" data-label="{{ t('tutorpay.paid') }}">{{ fmt(r.paid, 'IDR', g.lang) }}</td>
+        <td class="num" data-label="{{ t('tutorpay.left') }}">{{ fmt(r.left, 'IDR', g.lang) if r.left > 0 else '—' }}</td>
+        <td data-label="{{ t('field.status') }}"><span class="badge badge-salary-{{ r.status }}">{{ t('salary_state.' ~ r.status) }}</span></td>
+        <td data-label="{{ t('tutorpay.action') }}"><div class="row-actions">
+          {% if r.left > 0 %}<a class="btn btn-small btn-primary" href="{{ url_for('tutorpay.tutor_month', tutor_id=r.id, month=month, _anchor='pay') }}">{{ t('tutorpay.check_and_pay') }}</a>{% endif %}
+          <a href="{{ url_for('tutorpay.slip_page', tutor_id=r.id, month=month) }}">{{ t('slip.open') }}</a></div></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}
+  <div class="empty"><strong>{{ t('tutorpay.none_title') }}</strong>{{ t('tutorpay.none_text') }}</div>
+  {% endif %}
+</div>
+<p class="muted small">{{ t('tutorpay.rules_note') }}</p>
+{% endblock %}

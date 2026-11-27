@@ -3,7 +3,7 @@
 {% block content %}
 <div class="page-head">
   <div><h1>{{ t('nav.tutors') }}</h1><p class="muted">{{ t('tutors.count', n=tutors|length) }}</p></div>
-  <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('main.edit', entity='tutor') }}">{{ t('tutor.add') }}</a></div>
+  <div class="btn-row"><a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='tutor') }}">{{ t('tutor.add') }}</a></div>
 </div>
 <div class="card">
   {% if tutors %}

@@ -26,6 +26,26 @@
   </div>
 </div>
 <div class="card">
+  <h2>{{ t('excel.title') }}</h2>
+  <p>{{ t('excel.intro') }}</p>
+  {% if source %}<p class="muted small">{{ t('excel.source', name=source) }}</p>{% endif %}
+  <form method="post" action="{{ url_for('data.excel_copy') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-primary" type="submit"{% if not source %} disabled{% endif %}>{{ t('excel.button') }}</button>
+  </form>
+  {% if not source %}<p class="muted small">{{ t('excel.no_source') }}</p>{% endif %}
+</div>
+{% if practice.people %}
+<div class="card">
+  <h2>{{ t('practice.title') }} <span class="badge badge-accent">{{ t('practice.badge') }}</span></h2>
+  <p>{{ t('practice.intro', people=practice.people, lessons=practice.lessons, payments=practice.payments) }}</p>
+  <form method="post" action="{{ url_for('data.remove_practice') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-danger" type="submit">{{ t('practice.remove_button') }}</button>
+  </form>
+</div>
+{% endif %}
+<div class="card">
   <h2>{{ t('data.checkpoints') }}</h2>
   <p class="muted">{{ t('data.checkpoints_intro') }}</p>
   {% if checkpoints %}

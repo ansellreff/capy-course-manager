@@ -1,14 +1,24 @@
 """Import from the CapyCourse Excel file (a downloaded copy of the workbook). READ ONLY: the workbook is opened
 values-only (no macros, no formulas run) and never saved.
 
-Only the TYPED columns are read (docs/capycourse-excel-study.md):
+Only the TYPED columns are read (docs/studies/CAPYCOURSE_EXCEL_STUDY.md):
   CAPYCOURSE SETUP  Teachers A:J (C skipped: automatic) rows 6-55 · Students P:W rows 6-505 · Course rates AK:AN
                     rows 6-25 · Teacher courses AQ:AR rows 6-255 · Settings AC6-AC10, AC17
-  CAPYCOURSE LESSONS  per teacher area only "student" and "paid into", to see who pays into the NTD account."""
+  CAPYCOURSE LESSONS  every row of every tutor area, typed fields only (date, student, kind, sessions, price,
+                      teacher's pay, paid into, note, Received ✓, Received on) = the tutors' pay (milestone 4)
+  CAPYCOURSE RECORDS  Salary payments U:Z (teacher, month, paid on, amount, paid from, note)
+For the check only (never stored): Setup AC11 (year) and AC16 (rate), RECORDS AG6:AS55 (the Excel's own salary
+per teacher per month), so the app's sums can be compared with the Excel's.
+Rows the app itself wrote into the Excel copy ("App #…" in the note, "App · … #…" in Entered by) are not read
+again: they are already in the app."""
+import re
 from datetime import date, datetime
 
-SETUP, LESSONS = "CAPYCOURSE SETUP", "CAPYCOURSE LESSONS"
+SETUP, LESSONS, RECORDS = "CAPYCOURSE SETUP", "CAPYCOURSE LESSONS", "CAPYCOURSE RECORDS"
 AREAS, AREA_WIDTH, LESSON_FIRST, LESSON_LAST = 30, 14, 6, 1505
+PAY_FIRST, PAY_LAST = 6, 1005
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+APP_MARK = re.compile(r"App #\d+|App · .*#\d+")          # written by the app (excel_export.py): skip on import
 
 
 def _text(v) -> str:
@@ -31,10 +41,14 @@ def _amount(v) -> int | None:
 
 
 def _day(v) -> str | None:
+    """A date cell -> ISO. A plain number is an Excel date number too (Excel's own formulas count it as a date)."""
     if isinstance(v, datetime):
         return v.date().isoformat()
     if isinstance(v, date):
         return v.isoformat()
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and 1 <= v < 2958466:
+        from datetime import timedelta
+        return (date(1899, 12, 30) + timedelta(days=int(v))).isoformat()
     return None
 
 
@@ -77,23 +91,154 @@ def read_workbook(file) -> dict:
                 problems.append(("import.unknown_tutor", name))
             students.append({"name": name, "tutor": tutor, "class_type": _text(r[2]) or None,
                              "price": _amount(r[3]), "admin_fee": _amount(r[4]),
-                             "status": "stopped" if _text(r[5]) == "No" else "active",
+                             "status": {"no": "stopped", "break": "break"}.get(_text(r[5]).lower(), "active"),
                              "subject": _text(r[6]) or None, "note": _text(r[7]) or None, "price_currency": "IDR"})
         rates = []
         for r in _rows(ws, 6, 25, 37, 40):                         # AK:AN
             if _text(r[0]) and _text(r[1]):
                 rates.append({"subject": _text(r[0]), "class_type": _text(r[1]), "price": _amount(r[2]),
                               "admin_fee": _amount(r[3])})
-        cell = {row: r[0] for row, r in zip(range(6, 18), _rows(ws, 6, 17, 29, 29))}   # AC6:AC17
+        cell = {row: r[0] for row, r in zip(range(6, 23), _rows(ws, 6, 22, 29, 29))}   # AC6:AC22
         settings = {"admin_fee_default": _amount(cell.get(6)), "start_date": _day(cell.get(7)),
                     "school_name": _text(cell.get(8)) or None, "slip_footer": _text(cell.get(9)) or None,
-                    "signed_by": _text(cell.get(10)) or None}
+                    "signed_by": _text(cell.get(10)) or None, "slip_footer_en": _text(cell.get(18)) or None,
+                    # 0.6: the slip's titles, the tagline and the contact line (typed in the app or in the Excel)
+                    "slip_title_id": _text(cell.get(19)) or None, "slip_title_en": _text(cell.get(20)) or None,
+                    "tagline": _text(cell.get(21)) or None, "contact_line": _text(cell.get(22)) or None}
         ntd_account = _text(cell.get(17))
+        year = _amount(cell.get(11))
+        rate = cell.get(16) if isinstance(cell.get(16), (int, float)) and not isinstance(cell.get(16), bool) else None
+        month_names = [_text(r[0]) for r in _rows(ws, 6, 17, 34, 34)]                  # AH6:AH17
+        if len([m for m in month_names if m]) != 12:
+            month_names = list(MONTHS)
+        # the payment accounts: names from Setup AF6:AF15 (Excel works them out from BANK ACCOUNT), details from the
+        # typed block Setup AV:AZ (account, bank, account number, holder, currency) once the Excel has it
+        details = {}
+        for r in _rows(ws, 6, 25, 48, 52):
+            if _text(r[0]):
+                details[_text(r[0]).casefold()] = {"bank": _text(r[1]) or None, "account_number": _text(r[2]) or None,
+                                                   "holder": _text(r[3]) or None,
+                                                   "currency": (_text(r[4]) or "").upper() or None}
+        names = list(dict.fromkeys(_text(r[0]) for r in _rows(ws, 6, 15, 32, 32) if _text(r[0])))
+        names += [n for n in (_text(r[0]) for r in _rows(ws, 6, 25, 48, 48) if _text(r[0])) if n not in names]
+        accounts = []
+        for n in names:
+            d = dict(details.get(n.casefold(), {}))
+            if not d.get("currency"):
+                d["currency"] = "NTD" if ntd_account and n.casefold() == ntd_account.casefold() else "IDR"
+            accounts.append({"name": n, **d})
         if ntd_account and LESSONS in wb.sheetnames:
             _mark_ntd_students(wb[LESSONS], students, ntd_account)
-        return {"tutors": tutors, "students": students, "rates": rates, "settings": settings, "problems": problems}
+        pay_rows = _pay_rows(wb[LESSONS]) if LESSONS in wb.sheetnames else []
+        salary, summary = ([], {})
+        if RECORDS in wb.sheetnames:
+            salary, summary = _salary_rows(wb[RECORDS], month_names, year)
+        return {"tutors": tutors, "students": students, "rates": rates, "settings": settings, "accounts": accounts,
+                "problems": problems, "pay_rows": pay_rows, "salary": salary, "year": year, "rate": rate,
+                "ntd_account": ntd_account, "summary": summary, "logo": slip_logo(file)}
     finally:
         wb.close()
+
+
+def slip_logo(file) -> str | None:
+    """The logo picture of the Excel's CAPYCOURSE SLIP (its drawing), checked and made smaller like an uploaded logo,
+    as base64 text; None when there is none or it can't be read. The app takes it only while it has no logo."""
+    import base64
+    import zipfile
+    from .brand import process_logo
+    from .excel_export import SLIP, sheet_paths
+    from .excel_slip import drawing_path, image_target, resolve
+    try:
+        if hasattr(file, "seek"):
+            file.seek(0)
+        with zipfile.ZipFile(file) as z:
+            sheet = sheet_paths(z).get(SLIP)
+            found = drawing_path(set(z.namelist()), z.read, sheet) if sheet else None
+            if not found:
+                return None
+            target = image_target(z.read(found[1]).decode("utf-8"))
+            if not target:
+                return None
+            raw = z.read(resolve(found[0], target))
+        return base64.b64encode(process_logo(raw)[0]).decode("ascii")
+    except Exception:                               # no logo is fine: the import goes on without it
+        return None
+
+
+def _number(v):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    return int(v) if float(v).is_integer() else float(v)
+
+
+def _pay_rows(ws) -> list[dict]:
+    """Every filled row of every tutor area (like RECORDS: date, student, kind or teacher's pay typed, and a
+    teacher in row 1). `app` = written by the app itself (only counted in the check, never stored again)."""
+    out, teachers = [], []
+    for i, row in enumerate(_rows(ws, 1, LESSON_LAST, 2, 1 + AREAS * AREA_WIDTH), start=1):
+        if i == 1:
+            teachers = [_text(row[s * AREA_WIDTH]) for s in range(AREAS)]
+            continue
+        if i < LESSON_FIRST:
+            continue
+        for s, teacher in enumerate(teachers):
+            if not teacher:
+                continue
+            b = s * AREA_WIDTH
+            day, student, kind, pay = _day(row[b]), _text(row[b + 1]), _text(row[b + 2]), _number(row[b + 5])
+            if not (day or student or kind or pay is not None or _text(row[b])):
+                continue
+            note, entered = _text(row[b + 7]), _text(row[b + 10])
+            out.append({"area": s, "row": i, "tutor": teacher, "day": day, "student": student or None,
+                        "kind": kind or "Lesson", "sessions": _number(row[b + 3]), "price": _number(row[b + 4]),
+                        "pay": pay, "paid_into": _text(row[b + 6]) or None, "note": note or None,
+                        "received": 1 if _text(row[b + 11]) else 0, "received_on": _day(row[b + 12]),
+                        "app": bool(APP_MARK.search(note) or (entered.startswith("App") and APP_MARK.search(entered)))})
+    return out
+
+
+def _salary_rows(ws, month_names: list[str], year) -> tuple[list[dict], dict]:
+    """RECORDS U:Z salary payments (+ AE Entered by), and the Excel's own salary per teacher per month (AG6:AS55)."""
+    out = []
+    for i, r in enumerate(_rows(ws, PAY_FIRST, PAY_LAST, 21, 31), start=PAY_FIRST):
+        teacher = _text(r[0])
+        if not teacher:
+            continue
+        month = _text(r[1])
+        m = next((n for n, name in enumerate(month_names, start=1) if name.casefold() == month.casefold()), None)
+        entered = _text(r[10])
+        out.append({"row": i, "tutor": teacher, "month": f"{year}-{m:02d}" if (m and year) else None,
+                    "paid_on": _day(r[2]), "amount": _amount(r[3]), "paid_from": _text(r[4]) or None,
+                    "note": _text(r[5]) or None, "app": bool(entered.startswith("App") and APP_MARK.search(entered))})
+    summary = {}
+    for r in _rows(ws, 6, 55, 33, 45):                                      # AG teacher, AH:AS Jan..Dec
+        if _text(r[0]):
+            summary[_text(r[0])] = [float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
+                                    for v in r[1:13]]
+    return out, summary
+
+
+def check_pay(data: dict) -> list[dict]:
+    """The app's rules on the workbook's own rows must give the Excel's own salary per teacher per month (RECORDS
+    Summary). Returns the differences (teacher, month, app, excel); empty = the same."""
+    from .tutor_pay import Rules
+    if not data.get("summary") or not data.get("year"):
+        return []
+    rules = Rules.from_workbook(data, data.get("rate") or 0)
+    sums: dict[tuple, float] = {}
+    for r in data["pay_rows"]:
+        if not r["day"] or not r["day"].startswith(str(data["year"])):
+            continue
+        row = rules.row(r["tutor"], r["kind"], r["student"], r["sessions"], r["price"], r["pay"], r["paid_into"])
+        k = (r["tutor"].casefold(), int(r["day"][5:7]))
+        sums[k] = sums.get(k, 0) + row["pay"]
+    out = []
+    for teacher, months in data["summary"].items():
+        for m, excel in enumerate(months, start=1):
+            app = sums.get((teacher.casefold(), m), 0)
+            if abs(app - excel) > 1:                    # 1 rupiah: Excel keeps decimals of NTD amounts
+                out.append({"tutor": teacher, "month": f"{data['year']}-{m:02d}", "app": app, "excel": excel})
+    return out
 
 
 def _mark_ntd_students(ws, students, ntd_account):
@@ -152,7 +297,126 @@ def plan(db, data: dict) -> dict:
                                                    ("price", "admin_fee"))})
     for kind in ("tutors", "students", "rates"):
         out[f"n_{kind}"] = {a: sum(x["action"] == a for x in out[kind]) for a in ("new", "update", "same")}
+    out["pay"] = pay_plan(db, data)
+    out["pay_check"] = check_pay(data)
     return out
+
+
+PAY_FIELDS = ("day", "kind", "student_name", "sessions", "price", "pay", "paid_into", "note", "received",
+              "received_on")
+SALARY_FIELDS = ("month", "paid_on", "amount", "paid_from", "note")
+
+
+def _pay_values(r: dict) -> dict:
+    return {"day": r["day"], "kind": r["kind"], "student_name": r["student"], "sessions": r["sessions"],
+            "price": r["price"], "pay": r["pay"], "paid_into": r["paid_into"], "note": r["note"],
+            "received": r["received"], "received_on": r["received_on"]}
+
+
+def _same(a, b) -> bool:
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return float(a) == float(b)
+    return (a if a != "" else None) == (b if b != "" else None)
+
+
+def pay_plan(db, data: dict) -> dict:
+    """The Excel's pay rows and salary payments of its year: new / changed / same / gone (gone = deleted in the
+    Excel since the last import; older years are never touched). Rows written by the app are skipped."""
+    year = data.get("year")
+    out = {"rows": {"new": 0, "update": 0, "same": 0, "gone": 0, "app": 0},
+           "salary": {"new": 0, "update": 0, "same": 0, "gone": 0, "app": 0}, "unknown_tutors": []}
+    if not year:
+        return out
+    names = {r["name"].casefold() for r in db.all("SELECT u.name FROM tutors t JOIN users u ON u.id = t.user_id")}
+    names |= {t["name"].casefold() for t in data["tutors"]}
+    have = {(r["tutor"].casefold(), r["excel_row"]): r for r in db.all(
+        "SELECT p.*, u.name AS tutor FROM pay_records p JOIN tutors t ON t.id = p.tutor_id "
+        "JOIN users u ON u.id = t.user_id WHERE p.source = 'excel' AND p.excel_year = ?", year)}
+    seen = set()
+    for r in data.get("pay_rows", []):
+        if r["app"]:
+            out["rows"]["app"] += 1
+            continue
+        if r["tutor"].casefold() not in names:
+            if r["tutor"] not in out["unknown_tutors"]:
+                out["unknown_tutors"].append(r["tutor"])
+            continue
+        k = (r["tutor"].casefold(), r["row"])
+        seen.add(k)
+        old = have.get(k)
+        new = _pay_values(r)
+        out["rows"]["new" if old is None else "same" if all(_same(old[f], new[f]) for f in PAY_FIELDS)
+                    else "update"] += 1
+    out["rows"]["gone"] = len(set(have) - seen)
+    have = {r["excel_row"]: r for r in db.all("SELECT * FROM salary_payments WHERE source = 'excel' "
+                                              "AND excel_year = ?", year)}
+    seen = set()
+    for r in data.get("salary", []):
+        if r["app"]:
+            out["salary"]["app"] += 1
+            continue
+        if r["tutor"].casefold() not in names:
+            if r["tutor"] not in out["unknown_tutors"]:
+                out["unknown_tutors"].append(r["tutor"])
+            continue
+        seen.add(r["row"])
+        old = have.get(r["row"])
+        out["salary"]["new" if old is None else "same" if all(_same(old[f], r[f]) for f in SALARY_FIELDS)
+                      else "update"] += 1
+    out["salary"]["gone"] = len(set(have) - seen)
+    return out
+
+
+def apply_pay(db, data: dict, tutor_id: dict) -> dict:
+    """Write the Excel's pay rows and salary payments of its year (source 'excel'): add new ones, update changed
+    ones, remove the ones deleted in the Excel (only rows this import itself made, of that same year)."""
+    from .db import now_utc
+    year = data.get("year")
+    if not year:
+        return {"rows": 0, "salary": 0}
+    courses = {}
+    for c in db.all("SELECT s.id, s.tutor_id, u.name FROM students s JOIN users u ON u.id = s.user_id ORDER BY s.id"):
+        courses.setdefault((c["tutor_id"], c["name"].casefold()), c["id"])
+    have = {(r["tutor_id"], r["excel_row"]): r["id"] for r in db.all(
+        "SELECT id, tutor_id, excel_row FROM pay_records WHERE source = 'excel' AND excel_year = ?", year)}
+    keep, n = set(), 0
+    for r in data.get("pay_rows", []):
+        tid = tutor_id.get(r["tutor"].casefold())
+        if r["app"] or not tid:
+            continue
+        values = {**_pay_values(r), "tutor_id": tid, "excel_area": r["area"],
+                  "student_id": courses.get((tid, (r["student"] or "").casefold()))}
+        k = (tid, r["row"])
+        keep.add(k)
+        if k in have:
+            db.update("pay_records", have[k], values)
+        else:
+            db.insert("pay_records", {**values, "source": "excel", "excel_year": year, "excel_row": r["row"],
+                                      "created_at": now_utc(), "created_by": "import"})
+        n += 1
+    for k, rid in have.items():
+        if k not in keep:
+            db.run("DELETE FROM pay_records WHERE id = ? AND source = 'excel'", rid)
+    have = {r["excel_row"]: r["id"] for r in db.all(
+        "SELECT id, excel_row FROM salary_payments WHERE source = 'excel' AND excel_year = ?", year)}
+    keep, m = set(), 0
+    for r in data.get("salary", []):
+        tid = tutor_id.get(r["tutor"].casefold())
+        if r["app"] or not tid or not r["month"]:
+            continue
+        values = {f: r[f] for f in SALARY_FIELDS}
+        values["tutor_id"] = tid
+        keep.add(r["row"])
+        if r["row"] in have:
+            db.update("salary_payments", have[r["row"]], values)
+        else:
+            db.insert("salary_payments", {**values, "source": "excel", "excel_year": year, "excel_row": r["row"],
+                                          "created_at": now_utc(), "created_by": "import"})
+        m += 1
+    for row, sid in have.items():
+        if row not in keep:
+            db.run("DELETE FROM salary_payments WHERE id = ? AND source = 'excel'", sid)
+    return {"rows": n, "salary": m}
 
 
 def apply(db, data: dict, user: dict) -> dict:
@@ -166,6 +430,13 @@ def apply(db, data: dict, user: dict) -> dict:
     for key, value in data["settings"].items():
         if value is not None:
             db.set_setting(key, value)
+    from .brand import add_logo, logo_id
+    if data.get("logo") and not logo_id(db):                  # the Excel slip's logo, while the app has none
+        import base64
+        db.set_setting("logo_id", add_logo(db, base64.b64decode(data["logo"]), "import", source="excel"))
+    from .accounts import upsert_from_excel
+    for acc in data.get("accounts", []):
+        upsert_from_excel(db, acc["name"], {k: acc.get(k) for k in ("bank", "account_number", "holder", "currency")})
     tutor_id = {}
     for t in data["tutors"]:
         row = db.one("SELECT t.id, t.user_id FROM tutors t JOIN users u ON u.id = t.user_id WHERE lower(u.name) = ?",
@@ -185,21 +456,33 @@ def apply(db, data: dict, user: dict) -> dict:
             for c in t["courses"]:
                 db.insert("tutor_courses", {"tutor_id": tid, "subject": c})
         tutor_id[t["name"].casefold()] = tid
+    # Students: one PERSON per name (one sign-in), one COURSE per Excel row (name + tutor), owner 26 Nov 2026 (Q1a)
+    touched = set()
     for s in data["students"]:
         tid = tutor_id.get(s["tutor"].casefold())
-        row = db.one("SELECT s.id, s.user_id FROM students s JOIN users u ON u.id = s.user_id "
-                     "WHERE lower(u.name) = ? AND " + ("s.tutor_id = ?" if tid else "s.tutor_id IS NULL"),
-                     s["name"].lower(), *([tid] if tid else []))
+        uid = db.value("SELECT id FROM users WHERE role = 'student' AND lower(name) = ?", s["name"].lower())
+        if uid is None:
+            uid = db.insert("users", {"role": "student", "name": s["name"], "code": new_code(db),
+                                      "created_at": now_utc()})
+        else:
+            db.update("users", uid, {"name": s["name"]})
+        cid = db.value("SELECT id FROM students WHERE user_id = ? AND " +
+                       ("tutor_id = ?" if tid else "tutor_id IS NULL"), uid, *([tid] if tid else []))
         fields = {k: s[k] for k in ("class_type", "price", "admin_fee", "status", "subject", "note", "price_currency")}
         fields["tutor_id"] = tid
-        if row:
-            db.update("users", row["user_id"], {"name": s["name"], "active": 0 if s["status"] == "stopped" else 1})
-            db.update("students", row["id"], fields)
+        if cid:
+            db.update("students", cid, fields)
         else:
-            uid = db.insert("users", {"role": "student", "name": s["name"], "code": new_code(db),
-                                      "active": 0 if s["status"] == "stopped" else 1, "created_at": now_utc()})
             db.insert("students", {**fields, "user_id": uid})
-    counts = {"tutors": len(data["tutors"]), "students": len(data["students"]), "rates": len(data["rates"])}
+        touched.add(uid)
+    from .edit import update_person_active
+    for uid in touched:
+        update_person_active(db, uid)
+    known = {r["name"].casefold(): r["id"] for r in db.all("SELECT t.id, u.name FROM tutors t "
+                                                           "JOIN users u ON u.id = t.user_id")}
+    paid = apply_pay(db, data, known)
+    counts = {"tutors": len(data["tutors"]), "students": len(touched), "courses": len(data["students"]),
+              "rates": len(data["rates"]), "pay_rows": paid["rows"], "salary": paid["salary"]}
     db.insert("change_log", {"at": now_utc(), "user_id": user["id"], "who": user["name"], "entity": "import",
                              "action": "import", "after": str(counts)})
     db.commit()

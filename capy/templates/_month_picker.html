@@ -1,0 +1,34 @@
+{#- Choose a month (owner, 27 Nov 2026: "previous / next only makes it hard to navigate"): ‹ and › for the month next
+    door, the month's name opens a year-by-year grid of months to jump to directly, and "This month".
+    current: '2026-10'; link(month) -> url; marks: {month: 'left' | 'paid' | 'data'}; years: [2025, 2026];
+    now: this month; what: the text key of "this month" / "this week". -#}
+{% macro month_picker(current, link, marks, years, now, label, this_label=None, this_url=None, prev_url=None, next_url=None, show_this=None) -%}
+{%- set prev_m = (current[:4]|int - 1)|string ~ '-12' if current[5:] == '01' else current[:5] ~ '%02d'|format(current[5:]|int - 1) -%}
+{%- set next_m = (current[:4]|int + 1)|string ~ '-01' if current[5:] == '12' else current[:5] ~ '%02d'|format(current[5:]|int + 1) -%}
+<div class="period-nav">
+  <a class="btn btn-icon" href="{{ prev_url or link(prev_m) }}" aria-label="{{ t('picker.prev') }}">‹</a>
+  <details class="month-picker">
+    <summary class="btn"><svg class="icon" aria-hidden="true"><use href="#i-schedule"/></svg><span>{{ label }}</span><span class="caret" aria-hidden="true">▾</span></summary>
+    <div class="month-panel">
+      <p class="small muted">{{ t('picker.help') }}</p>
+      {% for y in years|reverse %}
+      <div class="month-year">
+        <h3>{{ y }}</h3>
+        <div class="month-grid">
+          {% for i in range(1, 13) %}{% set m = y ~ '-' ~ '%02d'|format(i) %}
+          <a class="month-tile{% if marks.get(m) %} mark-{{ marks[m] }}{% endif %}{% if m == now %} is-now{% endif %}" href="{{ link(m) }}"{% if m == current %} aria-current="true"{% endif %}>
+            {{- t('month_short.' ~ i) }}{% if marks.get(m) %}<span class="dot" aria-hidden="true"></span><span class="sr-only"> · {{ t('picker.mark_' ~ marks[m]) }}</span>{% endif %}</a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      {% if marks %}<p class="month-legend small"><span class="mark-left"><span class="dot"></span>{{ t('picker.mark_left') }}</span>
+        <span class="mark-paid"><span class="dot"></span>{{ t('picker.mark_paid') }}</span>
+        <span class="mark-data"><span class="dot"></span>{{ t('picker.mark_data') }}</span></p>{% endif %}
+    </div>
+  </details>
+  <a class="btn btn-icon" href="{{ next_url or link(next_m) }}" aria-label="{{ t('picker.next') }}">›</a>
+  {% set this_shown = (current != now) if show_this is none else show_this %}
+  {% if this_shown %}<a class="btn" href="{{ this_url or link(now) }}">{{ this_label or t('tutorpay.this_month') }}</a>{% endif %}
+</div>
+{%- endmacro %}

@@ -1,17 +1,48 @@
 """Data page (admin tutor): import from the CapyCourse Excel file, download a backup, restore a backup or a
 checkpoint. Every step shows a preview first; a checkpoint is made before anything is written."""
 import json
+import os
+from datetime import date, datetime
 
-from flask import Blueprint, Response, current_app, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, Response, current_app, flash, g, redirect, render_template, request, send_file, url_for
 from itsdangerous import BadSignature, URLSafeSerializer
 
 from .auth import login_required
 from .backup import check_backup, checkpoints, counts, make_checkpoint, restore, snapshot
 from .db import get_db
+from .excel_export import export, newest, verify
 from .i18n import t
 from .importer import apply, plan, read_workbook
 
 bp = Blueprint("data", __name__, url_prefix="/data")
+
+
+def excel_dir() -> str:
+    return current_app.config.get("EXCEL_DIR") or os.path.join(os.path.dirname(current_app.root_path), "excel")
+
+
+def source_dir() -> str:
+    return os.path.join(excel_dir(), "source")
+
+
+@bp.post("/excel")
+@login_required("admin")
+def excel_copy():
+    """The updated Excel copy: the app's data written into a copy of the newest source workbook, then checked.
+    A copy that fails the check is not handed out."""
+    source = newest(source_dir())
+    if not source:
+        flash(t("excel.no_source"), "error")
+        return redirect(url_for("data.page"))
+    out = os.path.join(excel_dir(), "exports", f"capycourse_export_{datetime.now():%Y-%m-%d_%H%M%S}.xlsx")
+    db = get_db()
+    report = export(db, source, out)
+    problems = verify(db, out, source)
+    if problems:
+        os.remove(out)                              # only the copy just made, known by its exact name
+        flash(t("excel.check_failed", n=len(problems)), "error")
+        return redirect(url_for("data.page"))
+    return send_file(out, as_attachment=True, download_name=os.path.basename(out))
 
 
 def _signer(kind: str) -> URLSafeSerializer:
@@ -21,7 +52,25 @@ def _signer(kind: str) -> URLSafeSerializer:
 @bp.get("/")
 @login_required("admin")
 def page():
-    return render_template("data.html", checkpoints=checkpoints(get_db()))
+    from .practice import practice_counts
+    source = newest(source_dir()) if not os.environ.get("VERCEL") else None
+    return render_template("data.html", checkpoints=checkpoints(get_db()), practice=practice_counts(get_db()),
+                           source=os.path.basename(source) if source else None)
+
+
+@bp.post("/practice/remove")
+@login_required("admin")
+def remove_practice():
+    """Remove the practice data: first a confirm page with the counts, then (confirm=yes) a checkpoint and the
+    removal of exactly the practice rows."""
+    from .practice import practice_counts, remove_practice_data
+    db = get_db()
+    if request.form.get("confirm") != "yes":
+        return render_template("practice_remove.html", n=practice_counts(db))
+    make_checkpoint(db, t("checkpoint.before_practice_removed"))
+    n = remove_practice_data(db, g.user)
+    flash(t("practice.removed", **n), "success")
+    return redirect(url_for("data.page"))
 
 
 @bp.post("/import")
@@ -39,6 +88,10 @@ def import_preview():
     if data.get("error"):
         flash(t(data["error"]), "error")
         return redirect(url_for("data.page"))
+    if not os.environ.get("VERCEL"):            # on this PC: keep it as the newest source for the updated copy
+        os.makedirs(source_dir(), exist_ok=True)
+        f.stream.seek(0)
+        f.save(os.path.join(source_dir(), f"capycourse_source_{date.today().isoformat()}.xlsx"))
     return render_template("import_preview.html", p=plan(get_db(), data), data=data,
                            payload=_signer("import").dumps(data))
 
@@ -54,7 +107,10 @@ def import_save():
     db = get_db()
     make_checkpoint(db, t("checkpoint.before_import"))
     n = apply(db, data, g.user)
-    flash(t("import.done", tutors=n["tutors"], students=n["students"], rates=n["rates"]), "success")
+    flash(t("import.done", tutors=n["tutors"], students=n["students"], courses=n["courses"], rates=n["rates"]),
+          "success")
+    if n.get("pay_rows") or n.get("salary"):
+        flash(t("import.done_pay", rows=n["pay_rows"], salary=n["salary"]), "success")
     return redirect(url_for("main.students"))
 
 

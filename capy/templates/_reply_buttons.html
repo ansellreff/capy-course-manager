@@ -1,0 +1,6 @@
+{#- The student's answer to one coming lesson (l). Used on Home and My lessons. -#}
+<form method="post" action="{{ url_for('main.lesson_reply', row_id=l.id) }}" class="reply-buttons">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="back" value="{{ request.path }}">
+  <button class="btn{% if l.reply == 'confirmed' %} btn-primary{% endif %}" name="answer" value="confirmed" type="submit">{{ t('reply.confirm') }}</button>
+  <button class="btn{% if l.reply == 'declined' %} btn-danger{% endif %}" name="answer" value="declined" type="submit">{{ t('reply.decline') }}</button>
+</form>

@@ -1,7 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{{ t('import.preview_title') }}{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>{{ t('import.preview_title') }}</h1><p class="muted">{{ t('import.preview_intro') }}</p></div></div>
+<div class="page-head"><div><h1>{{ t('import.preview_title') }}</h1><p class="muted">{{ t('import.preview_intro') }}</p></div>
+  <form method="post" action="{{ url_for('data.import_save') }}" class="btn-row">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="payload" value="{{ payload }}">
+    <button class="btn btn-primary" type="submit">{{ t('import.save') }}</button>
+  </form>
+</div>
+<div class="notice"><strong>{{ t('import.not_saved_yet') }}</strong></div>
 <div class="grid">
   {% for kind in ('tutors', 'students', 'rates') %}
   <div class="stat"><div class="label">{{ t('import.kind.' ~ kind) }}</div>
@@ -9,6 +15,25 @@
     <div class="muted small">{{ t('import.counts', new=p['n_' ~ kind].new, update=p['n_' ~ kind].update, same=p['n_' ~ kind].same) }}</div></div>
   {% endfor %}
 </div>
+{% if data.year %}
+<div class="card">
+  <h2>{{ t('import.pay_title', year=data.year) }}</h2>
+  <div class="grid">
+    <div class="stat"><div class="label">{{ t('import.pay_rows') }}</div><div class="value">{{ data.pay_rows|rejectattr('app')|list|length }}</div>
+      <div class="muted small">{{ t('import.counts_gone', new=p.pay.rows.new, update=p.pay.rows.update, same=p.pay.rows.same, gone=p.pay.rows.gone) }}</div></div>
+    <div class="stat"><div class="label">{{ t('import.salary_rows') }}</div><div class="value">{{ data.salary|rejectattr('app')|list|length }}</div>
+      <div class="muted small">{{ t('import.counts_gone', new=p.pay.salary.new, update=p.pay.salary.update, same=p.pay.salary.same, gone=p.pay.salary.gone) }}</div></div>
+  </div>
+  {% if p.pay.rows.app or p.pay.salary.app %}<p class="muted small">{{ t('import.app_rows_skipped', n=p.pay.rows.app + p.pay.salary.app) }}</p>{% endif %}
+  {% if p.pay.unknown_tutors %}<p class="notice">{{ t('import.pay_unknown_tutors', names=p.pay.unknown_tutors|join(', ')) }}</p>{% endif %}
+  {% if p.pay_check %}
+  <div class="notice"><strong>{{ t('import.pay_check_differs', n=p.pay_check|length) }}</strong>
+    <ul>{% for d in p.pay_check[:20] %}<li>{{ d.tutor }} · {{ d.month }}: {{ t('import.pay_check_line', app=fmt(d.app, 'IDR', g.lang), excel=fmt(d.excel, 'IDR', g.lang)) }}</li>{% endfor %}</ul></div>
+  {% else %}
+  <p class="flash flash-success">{{ t('import.pay_check_ok') }}</p>
+  {% endif %}
+</div>
+{% endif %}
 {% if data.problems %}
 <div class="notice"><strong>{{ t('import.problems') }}</strong>
   <ul>{% for key, name in data.problems %}<li>{{ t(key, name=name) }}</li>{% endfor %}</ul></div>

@@ -1,0 +1,204 @@
+r"""Screenshots of every page type, PC and phone, light and dark (guideline chapter 8: after every UI change).
+
+Runs a separate copy of the app on 127.0.0.1:5056 with a TEMPORARY database and made-up test records (never the
+owner's data), and drives Microsoft Edge (already in Windows) headless through Playwright from the project .venv.
+Usage: .venv\Scripts\python.exe scripts\take_screenshots.py <output folder>
+"""
+import os
+import sys
+import tempfile
+import threading
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+os.environ.pop("VERCEL", None)
+os.environ.pop("DATABASE_URL", None)
+
+from playwright.sync_api import sync_playwright  # noqa: E402
+from werkzeug.serving import make_server  # noqa: E402
+
+from capy import create_app  # noqa: E402
+
+PORT = 5056
+BASE = f"http://127.0.0.1:{PORT}"
+PAGES = [("home", "/"), ("schedule", "/schedule"), ("lesson", "/lessons/1"), ("to_report", "/to-report"),
+         ("report_form", "/edit/report/1"), ("payments", "/payments"), ("students", "/students"),
+         ("student", "/students/4"), ("course_form", "/edit/course/1"), ("tutors", "/tutors"), ("tutor", "/tutors/1"),
+         ("rates", "/rates"), ("account_form", "/edit/account/new"), ("lesson_form", "/edit/lesson/1"), ("data", "/data/"), ("profile", "/profile"), ("guide", "/guide"),
+         ("settings", "/settings"), ("pay_settings_form", "/edit/pay_settings/1")]
+from datetime import date as _date  # noqa: E402
+MONTH = _date.today().isoformat()[:7]
+PAGES += [("tutor_pay", "/tutor-pay"), ("tutor_month", f"/tutor-pay/1/{MONTH}"),
+          ("slip_id", f"/tutor-pay/1/{MONTH}/slip?lang=id"), ("slip_en", f"/tutor-pay/1/{MONTH}/slip?lang=en"),
+          ("salary_form", f"/edit/salary/new?tutor=1&month={MONTH}"), ("correction_form", "/edit/correction/new?tutor=1"),
+          ("brand_form", "/edit/brand/1"), ("logo", "/settings/logo"), ("slip_designer", "/edit/slip_layout/1")]
+STUDENT_PAGES = [("student_home", "/"), ("my_lessons", "/my-lessons"), ("pay", "/pay")]
+TUTOR_PAGES = [("tutor_home", "/"), ("my_pay", "/my-pay"), ("tutor_own_month", f"/tutor-pay/1/{MONTH}"),
+               ("tutor_student", "/students/4"), ("tutor_students", "/students")]
+
+
+def make_png(width: int, height: int) -> bytes:
+    """A plain made-up picture standing in for a payment proof."""
+    import struct
+    import zlib
+    raw = b"".join(b"\x00" + bytes((200, 210, 225)) * width for _ in range(height))
+
+    def chunk(kind, data):
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def seed(app):
+    """Made-up test records only: people with courses (one with two tutors), lessons, one proof waiting."""
+    from werkzeug.security import generate_password_hash
+    from capy.db import get_db, now_utc
+    from capy import storage
+    with app.app_context():
+        db = get_db()
+        db.insert("users", {"role": "admin", "name": "Test Owner", "email": "owner@example.com", "code": "TESTADM1",
+                            "password_hash": generate_password_hash("screens123"), "created_at": now_utc()})
+        for i, (name, course, free) in enumerate([("Test Tutor A", "English", 0), ("Test Tutor B", "Mandarin", 1)]):
+            uid = db.insert("users", {"role": "tutor", "name": name, "code": f"TESTTUT{i}", "created_at": now_utc(),
+                                      "password_hash": generate_password_hash("screens123")})
+            tid = db.insert("tutors", {"user_id": uid, "slip_name": name, "admin_fee_free": free, "bank": "BCA",
+                                       "account_number": "0000", "account_holder": name, "started_on": "2026-01-05"})
+            db.insert("tutor_courses", {"tutor_id": tid, "subject": course})
+        people = [("Test Student One", [(1, "English", "Private", None, None, "IDR", "active"),
+                                        (2, "Mandarin", "Group", None, None, "IDR", "active")]),
+                  ("Test Student Two with a much longer name", [(1, None, "Kids", 60000, None, "IDR", "break")]),
+                  ("Test Student Three", [(2, None, "Group", 400, 30, "NTD", "active")]),
+                  ("Test Student Four", [(None, None, "Private", None, None, "IDR", "stopped")])]
+        for i, (name, courses) in enumerate(people):
+            uid = db.insert("users", {"role": "student", "name": name, "code": f"TESTSTU{i}", "created_at": now_utc(),
+                                      "level": "SMA 2", "parent_name": "Test Parent",
+                                      **({"password_hash": generate_password_hash("screens123")} if i == 0 else {})})
+            for tid, subject, ct, price, admin, cur, status in courses:
+                db.insert("students", {"user_id": uid, "tutor_id": tid, "subject": subject, "class_type": ct,
+                                       "price": price, "admin_fee": admin, "price_currency": cur, "status": status})
+        db.set_setting("payment_info", "BCA 000 000 0000\na.n. Capy Course (made-up)")
+        db.insert("payment_accounts", {"name": "Capycourse IDR (test account 1)", "bank": "BCA", "account_number": "0001112223", "holder": "Test Owner", "currency": "IDR", "show_students": 1})
+        db.insert("payment_accounts", {"name": "Capycourse NTD (test account 2)", "currency": "NTD", "show_students": 1})
+        # weekly times (made two weeks ago), the lessons from them, one reported, one "can't come"
+        from datetime import date, timedelta
+        from capy import schedule
+        start = (date.today() - timedelta(days=14)).isoformat()
+        for sid, wd, at in ((1, 0, "16:00"), (1, 3, "16:00"), (3, 1, "18:30"), (3, 4, "09:00")):
+            db.insert("slots", {"student_id": sid, "weekday": wd, "start_time": at, "minutes": 60, "tz": "+7",
+                                "active": 1, "created_on": start})
+        schedule.make_lessons(db, date.today() - timedelta(days=7), date.today() + timedelta(days=28))
+        past = db.all("SELECT id FROM lessons WHERE start_utc < ? ORDER BY start_utc", schedule.utc_now())
+        if past:
+            db.update("lessons", past[0]["id"], {"attendance": "present", "sessions": 1, "topic": "Simple past",
+                                                 "homework": "Workbook page 12", "reported_at": now_utc(),
+                                                 "reported_by": "Test Tutor A"})
+        coming = db.all("SELECT id, student_id FROM lessons WHERE start_utc > ? ORDER BY start_utc", schedule.utc_now())
+        if coming:
+            db.update("lessons", coming[0]["id"], {"reply": "declined", "reply_at": now_utc()})
+        # one proof waiting for a check (student one, their first coming lesson)
+        own = [c for c in coming if c["student_id"] == 1]
+        if own:
+            name, kind = storage.save(make_png(360, 640))
+            pid = db.insert("payments", {"user_id": 4, "amount": 45000, "currency": "IDR", "file": name,
+                                         "file_type": kind, "note": "Paid with BCA (made-up)", "sent_at": now_utc(),
+                                         "status": "pending"})
+            db.insert("payment_lessons", {"payment_id": pid, "lesson_id": own[0]["id"]})
+            db.update("lessons", own[0]["id"], {"pay_status": "pending", "payment_id": pid})
+        db.set_setting("lessons_made_until", (date.today() + timedelta(days=28)).isoformat())
+        # tutors' pay: every past lesson of tutor A reported, a bonus, a correction, part of the salary paid
+        for row in db.all("SELECT id FROM lessons WHERE start_utc < ? AND tutor_id = 1", schedule.utc_now()):
+            db.update("lessons", row["id"], {"attendance": "present", "sessions": 1, "reported_at": now_utc(),
+                                             "reported_by": "Test Tutor A"})
+        today = date.today().isoformat()
+        db.insert("pay_records", {"tutor_id": 1, "day": today, "kind": "Bonus", "pay": 100000,
+                                  "note": "Onboarding bonus (made-up)", "source": "app", "created_by": "Test Owner"})
+        db.insert("pay_records", {"tutor_id": 1, "day": today, "kind": "Correction", "student_id": 1,
+                                  "student_name": "Test Student One", "sessions": -1,
+                                  "note": "One session too many (made-up)", "source": "app", "created_by": "Test Owner"})
+        db.insert("salary_payments", {"tutor_id": 1, "month": today[:7], "paid_on": today, "amount": 50000,
+                                      "paid_from": "Capycourse IDR (test account 1)", "source": "app",
+                                      "created_by": "Test Owner"})
+        db.insert("pay_records", {"tutor_id": 2, "day": today, "kind": "Lesson", "student_name": "Test Student Three",
+                                  "paid_into": "Capycourse NTD (test account 2)", "source": "excel"})
+        # the brand: a made-up logo (a plain drawn circle) and a tagline
+        from io import BytesIO
+        from PIL import Image, ImageDraw
+        from capy.brand import add_logo
+        im = Image.new("RGBA", (300, 300), (0, 0, 0, 0))
+        ImageDraw.Draw(im).ellipse((10, 10, 290, 290), fill=(154, 95, 52, 255))
+        ImageDraw.Draw(im).ellipse((90, 90, 210, 210), fill=(250, 240, 225, 255))
+        buf = BytesIO()
+        im.save(buf, "PNG")
+        db.set_setting("logo_id", add_logo(db, buf.getvalue(), "Test Owner"))
+        db.set_setting("tagline", "English and Mandarin lessons (made-up)")
+        db.commit()
+
+
+def main(out):
+    import logging
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)        # no request log lines
+    os.makedirs(out, exist_ok=True)
+    tmp = tempfile.mkdtemp(prefix="capy-shots-")
+    app = create_app({"SQLITE_PATH": os.path.join(tmp, "shots.sqlite3"), "TESTING": True,
+                      "UPLOAD_DIR": os.path.join(tmp, "uploads"), "EXCEL_DIR": os.path.join(tmp, "excel")})
+    seed(app)
+    server = make_server("127.0.0.1", PORT, app)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(channel="msedge", headless=True)
+            for device, size in (("pc", {"width": 1280, "height": 860}), ("phone", {"width": 390, "height": 844})):
+                for theme in ("light", "dark"):
+                    ctx = browser.new_context(viewport=size, color_scheme=theme, device_scale_factor=1)
+                    page = ctx.new_page()
+                    page.goto(BASE + "/login")
+                    page.screenshot(path=os.path.join(out, f"{device}_{theme}_login.png"), full_page=True)
+                    page.fill("#login", "owner@example.com")
+                    page.fill("#password", "screens123")
+                    page.click("button[type=submit]")
+                    page.wait_for_url(BASE + "/")
+                    for name, path in PAGES:
+                        page.goto(BASE + path)
+                        page.screenshot(path=os.path.join(out, f"{device}_{theme}_{name}.png"), full_page=True)
+                    page.goto(BASE + "/tutor-pay")                         # the month chooser, open
+                    page.click("details.month-picker > summary")
+                    page.screenshot(path=os.path.join(out, f"{device}_{theme}_month_picker.png"), full_page=False)
+                    ctx.close()
+                    # the same as a student
+                    ctx = browser.new_context(viewport=size, color_scheme=theme, device_scale_factor=1)
+                    page = ctx.new_page()
+                    page.goto(BASE + "/login")
+                    page.fill("#login", "TESTSTU0")
+                    page.fill("#password", "screens123")
+                    page.click("button[type=submit]")
+                    page.wait_for_url(BASE + "/")
+                    for name, path in STUDENT_PAGES:
+                        page.goto(BASE + path)
+                        page.screenshot(path=os.path.join(out, f"{device}_{theme}_{name}.png"), full_page=True)
+                    ctx.close()
+                    # the same as a tutor (their own pay, a student's page without prices)
+                    ctx = browser.new_context(viewport=size, color_scheme=theme, device_scale_factor=1)
+                    page = ctx.new_page()
+                    page.goto(BASE + "/login")
+                    page.fill("#login", "TESTTUT0")
+                    page.fill("#password", "screens123")
+                    page.click("button[type=submit]")
+                    page.wait_for_url(BASE + "/")
+                    for name, path in TUTOR_PAGES:
+                        page.goto(BASE + path)
+                        page.screenshot(path=os.path.join(out, f"{device}_{theme}_{name}.png"), full_page=True)
+                    if device == "pc" and theme == "light":            # the slip as it prints (A4)
+                        page.goto(BASE + f"/tutor-pay/1/{MONTH}/slip?lang=id")
+                        page.emulate_media(media="print")
+                        page.screenshot(path=os.path.join(out, "print_slip_id.png"), full_page=True)
+                        page.pdf(path=os.path.join(out, "print_slip_id.pdf"), format="A4") \
+                            if hasattr(page, "pdf") else None
+                    ctx.close()
+            browser.close()
+    finally:
+        server.shutdown()
+    print("screenshots in", out)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Panduan{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Panduan pengguna</h1><p class="muted">Untuk versi {{ version }} · 25 Nov 2026</p></div></div>
+<div class="page-head"><div><h1>Panduan pengguna</h1><p class="muted">Untuk versi {{ version }} · 27 Nov 2026</p></div></div>
 <div class="card prose">
   <h2>Isi</h2>
   <ol class="toc">
@@ -10,6 +10,16 @@
     <li><a href="#changes">Mengubah data: pratinjau dan batalkan</a></li><li><a href="#import">Impor dari Excel CapyCourse</a></li>
     <li><a href="#backup">Cadangan dan salinan pengaman</a></li><li><a href="#profile">Profil: bahasa, mata uang, waktu, tampilan</a></li>
     <li><a href="#settings">Pengaturan dan catatan perubahan</a></li>
+    <li><a href="#schedule">Jadwal dan jadwal mingguan</a></li><li><a href="#report">Melaporkan les (tutor)</a></li>
+    <li><a href="#answer">Datang atau tidak (siswa)</a></li>
+    <li><a href="#courses">Beberapa kursus, ganti tutor, tutor pengganti</a></li><li><a href="#pay">Membayar sebelum les (siswa)</a></li>
+    <li><a href="#proofs">Memeriksa bukti bayar</a></li><li><a href="#mail">E-mail untuk bukti bayar</a></li>
+    <li><a href="#excel">Salinan Excel terbaru</a></li>
+    <li><a href="#accounts">Rekening pembayaran</a></li><li><a href="#practice">Data latihan</a></li>
+    <li><a href="#tutorpay">Gaji tutor</a></li><li><a href="#bonus">Bonus, koreksi, pembayaran gaji</a></li>
+    <li><a href="#slip">Slip gaji (dua bahasa)</a></li><li><a href="#mypay">Gaji saya (tutor)</a></li>
+    <li><a href="#who">Siapa melihat apa</a></li><li><a href="#brand">Merek: logo, nama, warna</a></li>
+    <li><a href="#slip-layout">Tata letak slip gaji</a></li>
   </ol>
 </div>
 
@@ -21,7 +31,7 @@
     <li>Pertama kali, orang itu hanya mengetik kode lalu menekan <em>Masuk</em>.</li>
     <li>Ia memilih kata sandi (minimal 8 karakter) dan mengetiknya dua kali.</li>
     <li>Selanjutnya: kode (atau e-mail) dan kata sandi.</li></ol>
-  <p><strong>Aturan:</strong> setelah 5 kali salah kata sandi, akun menunggu 15 menit. Tutor hanya melihat siswanya sendiri; siswa hanya melihat halamannya sendiri.</p>
+  <p><strong>Aturan:</strong> setelah 5 kali salah kata sandi, akun menunggu 15 menit. Tutor hanya melihat siswa dan gajinya sendiri; siswa hanya melihat halamannya sendiri (bagian 25: siapa melihat apa).</p>
   <p><strong>Contoh:</strong> siswa baru mendapat kode <span class="code">K7MPQ2XA</span>, masuk dengan kode itu, memilih kata sandi, lalu seterusnya masuk dengan keduanya.</p>
 </div>
 
@@ -35,13 +45,13 @@
 
 <div class="card prose" id="students">
   <h2>3. Siswa</h2>
-  <p><strong>Fungsinya:</strong> daftar semua siswa dengan tutor, mata pelajaran, jenis kelas, harga per sesi, fee tutor dan status.</p>
+  <p><strong>Fungsinya:</strong> daftar semua siswa (orang), masing-masing dengan kursusnya: mata pelajaran, jenis kelas dan tutor. Halaman siswa menampilkan setiap kursus dengan harga per sesi, fee tutor, status dan jadwal mingguan.</p>
   <p><strong>Caranya:</strong></p>
   <ol><li>Tekan <em>Siswa</em>. Pakai pilihan (Semua, Aktif, Libur, Berhenti) atau kotak cari.</li>
-    <li>Menambah: <em>Tambah siswa</em>, isi formulir, <em>Pratinjau</em>, lalu <em>Simpan</em>.</li>
-    <li>Mengubah: buka siswa, <em>Ubah siswa</em>.</li>
-    <li><em>Unduh untuk Excel</em> menyimpan daftar sebagai file yang bisa dibuka Excel.</li></ol>
-  <p><strong>Aturan:</strong> siswa tidak pernah dihapus: ubah statusnya menjadi <em>Berhenti</em>. Siswa yang berhenti tidak bisa masuk. Kosongkan <em>mata pelajaran</em> untuk memakai kursus tutor (bila tutor punya satu), <em>harga</em> untuk memakai tarif kursus, dan <em>biaya admin</em> untuk mengikuti aturan di bagian 5.</p>
+    <li>Menambah: <em>Tambah siswa</em> (nama, kontak, orang tua) → Pratinjau → Simpan; aplikasi lalu membuka <em>Tambah kursus</em>: tutor, mata pelajaran, jenis kelas, harga → Pratinjau → Simpan.</li>
+    <li>Mengubah: buka siswa → <em>Ubah siswa</em> (orangnya) atau <em>Ubah kursus</em> (tutor, harga, status).</li>
+    <li><em>Unduh untuk Excel</em> menyimpan satu baris per kursus, seperti daftar Students di Excel.</li></ol>
+  <p><strong>Aturan:</strong> tidak ada yang dihapus: ubah status kursus menjadi <em>Berhenti</em>. Siswa yang semua kursusnya berhenti tidak bisa masuk. Kosongkan <em>mata pelajaran</em> untuk memakai kursus tutor (bila tutor punya satu), <em>harga</em> untuk memakai tarif kursus, dan <em>biaya admin</em> untuk mengikuti aturan di bagian 5.</p>
   <p><strong>Contoh:</strong> siswa membayar 60.000 per sesi, bukan tarif biasa: ketik 60000 di <em>Harga per sesi</em>.</p>
 </div>
 
@@ -74,12 +84,12 @@
 
 <div class="card prose" id="import">
   <h2>7. Impor dari Excel CapyCourse</h2>
-  <p><strong>Fungsinya:</strong> memasukkan tutor, kursus tutor, siswa, tarif kursus dan pengaturan dari sheet CapyCourse ke aplikasi. Hanya kolom yang Anda ketik di Excel (judul biru) yang dibaca, tidak pernah kolom otomatis, dan file Excel tidak pernah diubah.</p>
+  <p><strong>Fungsinya:</strong> memasukkan tutor, kursus tutor, siswa, tarif kursus dan pengaturan dari sheet CapyCourse ke aplikasi, serta <strong>gaji tutor tahun ini</strong>: setiap baris area tutor (les, bonus, koreksi) dan pembayaran gaji. Hanya kolom yang Anda ketik di Excel (judul biru) yang dibaca, tidak pernah kolom otomatis, dan file Excel tidak pernah diubah.</p>
   <p><strong>Caranya:</strong></p>
   <ol><li>Di OneDrive, buka workbook → <em>File</em> → <em>Save as</em> → <em>Download a copy</em>.</li>
     <li>Di aplikasi: <em>Data</em> → <em>Pilih file</em> → pilih salinan yang diunduh → <em>Tampilkan pratinjau</em>.</li>
     <li>Periksa daftar (baru, diperbarui, tidak berubah) → <em>Impor sekarang</em>.</li></ol>
-  <p><strong>Aturan:</strong> salinan pengaman dibuat lebih dulu. Data dicocokkan berdasarkan nama (tutor) dan nama + tutor (siswa). Impor lagi memperbarui yang berubah dan menambah yang baru; tidak ada yang dihapus. Online, file maksimal 4 MB; di PC ini boleh lebih besar.</p>
+  <p><strong>Aturan:</strong> salinan pengaman dibuat lebih dulu. Data dicocokkan berdasarkan nama (tutor) dan nama + tutor (siswa). Impor lagi memperbarui yang berubah dan menambah yang baru; tutor dan siswa tidak pernah dihapus. Baris gaji di tahun Excel mengikuti Excel persis: baris yang Anda hapus di Excel juga hilang dari aplikasi (tahun lama tidak pernah disentuh), dan baris yang ditulis aplikasi ke salinan Excel tidak dibaca dua kali. Pratinjau <strong>memeriksa</strong> gaji per tutor per bulan di aplikasi terhadap ringkasan Excel Anda sendiri dan menampilkan bulan yang berbeda. Online, file maksimal 4 MB; di PC ini boleh lebih besar.</p>
   <p><strong>Contoh:</strong> Anda menambah dua siswa di Excel: impor lagi; pratinjau menunjukkan "2 baru".</p>
 </div>
 
@@ -101,9 +111,166 @@
 
 <div class="card prose" id="settings">
   <h2>10. Pengaturan dan catatan perubahan</h2>
-  <p><strong>Fungsinya:</strong> nama sekolah, biaya admin bawaan, tanggal mulai, catatan kaki slip gaji dan penanda tangan (seperti Setup di Excel). Catatan perubahan menampilkan perubahan terbaru: kapan, siapa, apa.</p>
-  <p><strong>Caranya:</strong> <em>Pengaturan</em> → <em>Ubah pengaturan</em> → Pratinjau → Simpan.</p>
-  <p><strong>Aturan:</strong> biaya admin bawaan hanya dipakai bila siswa maupun tarif kursus tidak punya.</p>
+  <p><strong>Fungsinya:</strong> <em>Pengaturan</em> punya lima bagian: <strong>Merek</strong> (bagian 26), <strong>Tata letak slip gaji</strong> (bagian 27), <strong>Data sekolah</strong> (biaya admin bawaan, tanggal mulai, catatan kaki slip gaji dalam bahasa Indonesia dan Inggris, dan penanda tangan, seperti Setup di Excel), <strong>Pengaturan pembayaran</strong> (bagian 16 dan 17) dan <strong>Rekening pembayaran</strong> (bagian 19). Di bawahnya, catatan perubahan menampilkan perubahan terbaru: kapan, siapa, apa.</p>
+  <p><strong>Caranya:</strong> <em>Pengaturan</em> → <em>Ubah data sekolah</em> (atau <em>Ubah pengaturan pembayaran</em>) → Pratinjau → Simpan.</p>
+  <p><strong>Aturan:</strong> biaya admin bawaan hanya dipakai bila siswa maupun tarif kursus tidak punya. Setiap pengaturan tertulis di kotaknya: tidak ada yang diisi diam-diam bila kotak kosong. Data pribadi (e-mail untuk bukti bayar, nomor rekening) tampil sebagai titik; tekan tombol mata untuk melihatnya.</p>
   <p><strong>Contoh:</strong> biaya admin bawaan 5.000; tarif kursus baru dengan biaya admin kosong memakai 5.000.</p>
+</div>
+
+<div class="card prose" id="schedule">
+  <h2>11. Jadwal dan jadwal mingguan</h2>
+  <p><strong>Fungsinya:</strong> setiap siswa punya <strong>jadwal mingguan</strong> (misalnya setiap Senin dan Kamis jam 16:00, 60 menit). Aplikasi membuat les dari jadwal itu, <strong>4 minggu ke depan</strong>. <em>Jadwal</em> menampilkan seminggu: setiap hari, setiap les, dan statusnya (terjadwal, siswa hadir, tidak bisa, belum dilaporkan, hadir, absen, dibatalkan).</p>
+  <p><strong>Caranya:</strong></p>
+  <ol><li>Buka siswa → <em>Tambah jadwal mingguan</em> → pilih hari, jam, durasi dan zona waktu → Pratinjau → Simpan.</li>
+    <li><em>Jadwal</em>: ‹ dan › untuk minggu sebelum atau sesudahnya; ketuk minggunya (tombol kalender) untuk langsung ke bulan mana saja, atau <em>Minggu ini</em>. Admin tutor bisa memilih satu tutor.</li>
+    <li>Memindah atau membatalkan satu les: buka les → <em>Pindah atau batalkan</em>. Menambah les tambahan: <em>Tambah les</em>.</li></ol>
+  <p><strong>Aturan:</strong> jam tampil dalam zona waktu Anda sendiri (Profil). Siswa yang libur atau berhenti tidak mendapat les baru. Mengubah jadwal mingguan hanya mengubah les berikutnya yang belum disentuh; les yang sudah dilaporkan, dijawab atau dipindah tetap. Les yang dipindah tidak pernah dibuat lagi di hari lamanya.</p>
+  <p><strong>Contoh:</strong> les jam 16:00 waktu Indonesia tampil jam 17:00 bagi yang memilih waktu Taiwan.</p>
+</div>
+
+<div class="card prose" id="report">
+  <h2>12. Melaporkan les (tutor)</h2>
+  <p><strong>Fungsinya:</strong> setelah les, tutor mencatat <strong>kehadiran</strong> (hadir, absen, izin), <strong>sesi</strong> (1, atau 2 untuk les 2 jam, seperti di Excel), topik, catatan dan PR. <em>Belum dilaporkan</em> menampilkan les yang sudah berlangsung tanpa laporan.</p>
+  <p><strong>Caranya:</strong> <em>Beranda</em> atau <em>Jadwal</em> → les → <em>Laporkan les ini</em> → isi → Pratinjau → Simpan.</p>
+  <p><strong>Aturan:</strong> tutor hanya melaporkan lesnya sendiri; admin tutor bisa melaporkan semua les. Hanya les yang dilaporkan <strong>Hadir</strong> dihitung untuk tagihan dan fee tutor; halaman les menampilkan fee tutor untuk les itu.</p>
+  <p><strong>Contoh:</strong> les privat English 2 jam, hadir: 2 sesi × Rp 40.000 = fee tutor Rp 80.000.</p>
+</div>
+
+<div class="card prose" id="answer">
+  <h2>13. Datang atau tidak (siswa)</h2>
+  <p><strong>Fungsinya:</strong> siswa (atau orang tua) melihat les berikutnya dan menjawab <strong>Saya datang</strong> atau <strong>Saya tidak bisa</strong>. Tutor dan admin tutor melihat jawabannya; les "tidak bisa" tampil di Beranda admin tutor.</p>
+  <p><strong>Caranya:</strong> <em>Beranda</em> atau <em>Les saya</em> → tekan jawaban di bawah les.</p>
+  <p><strong>Aturan:</strong> jawaban bisa diubah sampai les dimulai. "Saya tidak bisa" tidak membatalkan les dengan sendirinya: admin tutor memindah atau membatalkannya.</p>
+  <p><strong>Contoh:</strong> siswa sakit hari Kamis: ia menekan <em>Saya tidak bisa</em>; Anda memindah les ke Sabtu.</p>
+</div>
+
+<div class="card prose" id="courses">
+  <h2>14. Beberapa kursus, ganti tutor, tutor pengganti</h2>
+  <p><strong>Fungsinya:</strong> satu siswa (satu akun) bisa punya beberapa kursus, masing-masing dengan tutornya, misalnya English dengan satu tutor dan Mandarin dengan tutor lain. Anda bisa <strong>mengganti</strong> tutor sebuah kursus, atau memberi <strong>tutor pengganti</strong> untuk satu les saja.</p>
+  <p><strong>Caranya:</strong> kursus lain: halaman siswa → <em>Tambah kursus</em>. Ganti tetap: <em>Ubah kursus</em> → pilih tutor baru → Pratinjau → Simpan. Pengganti untuk satu les: buka les → <em>Pindah atau batalkan</em> → <em>Tutor</em> → tutor pengganti → Pratinjau → Simpan.</p>
+  <p><strong>Aturan:</strong> setelah ganti tutor, les berikutnya yang belum disentuh pindah ke tutor baru. Tutor pengganti melihat dan melaporkan les itu; les menampilkan "Pengganti …"; fee tutor memakai pengaturan bebas biaya admin milik tutor pengganti. Les yang Anda ubah sendiri tidak pernah dibuat ulang oleh jadwal mingguan.</p>
+  <p><strong>Contoh:</strong> tutor sakit hari Senin: buka les Senin, pilih tutor lain, simpan. Hanya Senin yang berubah.</p>
+</div>
+
+<div class="card prose" id="pay">
+  <h2>15. Membayar sebelum les (siswa)</h2>
+  <p><strong>Fungsinya:</strong> les dibayar <strong>sebelum</strong> dimulai. Siswa (atau orang tua) mencentang les, melihat jumlah dan cara bayar, lalu mengirim foto transfer.</p>
+  <p><strong>Caranya:</strong> <em>Bayar</em> (atau <em>Bayar sekarang</em> di Beranda) → centang les → bayar sesuai detail yang tertera → <em>Pilih file</em> (tangkapan layar aplikasi bank sudah cukup) → <em>Kirim bukti bayar</em>.</p>
+  <p><strong>Aturan:</strong> hanya les yang belum dimulai yang bisa dibayar di sini. Les tertulis <em>Bukti terkirim</em> sampai diperiksa, lalu <em>Lunas</em>. Bukti yang ditolak menampilkan alasannya dan les kembali <em>Belum bayar</em>. Foto diperkecil sebelum dikirim; maks. 5 MB; JPG, PNG atau PDF. Les 2 jam dihitung 2 sesi.</p>
+  <p><strong>Contoh:</strong> dua les English Rp 45.000: centang keduanya, total Rp 90.000, transfer, kirim tangkapan layarnya.</p>
+</div>
+
+<div class="card prose" id="proofs">
+  <h2>16. Memeriksa bukti bayar</h2>
+  <p><strong>Fungsinya:</strong> <em>Pembayaran</em> menampilkan bukti yang perlu diperiksa, dengan foto, jumlah dan lesnya. Beranda Anda menunjukkan berapa yang menunggu.</p>
+  <p><strong>Caranya:</strong> <em>Pembayaran</em> → lihat foto dan jumlahnya → pilih <em>Dibayar ke</em> (aplikasi tidak pernah memilihkan rekening) → <em>Terima pembayaran</em>; atau tulis alasan → <em>Tolak</em>. Salah tekan? Tekan <em>Batalkan</em> di pesan hijau saat itu juga; nanti, di tab <em>Diterima</em> atau <em>Tidak diterima</em>: <em>Kembali ke 'Perlu diperiksa'</em>. Bukti datang lewat WhatsApp: buka les → <em>Tandai lunas / belum</em> → Pratinjau → Simpan (juga untuk kembali ke belum bayar).</p>
+  <p><strong>Aturan:</strong> les yang belum dibayar saat dimulai tampil <strong>Tidak hadir · belum bayar</strong> bagi siswa dan tutor, dan dihitung 0. Kapan ini terjadi adalah pengaturan: <em>Pengaturan</em> → <em>Ubah pengaturan pembayaran</em> → <em>'Tidak hadir · belum bayar' mulai</em>: saat les dimulai, beberapa jam sebelumnya, atau mati. Menandai lunas menghapus tanda itu.</p>
+  <p><strong>Contoh:</strong> orang tua mengirim bukti lewat WhatsApp setelah les dimulai: buka les, tandai lunas, catatan "bukti lewat WhatsApp"; tutor lalu bisa melaporkannya.</p>
+</div>
+
+<div class="card prose" id="mail">
+  <h2>17. E-mail untuk bukti bayar</h2>
+  <p><strong>Fungsinya:</strong> Anda mendapat e-mail untuk setiap bukti bayar baru, gratis lewat Gmail Anda sendiri.</p>
+  <p><strong>Caranya (sekali):</strong></p>
+  <ol><li>Buka <strong>myaccount.google.com</strong> → <em>Keamanan</em> → pastikan <em>Verifikasi 2 Langkah</em> aktif.</li>
+    <li>Buka <strong>myaccount.google.com/apppasswords</strong> → nama: <em>Capy Course Manager</em> → <em>Buat</em> → salin sandi 16 huruf.</li>
+    <li>Di folder proyek, buka <code>.env.example</code> dengan Notepad. Isi <code>MAIL_USER=</code> alamat Gmail Anda dan <code>MAIL_APP_PASSWORD=</code> 16 huruf itu (tanpa spasi).</li>
+    <li>Notepad: <em>File</em> → <em>Save As</em> → nama file <code>.env</code>, jenis <em>All files</em>, folder yang sama → Simpan.</li>
+    <li>Tutup jendela hitam <code>start.bat</code> lalu klik dua kali <code>start.bat</code> lagi. <em>Pengaturan</em> kini menulis <em>Pengiriman e-mail: Sudah diatur</em>.</li></ol>
+  <p><strong>Aturan:</strong> sandi hanya ada di <code>.env</code> di PC ini (tidak pernah diunggah). E-mail dikirim ke <em>Pengaturan → Pengaturan pembayaran → E-mail untuk bukti bayar</em>; awalnya e-mail Anda sendiri dan bisa diubah di sana. Isinya nama siswa dan jumlah saja. Tanpa ini aplikasi tetap berjalan.</p>
+  <p><strong>Contoh:</strong> "Capy Course: new payment proof from … (Rp 90.000)" dengan tautan ke <em>Pembayaran</em>.</p>
+</div>
+
+<div class="card prose" id="excel">
+  <h2>18. Salinan Excel terbaru</h2>
+  <p><strong>Fungsinya:</strong> membuat salinan workbook CapyCourse Anda berisi semua data aplikasi: tutor, siswa dan kursusnya, tarif kursus, pengaturan, setiap les yang dilaporkan <em>Hadir</em> (di area tutornya, dengan tujuan bayar dan Received ✓ setelah lunas), <strong>bonus dan koreksi</strong> (di area tutor) dan <strong>pembayaran gaji</strong> (RECORDS, Salary payments) yang Anda tambahkan di aplikasi. Sheet slip mendapat <strong>pilihan bahasa</strong> di H7 (bagian 23) dan mengikuti <strong>tata letak slip</strong> Anda (bagian 27): urutan yang sama, bagian tersembunyi disembunyikan (di bawah area cetak), logo Anda di tempat dan ukurannya, warna merek dan judulnya. Setup mendapat penutup slip bahasa Inggris di AC18, judul slip di AC19 / AC20, slogan di AC21 dan baris kontak di AC22: Anda boleh mengetiknya di sana juga, nilainya kembali saat impor berikutnya.</p>
+  <p><strong>Caranya:</strong> <em>Data</em> → <em>Unduh Excel terbaru</em> (atau klik dua kali <code>update_excel.bat</code>: salinan masuk ke <code>excel/exports/</code>).</p>
+  <p><strong>Aturan:</strong> dibuat dari workbook terakhir yang Anda impor; file Anda sendiri tidak pernah diubah. Hanya kolom yang Anda ketik di Excel yang ditulis, dropdown dan rumus tetap, dan Excel menghitung ulang saat salinan dibuka. Setiap les ditulis sekali (catatannya <em>App #nomor</em>), juga bila salinan nanti Anda pakai sebagai workbook; bonus, koreksi dan pembayaran gaji membawa tandanya di <em>Entered by</em> ("App · … · pay #nomor" / "salary #nomor"), jadi catatan Anda tetap seperti yang Anda tulis. Hanya baris di tahun workbook yang ditulis. Bila Anda menghapus salah satunya di aplikasi setelah masuk ke salinan, pemeriksaan memberi tahu baris Excel mana yang harus dihapus. Aplikasi tidak pernah menghapus Received ✓ yang Anda ketik di Excel. Setiap salinan diperiksa sebelum diberikan; salinan yang gagal tidak diberikan.</p>
+  <p><strong>Contoh:</strong> di akhir bulan: <em>Unduh Excel terbaru</em>, buka, dan pakai untuk pembukuan Anda.</p>
+</div>
+
+<div class="card prose" id="accounts">
+  <h2>19. Rekening pembayaran</h2>
+  <p><strong>Fungsinya:</strong> daftar rekening tujuan pembayaran siswa, masing-masing dengan bank, nomor rekening, nama pemilik dan mata uang. Siswa melihat rekening bertanda <em>Tampilkan ke siswa</em> di halaman Bayar; Anda memilih satu sebagai <em>Dibayar ke</em> saat menerima pembayaran.</p>
+  <p><strong>Caranya:</strong> <em>Pengaturan</em> → bagian <em>Rekening pembayaran</em> (atau ubin di Beranda) → <em>Tambah rekening</em>, atau <em>Isi sekarang</em> / <em>Ubah</em> pada rekening → Pratinjau → Simpan. <em>Hapus</em> bertanya dulu, lalu mengeluarkan rekening dari daftar.</p>
+  <p><strong>Aturan:</strong> rekening tanpa bank dan nomor tidak ditampilkan ke siswa. Rekening yang dihapus tetap ada di pembayaran lama dan bisa dipulihkan di bawah daftar (atau langsung dibatalkan). Daftar ini juga masuk ke salinan Excel terbaru (Setup, kolom AV sampai AZ); nomor yang Anda ketik di sana kembali saat impor berikutnya.</p>
+  <p><strong>Contoh:</strong> Capycourse IDR (BCA …) · BCA · 1234567890 · nama pemilik rekening · IDR · tampil ke siswa.</p>
+</div>
+
+<div class="card prose" id="practice">
+  <h2>20. Data latihan</h2>
+  <p><strong>Fungsinya:</strong> tutor dan siswa buatan dengan les, bukti bayar, satu bonus, satu koreksi dan satu pembayaran gaji, supaya Anda bisa mencoba semua bagian aplikasi tanpa menyentuh orang asli. Mereka bertanda <em>Latihan</em>.</p>
+  <p><strong>Caranya:</strong> coba sebagai diri Anda, atau masuk sebagai siswa atau tutor latihan (kodenya diberikan saat data latihan dibuat). Setelah selesai: <em>Data</em> → <em>Hapus data latihan</em> → periksa angkanya → <em>Hapus data latihan</em>.</p>
+  <p><strong>Aturan:</strong> data latihan tidak pernah ditulis ke salinan Excel. Penghapusan hanya menghapus orang latihan beserta les, bukti dan file buktinya; salinan pengaman dibuat dulu.</p>
+  <p><strong>Contoh:</strong> terima bukti latihan di <em>Pembayaran</em> dan lihat lesnya menjadi Lunas bagi siswa latihan.</p>
+</div>
+
+<div class="card prose" id="tutorpay">
+  <h2>21. Gaji tutor</h2>
+  <p><strong>Fungsinya:</strong> menghitung <strong>gaji</strong> setiap tutor per bulan dengan aturan yang sama seperti Excel Anda, dan menampilkan yang sudah dibayar dan yang <strong>masih harus dibayar</strong>.</p>
+  <p><strong>Caranya:</strong></p>
+  <ol><li><em>Gaji tutor</em> di menu: setiap tutor di bulan itu dengan sesi, gaji, dibayar, masih harus dibayar dan status (Belum dibayar, Dibayar sebagian, Lunas).</li>
+    <li>Bulan lain: ‹ dan › untuk bulan sebelum atau sesudahnya, atau ketuk bulannya (tombol kalender) dan pilih bulan mana saja di tahun mana saja. Titik merah menandai bulan dengan gaji belum dibayar, hijau semua lunas, abu-abu sebelum tanggal mulai. <em>Bulan ini</em> membawa Anda kembali.</li>
+    <li><em>Periksa dan bayar</em> (atau ketuk tutor): bulan itu dalam langkah: 1 rincian gaji (les, bonus, koreksi), 2 satu baris per siswa seperti di slip, dengan <strong>apakah siswa sudah membayar les itu</strong>, 3 setiap les dan baris yang dihitung, 4 pembayaran gaji dan, di bawah, <em>Bayar gaji ini</em> (bagian 22).</li></ol>
+  <p><strong>Aturan:</strong> hanya les yang dilaporkan <strong>Hadir</strong> yang dihitung: sesi × (harga − biaya admin). Baris dari Excel (les, bonus, koreksi yang diketik di sana) dihitung dengan aturan Excel sendiri: sesi kosong = 1, bonus hanya dihitung jumlahnya, koreksi tanpa siswa dihitung jumlahnya, fee tutor yang diketik selalu menang, les yang dibayar ke rekening NTD memakai harga NTD. Baris dari Excel ditampilkan apa adanya; perbaiki dengan Koreksi, seperti di Excel. Bulan sebelum <strong>tanggal mulai</strong> (Pengaturan → Data sekolah) menampilkan gajinya, tapi tidak ada yang dihitung masih harus dibayar, sama seperti "Still to pay (from the start month)" di Excel. Beranda menampilkan bulan sebelumnya yang belum lunas.</p>
+  <p><strong>Contoh:</strong> seorang tutor mengajar 20 sesi privat bahasa Inggris di bulan November: 20 × Rp 40.000 = Rp 800.000; dengan bonus Rp 100.000 gajinya Rp 900.000.</p>
+</div>
+
+<div class="card prose" id="bonus">
+  <h2>22. Bonus, koreksi, pembayaran gaji</h2>
+  <p><strong>Fungsinya:</strong> tiga hal yang Anda ketik untuk gaji tutor, seperti di Excel: <strong>bonus</strong> (jumlah uang), <strong>koreksi</strong> (sesi + atau − dari seorang siswa, atau jumlah uang, dengan alasannya) dan <strong>pembayaran gaji</strong> (berapa yang dibayar, kapan, dari rekening mana).</p>
+  <p><strong>Caranya:</strong> bonus atau koreksi: <em>Gaji tutor</em> → tutornya → <em>+ Bonus</em> atau <em>+ Koreksi</em> (di atas daftar les) → isi → Pratinjau → Simpan. Pembayaran gaji: <em>Gaji tutor</em> → <em>Periksa dan bayar</em> → lihat langkah 1 sampai 3 → di bawah, <em>Bayar gaji ini</em> menampilkan daftar periksa singkat (sesi, siswa yang belum membayar, sisa yang harus dibayar) → <em>Pembayaran gaji Rp …</em> → formulir menampilkan ringkasan bulan itu lagi, dengan tutor dan bulan yang tetap → jumlah sudah terisi dengan sisa yang harus dibayar (ubah bila Anda membayar jumlah lain) → Pratinjau → Simpan. Salah tekan Simpan? <em>Batalkan</em> di pesan hijau.</p>
+  <p><strong>Aturan:</strong> hanya admin tutor yang menambahkannya. Pembayaran gaji hanya bisa dimulai dari bulan seorang tutor, setelah diperiksa: tidak ada tombol langsung di daftar Gaji tutor, dan pratinjau memberi peringatan bila jumlahnya lebih dari sisa yang harus dibayar. Koreksi perlu sesi atau jumlah uang, dan alasan; sesi perlu siswa (fee per sesinya yang dihitung). Hanya bonus, koreksi dan pembayaran gaji yang dibuat di aplikasi yang bisa diubah di sini; yang dari Excel diubah di Excel. Semuanya masuk ke salinan Excel terbaru (bagian 18).</p>
+  <p><strong>Contoh:</strong> sebuah les terlapor dua kali: <em>+ Koreksi</em> → siswanya → sesi <em>-1</em> → alasan "terlapor dua kali tanggal 12 Nov" → Simpan. Gaji turun satu sesi.</p>
+</div>
+
+<div class="card prose" id="slip">
+  <h2>23. Slip gaji (dua bahasa)</h2>
+  <p><strong>Fungsinya:</strong> slip yang sama seperti di Excel ("SLIP GAJI TUTOR"), dengan tata letak yang sama: judul dengan logo Anda di kanan, sekolah, nomor slip CC-tahun-bulan-TUTOR, nama tutor, periode, kursus, status pembayaran, satu baris per siswa dengan jumlah sesi, fee per sesi dan total, bonus, total sesi, total pendapatan dalam Rp (dan NTD), rekening tutor, "Hormat kami" dan penanda tangan, dan kalimat penutup, dengan kepala tabel abu-abu, 25 baris tabel dan garis ganda di atas total, dalam huruf Arial seperti Excel. Dalam <strong>bahasa Indonesia atau Inggris</strong>. Bagian, urutan, logo dan warnanya mengikuti tata letak slip (bagian 27).</p>
+  <p><strong>Caranya:</strong> <em>Gaji tutor</em> → <em>Slip gaji</em> (atau bulan tutor → <em>Slip gaji</em>) → ketuk <em>Bahasa Indonesia</em> atau <em>English</em> → <em>Cetak / simpan PDF</em> → di jendela cetak pilih <em>Simpan sebagai PDF</em> (atau printer Anda), A4. Di salinan Excel: sheet CAPYCOURSE SLIP → pilih bahasa di <strong>H7</strong> (Bahasa Indonesia / English), di samping tutor (H3) dan bulan (H4).</p>
+  <p><strong>Aturan:</strong> slip dimulai dalam bahasa Anda sendiri. Di layar nomor rekening tampil sebagai titik (tombol mata); di kertas dan PDF tercetak lengkap. Slip bahasa Inggris memakai penutup bahasa Inggris dari Pengaturan → Data sekolah. Status pembayaran menulis "Dibayar Rp … dari Rp …" sampai pembayaran gaji bulan itu mencapai totalnya. Di ponsel baris tabel kosong tidak ditampilkan; di kertas tetap ada. Slip yang dicetak muat satu halaman A4.</p>
+  <p><strong>Contoh:</strong> seorang tutor minta slip bahasa Inggris untuk Oktober: buka Oktober, <em>Slip gaji</em>, ketuk <em>English</em>, <em>Cetak / simpan PDF</em>, kirim PDF-nya.</p>
+</div>
+
+<div class="card prose" id="mypay">
+  <h2>24. Gaji saya (tutor)</h2>
+  <p><strong>Fungsinya:</strong> tutor melihat gajinya sendiri per bulan: sesi, gaji, dibayar, masih harus dibayar, dan slip gajinya.</p>
+  <p><strong>Caranya:</strong> masuk sebagai tutor → <em>Gaji saya</em> (Beranda juga menampilkan <em>Gaji saya bulan ini</em>) → pilih bulan untuk rinciannya, atau <em>Slip gaji</em>.</p>
+  <p><strong>Aturan:</strong> tutor hanya melihat gajinya sendiri. Mereka melihat kapan dan berapa yang dibayar, tetapi tidak dari rekening Capy Course mana, dan tidak catatan Anda.</p>
+  <p><strong>Contoh:</strong> di tanggal 1 seorang tutor memeriksa berapa sesi yang dihitung di bulan sebelumnya.</p>
+</div>
+
+<div class="card prose" id="who">
+  <h2>25. Siapa melihat apa</h2>
+  <p><strong>Fungsinya:</strong> setiap peran melihat bagiannya sendiri; hanya admin tutor yang melihat semuanya.</p>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th></th><th>Admin tutor</th><th>Tutor</th><th>Siswa / orang tua</th></tr></thead>
+    <tbody>
+      <tr><td>Siswa</td><td>semua, dengan harga, biaya admin, kontak, alamat, catatan</td><td>siswanya sendiri: mata pelajaran, jenis kelas, <strong>fee-nya sendiri</strong>, orang tua dan telepon (tanpa harga, biaya admin, e-mail, alamat, tanggal lahir atau catatan)</td><td>halamannya sendiri</td></tr>
+      <tr><td>Les</td><td>semua</td><td>lesnya sendiri (juga sebagai pengganti)</td><td>lesnya sendiri</td></tr>
+      <tr><td>Pembayaran siswa</td><td>semua, dengan bukti dan rekening</td><td>apakah les sudah dibayar</td><td>buktinya sendiri</td></tr>
+      <tr><td>Gaji tutor dan slip</td><td>semua tutor</td><td>miliknya sendiri (tanpa rekening atau catatan Anda)</td><td>—</td></tr>
+      <tr><td>Tutor, tarif kursus, pengaturan, data</td><td>ya</td><td>—</td><td>—</td></tr>
+    </tbody></table></div>
+  <p><strong>Aturan:</strong> halaman yang tidak boleh dilihat seseorang menampilkan "Bukan untuk akun Anda". Catatan perubahan menunjukkan siapa mengubah apa.</p>
+  <p><strong>Contoh:</strong> seorang tutor membuka siswa: ia melihat fee-nya Rp 40.000 per sesi, bukan harga Rp 45.000.</p>
+</div>
+
+<div class="card prose" id="brand">
+  <h2>26. Merek: logo, nama, warna</h2>
+  <p><strong>Fungsinya:</strong> identitas sekolah Anda di aplikasi dan di slip: <strong>logo</strong>, <strong>nama sekolah</strong> (di slip; Excel Setup AC8), <strong>nama aplikasi</strong> (di atas setiap halaman, halaman masuk dan tab browser), <strong>slogan</strong>, <strong>baris kontak</strong> (alamat, telepon atau situs) dan <strong>warna utama</strong> tombol, tautan dan pilihan.</p>
+  <p><strong>Caranya:</strong></p>
+  <ol><li>Logo: <em>Pengaturan</em> → <em>Merek</em> → <em>Ganti logo</em> → <em>Pilih file</em> → logo baru tampil di samping logo sekarang → <em>Simpan logo</em>. <em>Hapus logo</em> bertanya dulu.</li>
+    <li>Nama, slogan, kontak, warna: <em>Pengaturan</em> → <em>Ubah merek</em> → isi, ketuk warna → Pratinjau → Simpan.</li></ol>
+  <p><strong>Aturan:</strong> logo berupa gambar JPG, PNG atau WEBP maks. 5 MB; aplikasi memeriksa bahwa itu gambar asli, memutarnya dengan benar, menghapus data foto tersembunyi dan memperkecilnya menjadi 512 px; bagian transparan tetap transparan. Logo lama disimpan, jadi <em>Batalkan</em> mengembalikan logo sebelumnya. Setiap warna sudah diperiksa agar mudah dibaca di mode terang dan gelap. Slip memilih bagian mana yang ditampilkan (bagian 27). Impor pertama mengambil logo dari slip Excel Anda selama aplikasi belum punya logo.</p>
+  <p><strong>Contoh:</strong> pilih <em>Hijau toska</em>: semua tombol dan tautan menjadi hijau toska, untuk Anda, tutor dan siswa.</p>
+</div>
+
+<div class="card prose" id="slip-layout">
+  <h2>27. Tata letak slip gaji</h2>
+  <p><strong>Fungsinya:</strong> Anda memilih susunan slip gaji: urutan bagiannya (bagian atas, tutor dan periode, kursus dan status pembayaran, kelas dan total, rekening bank, tanda tangan, catatan kaki), bagian mana yang tampil, bagian merek apa yang ada di atas (nama sekolah, slogan, baris kontak, rekap kursus, nomor slip), tempat logo (kanan seperti Excel, kiri, atau tanpa logo) dan ukurannya, apakah warna merek dipakai, dan judul dalam dua bahasa.</p>
+  <p><strong>Caranya:</strong> <em>Pengaturan</em> → <em>Ubah tata letak slip</em> (atau tombolnya di setiap slip). Geser bagian lewat ⠿ (mouse atau jari), atau pakai ↑ ↓; saklar menampilkan atau menyembunyikannya. Contoh slip (tutor contoh) langsung berubah; ganti bahasanya untuk memeriksa keduanya. Lalu <em>Pratinjau</em> (sebelum → sesudah, dengan tampilan slip nanti) → <em>Simpan</em>. <em>Batalkan</em> di pesan hijau.</p>
+  <p><strong>Aturan:</strong> bagian atas dan kelas selalu tampil. Setiap slip (di aplikasi, yang dicetak dan PDF) memakai tata letak ini, begitu juga CAPYCOURSE SLIP di salinan Excel: urutan yang sama, bagian tersembunyi dipindah ke bawah area cetak (disembunyikan, tidak dihapus), logo di tempat dan ukurannya, warna di judul dan tabel, judul dari Setup AC19 / AC20. Pilihan Anda di H3, H4 dan H7 tetap di tempatnya.</p>
+  <p><strong>Contoh:</strong> Anda ingin rekening bank tepat di bawah nama tutor: geser <em>Rekening bank</em> ke bawah <em>Tutor dan periode</em>, periksa contohnya, Pratinjau, Simpan. Salinan Excel berikutnya juga menampilkannya di sana.</p>
 </div>
 {% endblock %}

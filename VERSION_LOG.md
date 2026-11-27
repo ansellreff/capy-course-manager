@@ -1,0 +1,67 @@
+# Version log
+
+Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
+
+## 0.6 · 27 Nov 2026 · Choose any month, pay only after checking, your brand, a slip you arrange
+- Choose any month: on Tutors' pay, a tutor's month and the Schedule, tap the month (calendar button) to jump to any month of any year; ‹ › still move one step. Coloured dots show months with salary still to pay (red), all paid (green) or before the start date (grey). My pay shows the years as buttons.
+- Safer salary payments: the Tutors' pay list no longer has a direct "+ Salary payment" button. Tap "Check and pay": the tutor's month shows how the salary is made, one line per student with whether the students paid those lessons, every lesson, and at the bottom "Pay this salary" with a short checklist. The payment form shows the month again, with the tutor and month fixed, and warns when the amount is more than still to pay.
+- Other safety checks: accepting a payment proof now needs you to choose the account it was paid into (no account is picked for you); removing a payment account or the logo asks first.
+- Your brand: Settings → Brand holds the logo, the school name, the app's name, a tagline, a contact line and the main colour (six colours, each checked for easy reading). The logo shows at the top of every page, on the sign-in page, in the browser tab and on the slip. Your Excel slip's logo is already in.
+- The salary slip now looks like the Excel slip: the title with the logo on the right, the thick line, small labels above bold values, the grey table with 25 lines, the double line above the totals, the signature on the right, Arial. It prints on one A4 page.
+- Arrange the slip: Settings → Salary slip layout. Drag the parts in the order you want (or ↑ ↓), show or hide them, choose the top's parts, the logo's place and size, the brand colour and the title in both languages; a sample slip changes as you go. Preview, save, undo.
+- The Excel copy follows: its CAPYCOURSE SLIP gets the same order, hidden parts hidden below the printed area, your logo in its place and size, the brand colour, and the titles from Setup AC19 / AC20 (tagline AC21, contact line AC22). Your choices in H3, H4 and H7 stay where they are.
+
+## 0.5 · 27 Nov 2026 · Tutors' pay and the salary slip
+- Tutors' pay: each tutor's salary per month, worked out with the same rules as your Excel (only Present lessons count; bonuses and corrections included), with what was paid and what is still to pay. Tap a tutor for the details: one line per student, every lesson that counts, the salary payments.
+- Your Excel's pay records of 2026 are in the app: every lesson, bonus and correction of the tutor areas and the salary payments. The import checks the app's salary per tutor per month against your Excel's own summary; for your file: the same for every month.
+- Add a bonus, a correction (+ or − sessions, or an amount, with the reason) or a salary payment, with preview and undo. A new salary payment starts with what is still to pay written in the box.
+- The salary slip, like the Excel slip, in English or Indonesian: switch on the slip page, then print or save it as a PDF (the account number is printed in full, on screen it stays behind dots).
+- The Excel slip has a language choice too: CAPYCOURSE SLIP, cell H7 (Bahasa Indonesia / English). Setup AC18 holds the English slip footer.
+- The updated Excel copy now also gets the bonuses, corrections and salary payments you add in the app, each only once.
+- Tutors see "My pay": their own months and slips, without your accounts or notes. Home shows them their pay this month; your Home shows tutors' salary still to pay.
+- Who sees what is stricter: tutors see their own fee per session but no longer the student's price, admin fee, e-mail, address, birth date or notes, nor which account a lesson was paid into.
+
+## 0.4 · 27 Nov 2026 · Payment accounts, clearer forms, practice data
+- Settings is one page in three parts: School details, Payment settings and Payment accounts, each with its own Edit button. No more double "Change settings" buttons.
+- Accept or reject a payment by mistake? Tap Undo in the green message right away.
+- Settings show what they really are: the e-mail for payment proofs is written in its box (it starts as your own e-mail) instead of "empty = your e-mail". A new weekly time starts with today as its first day.
+- Private details (the e-mail for payment proofs, account numbers) show as dots, with an eye button to see them, like a password box.
+- On a phone, details are easier to read: each label sits above its value.
+- Home is calmer: today's lessons with "Whole week", the payments row and the tiles; the lesson page says "Not paid yet" for a lesson that has already started.
+- Payment accounts are now a list (Settings → Payment accounts): add an account with its bank, account number, account holder and currency, edit it, remove it (it is kept for past payments and can be restored) or undo. Your 3 Capycourse accounts from the Excel are already there; only the bank and number are left to fill in.
+- Students see each account on the Pay page as a card with the number in large type and a "Copy number" button.
+- The updated Excel copy has the same account list (Setup, columns AV to AZ), so numbers typed in the Excel come back into the app too.
+- Clearer forms everywhere: every field shows an example of what to type, optional fields say so, yes / no choices are switches, and small choices (currency, class type, status, length, day, time zone, attendance, sessions) are buttons you tap.
+- Home: a payments row you can tap (proofs to check, coming lessons not paid, no shows, paid this month) and quick access tiles to every section. Add buttons show a +.
+- Practice data for testing: made-up tutors and students with lessons and payment proofs, marked "Practice". They never go into the Excel copy, and Data → Remove practice data deletes exactly them.
+
+## 0.3 · 26 Nov 2026 · Pay before the lesson, several courses, the updated Excel copy
+- Students pay before the lesson: on the new Pay page they tick the lessons, see the amount and how to pay, and send a photo of the transfer.
+- You get an e-mail for every new payment proof (free, through your own Gmail; set it up once, see the user guide).
+- Payments page: check each proof with its photo, accept it (choose the account it was paid into) or reject it with a reason the student sees. A mistake can be put back.
+- A lesson still not paid when it starts shows "No show · not paid" to the student and the tutor. When this happens is a setting (at the start, hours before, or off). You can mark any lesson paid or not paid by hand, for example when the proof came by WhatsApp.
+- One student, one sign-in, several courses: for example English with one tutor and Mandarin with another. Switch a course to another tutor, or put a substitute tutor on a single lesson.
+- Download updated Excel: a copy of your CapyCourse workbook with everything from the app written into its typed columns, including the reported lessons with paid into and Received ✓. Your own workbook is never changed; dropdowns and formulas stay; every copy is checked first.
+- Your CapyCourse data is in the app: 18 tutors, 163 students with 217 courses, the course rates and settings.
+- The payment accounts and "How to pay" come from your Excel file; saving Settings with an empty field works again.
+
+## 0.2 · 26 Nov 2026 · Schedule and lessons
+- Give each student weekly times (day, time, length, time zone): the lessons appear by themselves, 4 weeks ahead.
+- Schedule: the whole week at a glance, today marked, with each lesson's state. The admin tutor can show one tutor.
+- Move or cancel a lesson, or add an extra one. A moved lesson stays moved.
+- Tutors report each lesson: attendance (present, absent, excused), sessions (1, or 2 for a 2-hour lesson), topic, notes and homework. "To report" lists what is still open.
+- Each lesson shows the tutor's pay for it, with the CapyCourse rules (only Present lessons count).
+- Students (or parents) see their coming lessons and tap "I'll be there" or "I can't come"; the admin tutor sees who can't come on Home.
+- Home shows today's lessons and how many are still to report.
+- A student on break or stopped gets no new lessons.
+
+## 0.1 · 25 Nov 2026 · First preview: people, courses and prices
+- Sign in as the admin tutor, a tutor or a student (a parent uses the student's sign-in).
+- Tutors: add and edit them, with their courses, bank details and whether they are admin fee free.
+- Students: add and edit them, with their tutor, subject, class type, own price or admin fee, and status (active, on break, stopped). Search and filter the list, and download it for Excel.
+- Course rates: the price and admin fee per subject and class type, taken from the CapyCourse Excel file. The tutor's fee per session is worked out by itself, with the same rules as the Excel file.
+- Every change shows a preview (before and after) first, and the last change can be undone.
+- Import tutors, students, course rates and settings from a copy of the CapyCourse Excel file.
+- Download a backup, restore a backup, and go back to a safety copy made before every import.
+- Choose English or Indonesian, rupiah or NT dollars (the other currency shows small next to every amount, at today's rate), Indonesia time (GMT+7) or Taiwan time (GMT+8), and a light or dark screen.
+- Works on a phone and a PC.

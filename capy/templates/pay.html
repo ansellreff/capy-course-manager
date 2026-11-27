@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.pay') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('nav.pay') }}</h1><p class="muted">{{ t('pay.intro') }}</p></div></div>
+
+{% if lessons %}
+<form class="card" method="post" enctype="multipart/form-data" data-pay-form>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <h2>{{ t('pay.step1') }}</h2>
+  <div class="pay-lessons">
+    {% for l in lessons %}
+    <label class="check pay-line">
+      <input type="checkbox" name="lesson" value="{{ l.id }}" data-amount="{{ l.amount or 0 }}" data-currency="{{ l.currency }}" {% if loop.first %}checked{% endif %}>
+      <span class="pay-what"><strong>{{ nice_date(l.local_day.isoformat()) }} · {{ l.local_time }}</strong>
+        <span class="muted">{{ l.subject or '' }} {{ l.class_type or '' }}{% if l.tutor_name %} · {{ l.tutor_name }}{% endif %}</span></span>
+      <span class="amount">{{ fmt(l.amount, l.currency, g.lang) if l.amount is not none else t('pay.ask_price') }}</span>
+    </label>
+    {% endfor %}
+  </div>
+  <p class="pay-total"><span>{{ t('pay.total') }}</span> <strong data-pay-total>—</strong></p>
+
+  <h2>{{ t('pay.step2') }}</h2>
+  {% for a in accounts %}
+  <div class="account-box">
+    <div><span class="muted small">{{ a.bank }} · {{ a.currency }}</span>
+      <div class="account-number" data-copy-source>{{ a.account_number }}</div>
+      <div class="small">{{ t('field.holder') }}: {{ a.holder or '—' }}</div></div>
+    <button class="btn" type="button" data-copy="{{ a.account_number }}" data-copied="{{ t('pay.copied') }}">{{ t('pay.copy') }}</button>
+  </div>
+  {% endfor %}
+  {% if info %}<div class="pay-info">{{ info }}</div>{% endif %}
+  {% if not accounts and not info %}<p class="muted">{{ t('pay.no_info') }}</p>{% endif %}
+
+  <h2>{{ t('pay.step3') }}</h2>
+  <div class="field"><label for="proof">{{ t('pay.proof') }}</label>
+    <input id="proof" name="proof" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,image/*" required data-shrink>
+    <span class="help">{{ t('pay.proof_help') }}</span>
+    <img class="proof-preview" alt="" hidden data-proof-preview></div>
+  <div class="field"><label for="note">{{ t('pay.note') }}</label>
+    <textarea id="note" name="note" maxlength="500" placeholder="{{ t('pay.note_example') }}"></textarea></div>
+  <div class="btn-row"><button class="btn btn-primary" type="submit">{{ t('pay.send') }}</button></div>
+</form>
+{% else %}
+<div class="card empty"><strong>{{ t('pay.nothing_title') }}</strong>{{ t('pay.nothing_text') }}</div>
+{% endif %}
+
+{% if history %}
+<div class="card">
+  <h2>{{ t('pay.history') }}</h2>
+  {% for p in history %}
+  <div class="payment-row">
+    <div><strong>{{ local_time(p.sent_at) }}</strong> · {{ fmt(p.amount, p.currency, g.lang) if p.amount is not none else '—' }}
+      <span class="badge badge-pay-{{ p.status }}">{{ t('payment.' ~ p.status) }}</span></div>
+    <div class="muted small">{% for l in p.lessons %}{{ nice_date(l.local_day.isoformat()) }} {{ l.local_time }}{% if not loop.last %}, {% endif %}{% endfor %}</div>
+    {% if p.status == 'rejected' and p.reason %}<div class="notice small">{{ t('pay.rejected_because') }} {{ p.reason }}</div>{% endif %}
+    {% if p.file %}<a class="small" href="{{ url_for('pay.proof', payment_id=p.id) }}" target="_blank" rel="noopener">{{ t('pay.see_proof') }}</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

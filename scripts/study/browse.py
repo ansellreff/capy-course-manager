@@ -1,6 +1,6 @@
 r"""Study helper: drives the separate Edge study window one step at a time.
 
-Edge is started by start-study-browser.ps1 with its own profile inside .tools\ and a
+Edge is started by start_study_browser.ps1 with its own profile inside .tools\ and a
 debugging port on 127.0.0.1 only. Each run of this script connects, does ONE action,
 waits like a person would, saves a screenshot + the page text into materials\reference\,
 and disconnects (the window stays open).

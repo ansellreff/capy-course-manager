@@ -5,13 +5,27 @@ from datetime import timedelta
 
 from flask import Flask, g, request, session
 
-VERSION = "0.1"
+VERSION = "0.6"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def load_env_file(path: str):
+    """KEY=VALUE lines from .env (this PC only; never committed) into the environment, unless already set."""
+    if not os.path.exists(path):
+        return
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                key, value = line.split("=", 1)
+                os.environ.setdefault(key.strip(), value.strip())
 
 
 def create_app(config: dict | None = None) -> Flask:
     app = Flask(__name__)
     online = bool(os.environ.get("VERCEL"))
+    if not online and not (config or {}).get("TESTING"):
+        load_env_file(os.path.join(ROOT, ".env"))
     app.config.update(
         DATABASE_URL=os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL"),
         SQLITE_PATH=os.path.join(ROOT, "data", "capy.sqlite3"),
@@ -26,7 +40,7 @@ def create_app(config: dict | None = None) -> Flask:
     if app.config["TEMPORARY_DB"]:
         app.config["SQLITE_PATH"] = "/tmp/capy-temporary.sqlite3"
 
-    from . import auth, data, views
+    from . import auth, data, pay, tutor_pay_pages, views
     from .db import close_db, get_db
     from .i18n import LANGS, t
     from .money import RATE_SOURCE, convert, current_rate, fmt, local_time, nice_date
@@ -35,6 +49,8 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(auth.bp)
     app.register_blueprint(views.bp)
     app.register_blueprint(data.bp)
+    app.register_blueprint(pay.bp)
+    app.register_blueprint(tutor_pay_pages.bp)
     app.teardown_appcontext(close_db)
 
     with app.app_context():                 # tables + starting course rates, once per start
@@ -67,7 +83,7 @@ def create_app(config: dict | None = None) -> Flask:
 
     @app.after_request
     def safety_headers(resp):
-        resp.headers["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data:; style-src 'self'; "
+        resp.headers["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self'; "
                                                    "script-src 'self'; frame-ancestors 'none'; form-action 'self'")
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["X-Content-Type-Options"] = "nosniff"
@@ -102,7 +118,24 @@ def create_app(config: dict | None = None) -> Flask:
 
     @app.context_processor
     def helpers():
-        return {"t": t, "csrf_token": auth.csrf_token, "version": VERSION, "money": money, "fmt": fmt,
+        def tx(key):                                    # the text, or "" when there is none (examples are optional)
+            text = t(key)
+            return "" if text == key else text
+        def num(x):                                     # sessions: 2, 1.5 (1,5 in Indonesian)
+            if x is None:
+                return "—"
+            text = str(int(x)) if float(x).is_integer() else f"{x:g}"
+            return text.replace(".", ",") if g.lang == "id" else text
+        if "brand" not in g:                            # names, colour and logo of every page (Settings → Brand)
+            from .brand import brand
+            try:
+                g.brand = brand(get_db())
+            except Exception:                           # e.g. an error page while the database is away
+                g.brand = {"app_name": "Capy Course", "school_name": "Capy Course", "brand_color": "blue",
+                           "logo": None}
+        return {"brand": g.brand, "t": t, "tx": tx, "num": num, "csrf_token": auth.csrf_token, "version": VERSION,
+                "money": money,
+                "fmt": fmt,
                 "nice_date": nice_date, "local_time": lambda iso: local_time(iso, g.tz), "langs": LANGS,
                 "rate_source": RATE_SOURCE}
 

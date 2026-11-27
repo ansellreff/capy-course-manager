@@ -32,12 +32,13 @@
     <div class="btn-row"><button class="btn btn-primary" type="submit">{{ t('profile.change_password') }}</button></div>
   </form>
 </div>
-<div class="card">
+<div class="card phone-only">{#- on a PC the side menu already has these -#}
   <h2>{{ t('profile.more') }}</h2>
   <div class="btn-row">
     <a class="btn" href="{{ url_for('main.guide') }}">{{ t('nav.guide') }}</a>
     <a class="btn" href="{{ url_for('main.whats_new') }}">{{ t('nav.whats_new') }}</a>
     {% if g.user.role == 'admin' %}
+    <a class="btn" href="{{ url_for('main.tutors') }}">{{ t('nav.tutors') }}</a>
     <a class="btn" href="{{ url_for('main.rates') }}">{{ t('nav.rates') }}</a>
     <a class="btn" href="{{ url_for('data.page') }}">{{ t('nav.data') }}</a>
     <a class="btn" href="{{ url_for('main.settings') }}">{{ t('nav.settings') }}</a>

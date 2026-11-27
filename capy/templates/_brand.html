@@ -1,0 +1,8 @@
+{#- The brand at the top of every page and the sign-in page: the logo (or the first letter) and the app's name
+    (Settings → Brand). -#}
+{% macro brand_link(href) -%}
+<a class="brand" href="{{ href }}">
+  {%- if brand.logo %}<img class="brand-logo" src="{{ url_for('main.brand_logo', image_id=brand.logo.id) }}" alt="" width="38" height="38">
+  {%- else %}<span class="brand-mark" aria-hidden="true">{{ (brand.app_name or 'C')[:1] }}</span>{% endif %}
+  <span class="brand-name">{{ brand.app_name }}</span></a>
+{%- endmacro %}

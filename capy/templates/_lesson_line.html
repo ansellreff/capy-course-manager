@@ -1,0 +1,9 @@
+{#- One lesson as a line: time, who, its state. Used by the week, today, to-report and my-lessons lists.
+    A student sees the tutor's name (their own name would say nothing); staff see the student, the admin also the tutor. -#}
+<a class="lesson state-{{ l.state }}" href="{{ url_for('main.lesson', row_id=l.id) }}">
+  <span class="lesson-time">{% if show_day %}{{ nice_date(l.local_day.isoformat()) }} · {% endif %}{{ l.local_time }}–{{ l.local_end }}</span>
+  <span class="lesson-who">{% if g.user.role == 'student' %}<strong>{{ l.tutor_name or t('lesson.title') }}</strong>{% else %}<strong>{{ l.student_name }}</strong>{% if g.user.role == 'admin' and l.tutor_name %}<span class="muted"> · {{ l.tutor_name }}</span>{% endif %}{% endif %}</span>
+  {% if l.course_tutor_id and l.tutor_id != l.course_tutor_id %}<span class="badge badge-accent">{{ t('lesson.substitute') }}</span>{% endif %}
+  {% if l.status == 'scheduled' and not l.attendance and l.state != 'noshow_unpaid' %}<span class="badge badge-pay-{{ l.pay }}">{{ t('pay_state.' ~ l.pay) }}</span>{% endif %}
+  <span class="badge badge-state-{{ l.state }}">{{ t('state.' ~ l.state) }}</span>
+</a>

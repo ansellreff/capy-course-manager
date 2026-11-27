@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}User guide{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>User guide</h1><p class="muted">For version {{ version }} · 25 Nov 2026</p></div></div>
+<div class="page-head"><div><h1>User guide</h1><p class="muted">For version {{ version }} · 27 Nov 2026</p></div></div>
 <div class="card prose">
   <h2>Contents</h2>
   <ol class="toc">
@@ -10,6 +10,16 @@
     <li><a href="#changes">Changing something: preview and undo</a></li><li><a href="#import">Import from the CapyCourse Excel file</a></li>
     <li><a href="#backup">Backups and safety copies</a></li><li><a href="#profile">Profile: language, currency, time, screen</a></li>
     <li><a href="#settings">Settings and the change log</a></li>
+    <li><a href="#schedule">Schedule and weekly times</a></li><li><a href="#report">Reporting a lesson (tutors)</a></li>
+    <li><a href="#answer">Coming or not (students)</a></li>
+    <li><a href="#courses">Several courses, switching tutor, substitutes</a></li><li><a href="#pay">Paying before the lesson (students)</a></li>
+    <li><a href="#proofs">Checking payment proofs</a></li><li><a href="#mail">E-mail for payment proofs</a></li>
+    <li><a href="#excel">The updated Excel copy</a></li>
+    <li><a href="#accounts">Payment accounts</a></li><li><a href="#practice">Practice data</a></li>
+    <li><a href="#tutorpay">Tutors' pay</a></li><li><a href="#bonus">Bonus, correction, salary payment</a></li>
+    <li><a href="#slip">The salary slip (two languages)</a></li><li><a href="#mypay">My pay (tutors)</a></li>
+    <li><a href="#who">Who sees what</a></li><li><a href="#brand">Brand: logo, names, colour</a></li>
+    <li><a href="#slip-layout">Salary slip layout</a></li>
   </ol>
 </div>
 
@@ -21,7 +31,7 @@
     <li>The first time, the person types only the code and taps <em>Sign in</em>.</li>
     <li>They choose a password (at least 8 characters) and type it twice.</li>
     <li>Next time: code (or e-mail) and password.</li></ol>
-  <p><strong>Rules:</strong> after 5 wrong passwords the account waits 15 minutes. A tutor sees only their own students; a student sees only their own page.</p>
+  <p><strong>Rules:</strong> after 5 wrong passwords the account waits 15 minutes. A tutor sees only their own students and pay; a student sees only their own page (part 25 lists who sees what).</p>
   <p><strong>Example:</strong> a new student gets the code <span class="code">K7MPQ2XA</span>, signs in with it, chooses a password, and from then on signs in with both.</p>
 </div>
 
@@ -35,13 +45,13 @@
 
 <div class="card prose" id="students">
   <h2>3. Students</h2>
-  <p><strong>What it does:</strong> the list of all students with their tutor, subject, class type, price per session, tutor's fee and status.</p>
+  <p><strong>What it does:</strong> the list of all students (people), each with their courses: subject, class type and tutor. A student's page shows every course with its price per session, tutor's fee, status and weekly times.</p>
   <p><strong>How:</strong></p>
   <ol><li>Tap <em>Students</em>. Use the chips (All, Active, On break, Stopped) or the search box.</li>
-    <li>To add one: <em>Add student</em>, fill in the form, <em>Preview</em>, then <em>Save</em>.</li>
-    <li>To change one: open the student, <em>Edit student</em>.</li>
-    <li><em>Download for Excel</em> saves the list as a file Excel opens.</li></ol>
-  <p><strong>Rules:</strong> students are never deleted: set the status to <em>Stopped</em>. A stopped student can't sign in. Leave the <em>subject</em> empty to use the tutor's course (when the tutor has one), the <em>price</em> empty to use the course rate, and the <em>admin fee</em> empty to follow the rules in part 5.</p>
+    <li>To add one: <em>Add student</em> (name, contact, parent) → Preview → Save; the app then opens <em>Add course</em>: tutor, subject, class type, price → Preview → Save.</li>
+    <li>To change one: open the student → <em>Edit student</em> (the person) or <em>Edit course</em> (tutor, prices, status).</li>
+    <li><em>Download for Excel</em> saves one line per course, like the Excel's Students list.</li></ol>
+  <p><strong>Rules:</strong> nothing is deleted: set a course's status to <em>Stopped</em>. A student whose courses are all stopped can't sign in. Leave the <em>subject</em> empty to use the tutor's course (when the tutor has one), the <em>price</em> empty to use the course rate, and the <em>admin fee</em> empty to follow the rules in part 5.</p>
   <p><strong>Example:</strong> a student pays 60,000 per session instead of the usual rate: type 60000 in <em>Price per session</em>.</p>
 </div>
 
@@ -74,12 +84,12 @@
 
 <div class="card prose" id="import">
   <h2>7. Import from the CapyCourse Excel file</h2>
-  <p><strong>What it does:</strong> brings the tutors, tutor courses, students, course rates and settings from the CapyCourse sheets into the app. It reads only the columns you type in Excel (blue headers), never the automatic ones, and never changes the Excel file.</p>
+  <p><strong>What it does:</strong> brings the tutors, tutor courses, students, course rates and settings from the CapyCourse sheets into the app, and the <strong>tutors' pay of this year</strong>: every row of the tutor areas (lessons, bonuses, corrections) and the salary payments. It reads only the columns you type in Excel (blue headers), never the automatic ones, and never changes the Excel file.</p>
   <p><strong>How:</strong></p>
   <ol><li>In OneDrive, open the workbook → <em>File</em> → <em>Save as</em> → <em>Download a copy</em>.</li>
     <li>In the app: <em>Data</em> → <em>Choose file</em> → pick the downloaded copy → <em>Show preview</em>.</li>
     <li>Check the lists (new, update, no change) → <em>Import now</em>.</li></ol>
-  <p><strong>Rules:</strong> a safety copy is made first. Records are matched by name (tutors) and name + tutor (students). Importing again updates what changed and adds what is new; nothing is deleted. Online, the file can be at most 4 MB; on this PC it can be bigger.</p>
+  <p><strong>Rules:</strong> a safety copy is made first. Records are matched by name (tutors) and name + tutor (students). Importing again updates what changed and adds what is new; tutors and students are never deleted. The pay rows of the Excel's year follow the Excel exactly: a row you deleted in the Excel goes from the app too (older years are never touched), and rows the app itself wrote into the Excel copy are not read twice. The preview <strong>checks</strong> the app's salary per tutor per month against your Excel's own summary and lists any month that differs. Online, the file can be at most 4 MB; on this PC it can be bigger.</p>
   <p><strong>Example:</strong> you added two students in Excel: import again; the preview shows "2 new".</p>
 </div>
 
@@ -101,9 +111,166 @@
 
 <div class="card prose" id="settings">
   <h2>10. Settings and the change log</h2>
-  <p><strong>What it does:</strong> the school name, the default admin fee, the start date, the salary slip footer and who signs it (as in the Excel Setup). The change log lists the latest changes: when, who, what.</p>
-  <p><strong>How:</strong> <em>Settings</em> → <em>Change settings</em> → Preview → Save.</p>
-  <p><strong>Rules:</strong> the default admin fee is used only when neither the student nor the course rate has one.</p>
+  <p><strong>What it does:</strong> <em>Settings</em> has five parts: <strong>Brand</strong> (part 26), <strong>Salary slip layout</strong> (part 27), <strong>School details</strong> (the default admin fee, the start date, the salary slip footer in Indonesian and in English, and who signs it, as in the Excel Setup), <strong>Payment settings</strong> (part 16 and 17) and <strong>Payment accounts</strong> (part 19). Below them, the change log lists the latest changes: when, who, what.</p>
+  <p><strong>How:</strong> <em>Settings</em> → <em>Edit school details</em> (or <em>Edit payment settings</em>) → Preview → Save.</p>
+  <p><strong>Rules:</strong> the default admin fee is used only when neither the student nor the course rate has one. Every setting is written in its box: nothing is filled in secretly when a box is empty. Private details (the e-mail for payment proofs, account numbers) show as dots; tap the eye button to see them.</p>
   <p><strong>Example:</strong> the default admin fee is 5,000; a new course rate with an empty admin fee uses 5,000.</p>
+</div>
+
+<div class="card prose" id="schedule">
+  <h2>11. Schedule and weekly times</h2>
+  <p><strong>What it does:</strong> each student has <strong>weekly times</strong> (for example every Monday and Thursday at 16:00, 60 minutes). The app makes the lessons from them, <strong>4 weeks ahead</strong>. <em>Schedule</em> shows the week: every day, every lesson, and its state (planned, student comes, can't come, to report, present, absent, cancelled).</p>
+  <p><strong>How:</strong></p>
+  <ol><li>Open a student → <em>Add weekly time</em> → choose the day, time, length and time zone → Preview → Save.</li>
+    <li><em>Schedule</em>: ‹ and › for the week before or after; tap the week (the calendar button) to jump to any month, or <em>This week</em>. The admin tutor can pick one tutor.</li>
+    <li>To move or cancel one lesson: open it → <em>Move or cancel</em>. To add an extra lesson: <em>Add a lesson</em>.</li></ol>
+  <p><strong>Rules:</strong> times show in your own time zone (Profile). A student on break or stopped gets no new lessons. Changing a weekly time changes only the coming lessons nobody touched yet; reported, answered or moved lessons stay as they are. A moved lesson is never made again on its old day.</p>
+  <p><strong>Example:</strong> a lesson planned at 16:00 Indonesia time shows as 17:00 for someone who chose Taiwan time.</p>
+</div>
+
+<div class="card prose" id="report">
+  <h2>12. Reporting a lesson (tutors)</h2>
+  <p><strong>What it does:</strong> after a lesson, the tutor writes down <strong>attendance</strong> (present, absent, excused), the <strong>sessions</strong> (1, or 2 for a 2-hour lesson, as in the Excel file), the topic, notes and homework. <em>To report</em> lists the lessons that took place without a report.</p>
+  <p><strong>How:</strong> <em>Home</em> or <em>Schedule</em> → the lesson → <em>Report this lesson</em> → fill in → Preview → Save.</p>
+  <p><strong>Rules:</strong> a tutor reports only their own lessons; the admin tutor can report every lesson. Only lessons reported as <strong>Present</strong> count for the bill and the tutor's pay; the lesson page shows the tutor's pay for that lesson.</p>
+  <p><strong>Example:</strong> a 2-hour English private lesson, present: 2 sessions × Rp 40,000 = Rp 80,000 tutor's pay.</p>
+</div>
+
+<div class="card prose" id="answer">
+  <h2>13. Coming or not (students)</h2>
+  <p><strong>What it does:</strong> students (or parents) see their coming lessons and answer <strong>I'll be there</strong> or <strong>I can't come</strong>. The tutor and the admin tutor see the answer; "can't come" lessons are listed on the admin tutor's Home.</p>
+  <p><strong>How:</strong> <em>Home</em> or <em>My lessons</em> → tap the answer under the lesson.</p>
+  <p><strong>Rules:</strong> the answer can be changed until the lesson starts. "I can't come" does not cancel the lesson by itself: the admin tutor moves or cancels it.</p>
+  <p><strong>Example:</strong> a student is ill on Thursday: they tap <em>I can't come</em>; you move the lesson to Saturday.</p>
+</div>
+
+<div class="card prose" id="courses">
+  <h2>14. Several courses, switching tutor, substitutes</h2>
+  <p><strong>What it does:</strong> one student (one sign-in) can have several courses, each with its own tutor, for example English with one tutor and Mandarin with another. You can <strong>switch</strong> a course to another tutor, or put a <strong>substitute</strong> on a single lesson.</p>
+  <p><strong>How:</strong> another course: the student's page → <em>Add course</em>. Switch for good: <em>Edit course</em> → choose the new tutor → Preview → Save. A substitute for one lesson: open the lesson → <em>Move or cancel</em> → <em>Tutor</em> → the substitute → Preview → Save.</p>
+  <p><strong>Rules:</strong> after a switch, the coming lessons nobody touched yet go to the new tutor. A substitute sees and reports that lesson; the lesson shows "Substitute for …"; the tutor's fee uses the substitute's own admin-fee-free setting. A lesson you changed by hand is never made again by the weekly time.</p>
+  <p><strong>Example:</strong> a tutor is ill on Monday: open Monday's lesson, choose another tutor, save. Only Monday changes.</p>
+</div>
+
+<div class="card prose" id="pay">
+  <h2>15. Paying before the lesson (students)</h2>
+  <p><strong>What it does:</strong> lessons are paid <strong>before</strong> they start. The student (or parent) ticks the lessons, sees the amount and how to pay, and sends a photo of the transfer.</p>
+  <p><strong>How:</strong> <em>Pay</em> (or <em>Pay now</em> on Home) → tick the lessons → pay with the details shown → <em>Choose file</em> (a screenshot of the banking app is fine) → <em>Send payment proof</em>.</p>
+  <p><strong>Rules:</strong> only lessons that haven't started can be paid here. The lesson shows <em>Proof sent</em> until it is checked, then <em>Paid</em>. A rejected proof shows the reason and the lesson is <em>Not paid</em> again. Photos are made smaller before sending; at most 5 MB; JPG, PNG or PDF. A 2-hour lesson counts as 2 sessions.</p>
+  <p><strong>Example:</strong> two English lessons at Rp 45,000: tick both, total Rp 90,000, transfer, send the screenshot.</p>
+</div>
+
+<div class="card prose" id="proofs">
+  <h2>16. Checking payment proofs</h2>
+  <p><strong>What it does:</strong> <em>Payments</em> lists the proofs to check, with the photo, the amount and the lessons. Your Home shows how many are waiting.</p>
+  <p><strong>How:</strong> <em>Payments</em> → look at the photo and the amount → choose <em>Paid into</em> (the app never picks an account for you) → <em>Accept payment</em>; or write a reason → <em>Reject</em>. Tapped the wrong one? Tap <em>Undo</em> in the green message right away; later, on the <em>Accepted</em> or <em>Not accepted</em> tab: <em>Back to 'To check'</em>. A proof that came by WhatsApp: open the lesson → <em>Mark as paid / not paid</em> → Preview → Save (also back to not paid).</p>
+  <p><strong>Rules:</strong> a lesson still not paid when it starts shows <strong>No show · not paid</strong> to the student and the tutor, and counts 0. When this happens is a setting: <em>Settings</em> → <em>Edit payment settings</em> → <em>'No show · not paid' from</em>: at the lesson's start, a number of hours before, or off. Marking it paid removes the remark.</p>
+  <p><strong>Example:</strong> a parent sends the proof by WhatsApp after the lesson started: open the lesson, mark it paid, note "proof by WhatsApp"; the tutor can then report it.</p>
+</div>
+
+<div class="card prose" id="mail">
+  <h2>17. E-mail for payment proofs</h2>
+  <p><strong>What it does:</strong> you get an e-mail for every new payment proof, sent free through your own Gmail.</p>
+  <p><strong>How (once):</strong></p>
+  <ol><li>Go to <strong>myaccount.google.com</strong> → <em>Security</em> → make sure <em>2-Step Verification</em> is on.</li>
+    <li>Go to <strong>myaccount.google.com/apppasswords</strong> → name: <em>Capy Course Manager</em> → <em>Create</em> → copy the 16-letter password.</li>
+    <li>In the project folder, open <code>.env.example</code> with Notepad. Fill in <code>MAIL_USER=</code> your Gmail address and <code>MAIL_APP_PASSWORD=</code> the 16 letters (no spaces).</li>
+    <li>Notepad: <em>File</em> → <em>Save As</em> → file name <code>.env</code>, type <em>All files</em>, same folder → Save.</li>
+    <li>Close the black window of <code>start.bat</code> and double-click <code>start.bat</code> again. <em>Settings</em> now says <em>E-mail sending: Set up</em>.</li></ol>
+  <p><strong>Rules:</strong> the password stays only in <code>.env</code> on this PC (never uploaded). The e-mail goes to <em>Settings → Payment settings → E-mail for payment proofs</em>; it starts as your own e-mail and you can change it there. It holds the student's name and the amount, nothing else. Without it the app still works.</p>
+  <p><strong>Example:</strong> "Capy Course: new payment proof from … (Rp 90,000)" with a link to <em>Payments</em>.</p>
+</div>
+
+<div class="card prose" id="excel">
+  <h2>18. The updated Excel copy</h2>
+  <p><strong>What it does:</strong> makes a copy of your CapyCourse workbook with everything from the app written into it: tutors, students and their courses, course rates, settings, every lesson reported <em>Present</em> (into its tutor's area, with paid into and Received ✓ once paid), the <strong>bonuses and corrections</strong> (into the tutor's area) and the <strong>salary payments</strong> (RECORDS, Salary payments) you added in the app. The slip sheet gets a <strong>language choice</strong> in H7 (part 23) and follows your <strong>slip layout</strong> (part 27): the same order, hidden parts hidden (below the printed area), your logo in its place and size, the brand colour and the titles. Setup gets the English slip footer in AC18, the slip titles in AC19 / AC20, the tagline in AC21 and the contact line in AC22: you may type them there too, they come back with the next import.</p>
+  <p><strong>How:</strong> <em>Data</em> → <em>Download updated Excel</em> (or double-click <code>update_excel.bat</code>: the copy goes to <code>excel/exports/</code>).</p>
+  <p><strong>Rules:</strong> made from the last workbook you imported; your own file is never changed. Only the columns you type in Excel are written, your dropdowns and formulas stay, and Excel recalculates when you open the copy. Each lesson is written once (its note says <em>App #number</em>), also when you later use the copy as your workbook; a bonus, correction or salary payment carries its mark in <em>Entered by</em> ("App · … · pay #number" / "salary #number"), so your own note stays as you wrote it. Only rows of the workbook's year are written. If you remove one in the app after it reached a copy, the check tells you which Excel row to delete. The app never clears a Received ✓ you typed in Excel. Every copy is checked before you get it; a copy that fails is not handed out.</p>
+  <p><strong>Example:</strong> at the end of the month: <em>Download updated Excel</em>, open it, and use it for your accounting.</p>
+</div>
+
+<div class="card prose" id="accounts">
+  <h2>19. Payment accounts</h2>
+  <p><strong>What it does:</strong> the list of accounts students pay into, each with its bank, account number, account holder and currency. Students see the accounts marked <em>Show to students</em> on the Pay page; you choose one as <em>Paid into</em> when you accept a payment.</p>
+  <p><strong>How:</strong> <em>Settings</em> → the <em>Payment accounts</em> part (or the tile on Home) → <em>Add account</em>, or <em>Fill in</em> / <em>Edit</em> on an account → Preview → Save. <em>Remove</em> asks first, then takes the account out of the lists.</p>
+  <p><strong>Rules:</strong> an account without bank and number is not shown to students. A removed account stays in the past payments and can be restored below the list (or undone right away). The list also goes into the updated Excel copy (Setup, columns AV to AZ); numbers you type there come back with the next import.</p>
+  <p><strong>Example:</strong> Capycourse IDR (BCA …) · BCA · 1234567890 · the account holder's name · IDR · shown to students.</p>
+</div>
+
+<div class="card prose" id="practice">
+  <h2>20. Practice data</h2>
+  <p><strong>What it does:</strong> made-up tutors and students with lessons, payment proofs, a bonus, a correction and a salary payment, so you can try every part of the app without touching real people. They carry a <em>Practice</em> badge.</p>
+  <p><strong>How:</strong> try them as yourself, or sign in as a practice student or tutor (the codes are given when the practice data is made). When you are done: <em>Data</em> → <em>Remove practice data</em> → check the numbers → <em>Remove practice data</em>.</p>
+  <p><strong>Rules:</strong> practice data is never written into the updated Excel copy. Removing deletes exactly the practice people with their lessons, proofs and proof files; a safety copy is made first.</p>
+  <p><strong>Example:</strong> accept a practice proof on <em>Payments</em> and see the lesson become Paid for the practice student.</p>
+</div>
+
+<div class="card prose" id="tutorpay">
+  <h2>21. Tutors' pay</h2>
+  <p><strong>What it does:</strong> works out each tutor's <strong>salary</strong> per month with the same rules as your Excel, and shows what was paid and what is <strong>still to pay</strong>.</p>
+  <p><strong>How:</strong></p>
+  <ol><li><em>Tutors' pay</em> in the menu: every tutor of the month with sessions, salary, paid, still to pay and a status (Not paid, Partly paid, Paid).</li>
+    <li>Another month: ‹ and › for the month before or after, or tap the month (the calendar button) and choose any month of any year. A red dot marks months with salary still to pay, green all paid, grey before the start date. <em>This month</em> brings you back.</li>
+    <li><em>Check and pay</em> (or tap a tutor): the month in steps: 1 how the salary is made (lessons, bonuses, corrections), 2 one line per student as on the slip, with <strong>whether the students paid those lessons</strong>, 3 every lesson and row that counts, 4 the salary payments and, at the bottom, <em>Pay this salary</em> (part 22).</li></ol>
+  <p><strong>Rules:</strong> only lessons reported <strong>Present</strong> count: sessions × (price − admin fee). Rows from your Excel (lessons, bonuses, corrections typed there) count with the Excel's own rules: blank sessions = 1, a bonus counts only its amount, a correction without a student counts its amount, a typed teacher's pay wins, a lesson paid into the NTD account has NTD prices. Rows from the Excel are shown as they are; fix one with a Correction, as in the Excel. Months before the <strong>start date</strong> (Settings → School details) show their salary but nothing counts as still to pay, like the Excel's "Still to pay (from the start month)". Home shows earlier months still to pay.</p>
+  <p><strong>Example:</strong> a tutor taught 20 English private sessions in November: 20 × Rp 40,000 = Rp 800,000; with a Rp 100,000 bonus the salary is Rp 900,000.</p>
+</div>
+
+<div class="card prose" id="bonus">
+  <h2>22. Bonus, correction, salary payment</h2>
+  <p><strong>What it does:</strong> the three things you type for a tutor's pay, like in the Excel: a <strong>bonus</strong> (an amount), a <strong>correction</strong> (+ or − sessions of a student, or an amount, with the reason) and a <strong>salary payment</strong> (what you paid, when, from which account).</p>
+  <p><strong>How:</strong> a bonus or correction: <em>Tutors' pay</em> → the tutor → <em>+ Bonus</em> or <em>+ Correction</em> (above the list of lessons) → fill in → Preview → Save. A salary payment: <em>Tutors' pay</em> → <em>Check and pay</em> → look at steps 1 to 3 → at the bottom, <em>Pay this salary</em> shows a short checklist (sessions, students who have not paid yet, still to pay) → <em>Salary payment of Rp …</em> → the form shows the month's summary again, with the tutor and month fixed → the amount is filled in with what is still to pay (change it if you paid another amount) → Preview → Save. Tapped Save by mistake? <em>Undo</em> in the green message.</p>
+  <p><strong>Rules:</strong> only the admin tutor adds these. A salary payment can only be started from a tutor's month, after its review: there is no direct button on the Tutors' pay list, and the preview warns when the amount is more than still to pay. A correction needs sessions or an amount, and a reason; sessions need a student (their fee per session counts). Only the bonuses, corrections and salary payments made in the app can be edited here; the ones from your Excel are changed in the Excel. Everything goes into the updated Excel copy (part 18).</p>
+  <p><strong>Example:</strong> a lesson was reported twice: <em>+ Correction</em> → the student → sessions <em>-1</em> → reason "reported twice on 12 Nov" → Save. The salary goes down by one session.</p>
+</div>
+
+<div class="card prose" id="slip">
+  <h2>23. The salary slip (two languages)</h2>
+  <p><strong>What it does:</strong> the same slip as in your Excel ("SLIP GAJI TUTOR"), laid out like it: the title with your logo on the right, school, slip number CC-year-month-TUTOR, tutor, period, course, payment status, one line per student with sessions, fee per session and total, the bonuses, total sessions, total income in Rp (and NTD), the tutor's bank details, "Hormat kami" and who signs it, and the footer, with the grey table header, 25 table lines and the double line above the totals, in Arial like the Excel. In <strong>English or Indonesian</strong>. Its parts, order, logo and colour follow the slip layout (part 27).</p>
+  <p><strong>How:</strong> <em>Tutors' pay</em> → <em>Salary slip</em> (or the tutor's month → <em>Salary slip</em>) → tap <em>English</em> or <em>Bahasa Indonesia</em> → <em>Print / save as PDF</em> → in the print window choose <em>Save as PDF</em> (or your printer), A4. In the Excel copy: sheet CAPYCOURSE SLIP → choose the language in <strong>H7</strong> (Bahasa Indonesia / English), next to the tutor (H3) and the month (H4).</p>
+  <p><strong>Rules:</strong> the slip starts in your own language. On screen the account number shows as dots (eye button); on paper and in the PDF it is printed in full. The English slip uses the English footer from Settings → School details. The payment status says "Paid Rp … of Rp …" until the month's salary payments reach the total. On a phone the empty table lines are left out; on paper they are there. The printed slip fits one A4 page.</p>
+  <p><strong>Example:</strong> a tutor asks for an English slip for October: open October, <em>Salary slip</em>, tap <em>English</em>, <em>Print / save as PDF</em>, send the PDF.</p>
+</div>
+
+<div class="card prose" id="mypay">
+  <h2>24. My pay (tutors)</h2>
+  <p><strong>What it does:</strong> a tutor sees their own salary per month: sessions, salary, paid, still to pay, and their salary slips.</p>
+  <p><strong>How:</strong> sign in as the tutor → <em>My pay</em> (Home also shows <em>My pay this month</em>) → a month for the details, or <em>Salary slip</em>.</p>
+  <p><strong>Rules:</strong> a tutor sees only their own pay. They see when and how much was paid, but not which Capy Course account it came from, nor your own notes.</p>
+  <p><strong>Example:</strong> a tutor checks on the 1st of the month how many sessions counted in the month before.</p>
+</div>
+
+<div class="card prose" id="who">
+  <h2>25. Who sees what</h2>
+  <p><strong>What it does:</strong> each role sees its own part of the app; only the admin tutor sees everything.</p>
+  <div class="table-wrap"><table class="list">
+    <thead><tr><th></th><th>Admin tutor</th><th>Tutor</th><th>Student / parent</th></tr></thead>
+    <tbody>
+      <tr><td>Students</td><td>all, with prices, admin fees, contact, address, notes</td><td>their own students: subject, class type, <strong>their own fee</strong>, parent and phone (no price, admin fee, e-mail, address, birth date or notes)</td><td>their own page</td></tr>
+      <tr><td>Lessons</td><td>all</td><td>their own (also as a substitute)</td><td>their own</td></tr>
+      <tr><td>Payments of students</td><td>all, with the proofs and accounts</td><td>whether a lesson is paid</td><td>their own proofs</td></tr>
+      <tr><td>Tutors' pay and slips</td><td>every tutor</td><td>their own (no accounts or notes of yours)</td><td>—</td></tr>
+      <tr><td>Tutors, course rates, settings, data</td><td>yes</td><td>—</td><td>—</td></tr>
+    </tbody></table></div>
+  <p><strong>Rules:</strong> a page someone may not see shows "Not for your account". The change log shows who changed what.</p>
+  <p><strong>Example:</strong> a tutor opens a student: they see their fee of Rp 40,000 per session, not the price of Rp 45,000.</p>
+</div>
+
+<div class="card prose" id="brand">
+  <h2>26. Brand: logo, names, colour</h2>
+  <p><strong>What it does:</strong> your school's identity in the app and on the slip: the <strong>logo</strong>, the <strong>school name</strong> (on the slip; Excel Setup AC8), the <strong>app name</strong> (top of every page, the sign-in page and the browser tab), a <strong>tagline</strong>, a <strong>contact line</strong> (address, phone or website) and the <strong>main colour</strong> of buttons, links and chips.</p>
+  <p><strong>How:</strong></p>
+  <ol><li>The logo: <em>Settings</em> → <em>Brand</em> → <em>Change logo</em> → <em>Choose file</em> → the new logo shows next to the current one → <em>Save logo</em>. <em>Remove logo</em> asks first.</li>
+    <li>Names, tagline, contact, colour: <em>Settings</em> → <em>Edit brand</em> → fill in, tap a colour → Preview → Save.</li></ol>
+  <p><strong>Rules:</strong> a logo is a JPG, PNG or WEBP picture of at most 5 MB; the app checks it is a real picture, turns it the right way up, removes hidden photo data and makes it 512 px; see-through parts stay see-through. Old logos are kept, so <em>Undo</em> brings the one before back. Every colour is checked for easy reading in light and dark mode. The slip chooses which of these it shows (part 27). The first import takes the logo from your Excel slip while the app has none.</p>
+  <p><strong>Example:</strong> choose <em>Teal</em>: every button and link turns teal, for you, the tutors and the students.</p>
+</div>
+
+<div class="card prose" id="slip-layout">
+  <h2>27. Salary slip layout</h2>
+  <p><strong>What it does:</strong> you choose how the salary slip is built: the order of its parts (top, tutor and period, course and payment status, classes and totals, bank account, signature, footer), which parts show, which brand parts are at the top (school name, tagline, contact line, course summary, slip number), the logo's place (right like the Excel, left, or none) and size, whether the brand colour is used, and the title in both languages.</p>
+  <p><strong>How:</strong> <em>Settings</em> → <em>Change the slip layout</em> (or the button on any slip). Drag a part by ⠿ (mouse or finger), or use ↑ ↓; the switch shows or hides it. The sample slip (a made-up tutor) changes at once; switch its language to check both. Then <em>Preview</em> (before → after, with the slip as it will look) → <em>Save</em>. <em>Undo</em> in the green message.</p>
+  <p><strong>Rules:</strong> the top and the classes are always shown. Every slip (the app's, the printed one and the PDF) uses the layout, and so does the updated Excel copy's CAPYCOURSE SLIP: the same order, hidden parts moved below the printed area (hidden, not deleted), the logo in its place and size, the colour on the title and the table, the titles from Setup AC19 / AC20. Your choices in H3, H4 and H7 stay where they are.</p>
+  <p><strong>Example:</strong> you want the bank account right under the tutor's name: drag <em>Bank account</em> up under <em>Tutor and period</em>, check the sample, Preview, Save. The next Excel copy shows it there too.</p>
 </div>
 {% endblock %}

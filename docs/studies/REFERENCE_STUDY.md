@@ -33,7 +33,7 @@
 1. You capture the pages (see Q1). The files go into the folder `materials\reference\`, which is already created.
 2. I study them and write a **feature list** here: each page, what it does, and which kind of user sees it.
 3. You mark each feature **M** (must-have), **N** (nice-to-have) or **O** (out of scope). That list replaces Q7 in
-   `docs/brief-study.md`.
+   `docs/archive/BRIEF_STUDY.md`.
 4. I write the brief (`docs/BRIEF.md`) for your approval. After that come the milestones.
 
 ### Click-by-click: taking screenshots (for Q1 option a)
@@ -44,7 +44,7 @@
 4. Click **Capture full page**.
 5. Click the **Save** icon (a floppy disk, top right).
 6. Save it into this project folder: `materials\reference\`.
-7. Give the file a number and a short name, for example `01-home.png`, `02-course-list.png`, `03-course-detail.png`.
+7. Give the file a number and a short name, for example `01_home.png`, `02_course_list.png`, `03_course_detail.png`.
 8. **Optional but very helpful:** make one text file `materials\reference\notes.txt` with a line per screenshot,
    for example: `03: clicking "Join" asks for payment, then the course shows under My Courses.`
 
@@ -261,7 +261,7 @@ screen. Paid plans (Premium, Team).
 3. **GMT+7 / GMT+8** per user (C5).
 4. CapyCourse **admin fee, bonus, salary payments and salary slip** (H4).
 5. Later: the link with the CapyCourse Excel file and the control panel, with **duplicate prevention** (your answer to
-   Q11 in `brief-study.md`).
+   Q11 in `docs/archive/BRIEF_STUDY.md`).
 
 ### Q6. Is the proposal column right?
 
@@ -269,3 +269,37 @@ You said you follow my recommendation for the start. Change any **M / N / O** in
 otherwise answer "ok".
 
 **Answer:**Yes correct.
+
+---
+
+## 6. Second study: how the screens work (UI / UX), 26–27 Nov 2026
+
+**How:** the same separate Edge study window, demo account only, nothing typed into their forms, nothing saved or
+sent. 43 pages captured in phone size (all main tutor pages, Finance, Expenses, Reminders, Profile with payment
+information, the whole Tutor Team with every tab and the invite form, the parent's How to pay). After about 50 page
+visits most new pages stopped loading (also at 8 s between steps): very likely the site slowing us down, so the study
+was **stopped on purpose** (no risk of being flagged). Not captured: the add-session and add-student forms, the
+student page tabs, the parent portal pages after sign-in, the PC versions of the Team pages. Captures:
+`materials\reference\crawl_2\` (private).
+
+### Patterns found (to follow in our own look)
+
+| # | Pattern | Where they use it | In Capy Course Manager |
+|---|---|---|---|
+| U1 | **Fields show an example inside them** ("e.g. BCA, Mandiri, BRI", "1234567890", "Name as on account"); optional fields say "(optional)" | every form | **Applied** to every form (shared form) |
+| U2 | **Switches** for on / off choices (show in directory, accepting students) | profile, settings | **Applied**: every yes / no field is a switch |
+| U3 | **Chips** to pick one of a few choices (session length 30/45/60/90/120, score display, levels) | profile, add student | **Applied** to small choices (currency, class type, status, length, day, time zone, attendance, sessions) |
+| U4 | **Payment details** = bank name, account number, account holder (+ optional link, instructions, note, QRIS) | profile → payment information | **Applied** as a list of accounts with those fields; link / QRIS later if wanted |
+| U5 | **How to pay** per bill: amount, status, the account with a big number and **Copy account number**, holder, note, upload proof | parent → Payments | **Applied** on our Pay page (cards + Copy number) |
+| U6 | **List page header**: back arrow, title, short subtitle, round **+** button for adding | expenses, students, team | **Applied**: the add button sits in the page header with a + |
+| U7 | **Number cards** 2 × 2 with icon and coloured value (income green, unpaid red) | home, finance | Already (Home); colours by meaning applied |
+| U8 | **Status chips row** you can tap (due today / upcoming / waiting / overdue / on hold) | home, finance | **Applied** on Home: proofs to check · not paid coming · no show · paid this month |
+| U9 | **Quick access tiles** (icon grid to every section) | home | **Applied** on the admin tutor's Home |
+| U10 | **Month switcher** ‹ Nov 2026 › + total card above lists | finance, expenses, payroll | Planned with milestone 4 (pay) and the finance summary |
+| U11 | **Bill cards** with status pill and an action (Send reminder) | finance | Planned with reminders |
+| U12 | **Downloads** as clear buttons (PDF recap, Excel CSV) | finance | Already (Excel download); PDF later |
+| U13 | **Getting started tour** (9 steps, skip / start) and a "Getting started guide" | home, profile | Planned (after the main features) |
+| U14 | **Install to home screen** banner | everywhere | Planned (milestone 5) |
+| U15 | **Team tabs**: Tutor · Activity · Relationships · Student · Docs · Finance · Payroll · Settings; invite = name, phone, e-mail | tutor team | Our Tutors page; payroll in milestone 4 |
+
+Their brand, colours, texts and pictures are not copied (ground rule in section 2).

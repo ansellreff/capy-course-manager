@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{#- The slip designer (Settings → Salary slip): the blocks on the left (drag, or ↑ ↓, and show / hide), the top of
+    the slip, the title; the made-up sample slip on the right changes at once. Saving goes through the usual preview
+    (before → after) and can be undone. Without JavaScript the ↑ ↓ buttons still work (the page comes back). -#}
+{% block title %}{{ t('slip.layout_title') }}{% endblock %}
+{% block content %}
+{%- set order = (values.slip_order or 'header,tutor,course,table,bank,sign,footer').split(',') -%}
+<div class="page-head"><div><a href="{{ url_for('main.settings', _anchor='slip') }}">← {{ t('nav.settings') }}</a>
+  <h1>{{ t('slip.layout_title') }}</h1>
+  <p class="muted">{{ t('slip.layout_intro') }}</p></div></div>
+{% if errors %}<div class="flash flash-error" role="alert">{{ t('form.fix_errors') }}</div>{% endif %}
+<form method="post" class="designer" data-designer novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <input type="hidden" name="row_id" value="1">
+  <input type="hidden" name="slip_order" value="{{ order|join(',') }}" data-order>
+  <div class="designer-controls">
+    <section class="card">
+      <h2>{{ t('slip.blocks') }}</h2>
+      <p class="muted small">{{ t('slip.blocks_help') }}</p>
+      <ol class="block-list" data-sortable aria-label="{{ t('slip.blocks') }}">
+        {% for b in order %}
+        <li class="block-item" data-block="{{ b }}">
+          <span class="drag-handle" aria-hidden="true" title="{{ t('slip.drag') }}">⠿</span>
+          <span class="block-name">{{ t('slip.block.' ~ b) }}</span>
+          {% if b not in ('header', 'table') %}
+          <label class="switch-mini"><span class="sr-only">{{ t('slip.show') }} {{ t('slip.block.' ~ b) }}</span>
+            <input class="switch" type="checkbox" role="switch" name="slip_show_{{ b }}" value="1" data-show="{{ b }}" {% if values.get('slip_show_' ~ b) %}checked{% endif %}></label>
+          {% else %}<span class="badge">{{ t('slip.always') }}</span>{% endif %}
+          <span class="move-buttons">
+            <button class="btn btn-icon" type="submit" name="move" value="{{ b }}:up" data-move="up" aria-label="{{ t('slip.move_up', block=t('slip.block.' ~ b)) }}"{% if loop.first %} disabled{% endif %}>↑</button>
+            <button class="btn btn-icon" type="submit" name="move" value="{{ b }}:down" data-move="down" aria-label="{{ t('slip.move_down', block=t('slip.block.' ~ b)) }}"{% if loop.last %} disabled{% endif %}>↓</button>
+          </span>
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>{{ t('slip.block.header') }}</h2>
+      <div class="form-grid">
+        {% for p in ('school', 'tagline', 'contact', 'courses', 'number') %}
+        <div class="field wide"><label class="switch-row"><span><strong>{{ t('slip.part.' ~ p) }}</strong>{% if tx('slip.part_help.' ~ p) %}<span class="help">{{ t('slip.part_help.' ~ p) }}</span>{% endif %}</span>
+          <input class="switch" type="checkbox" role="switch" name="slip_show_{{ p }}" value="1" data-part-switch="{{ p }}" {% if values.get('slip_show_' ~ p) %}checked{% endif %}></label></div>
+        {% endfor %}
+        <div class="field wide"><span class="label" id="logo-label"><strong>{{ t('field.slip_logo') }}</strong></span>
+          <div class="chip-set" role="radiogroup" aria-labelledby="logo-label">
+            {% for x in ('right', 'left', 'off') %}<label class="chip-pick"><input type="radio" name="slip_logo" value="{{ x }}" data-logo {% if values.slip_logo == x %}checked{% endif %}><span>{{ t('slip.logo_' ~ x) }}</span></label>{% endfor %}
+          </div>
+          {% if not brand.logo %}<span class="help">{{ t('slip.logo_missing') }} <a href="{{ url_for('main.logo_page') }}">{{ t('brand.logo_change') }}</a></span>{% endif %}</div>
+        <div class="field wide"><span class="label" id="size-label"><strong>{{ t('field.slip_logo_size') }}</strong></span>
+          <div class="chip-set" role="radiogroup" aria-labelledby="size-label">
+            {% for x in ('s', 'm', 'l') %}<label class="chip-pick"><input type="radio" name="slip_logo_size" value="{{ x }}" data-size {% if values.slip_logo_size == x %}checked{% endif %}><span>{{ t('slip.size_' ~ x) }}</span></label>{% endfor %}
+          </div></div>
+        <div class="field wide"><label class="switch-row"><span><strong>{{ t('field.slip_color') }}</strong><span class="help">{{ t('help.slip_color') }}</span></span>
+          <input class="switch" type="checkbox" role="switch" name="slip_color" value="1" data-color {% if values.slip_color %}checked{% endif %}></label></div>
+        <div class="field{% if errors.slip_title_id %} has-error{% endif %}"><label for="f-title-id">{{ t('field.slip_title_id') }} *</label>
+          <input id="f-title-id" name="slip_title_id" type="text" maxlength="60" value="{{ values.slip_title_id or '' }}" placeholder="SLIP GAJI TUTOR" data-title="id">
+          {% if errors.slip_title_id %}<span class="error">{{ t(errors.slip_title_id) }}</span>{% endif %}</div>
+        <div class="field{% if errors.slip_title_en %} has-error{% endif %}"><label for="f-title-en">{{ t('field.slip_title_en') }} *</label>
+          <input id="f-title-en" name="slip_title_en" type="text" maxlength="60" value="{{ values.slip_title_en or '' }}" placeholder="TUTOR SALARY SLIP" data-title="en">
+          {% if errors.slip_title_en %}<span class="error">{{ t(errors.slip_title_en) }}</span>{% endif %}</div>
+      </div>
+      <p class="muted small">{{ t('slip.other_texts') }} <a href="{{ url_for('main.settings', _anchor='brand') }}">{{ t('brand.title') }}</a> ·
+        <a href="{{ url_for('main.edit', entity='settings', row_id=1) }}">{{ t('settings.school') }}</a></p>
+    </section>
+    <p class="muted small">{{ t('slip.excel_follows') }}</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" type="submit" name="step" value="preview">{{ t('form.preview') }}</button>
+      <button class="btn" type="submit" name="step" value="cancel" formnovalidate>{{ t('form.cancel') }}</button>
+    </div>
+  </div>
+
+  <div class="designer-preview" aria-live="polite">
+    <div class="card-head"><h2>{{ t('slip.sample') }}</h2>
+      <nav class="chips" aria-label="{{ t('slip.language') }}">
+        {% for code in ('id', 'en') %}<button class="chip" type="button" data-preview-lang="{{ code }}"{% if code == g.lang %} aria-current="true"{% endif %}>{{ langs[code] }}</button>{% endfor %}
+      </nav></div>
+    <p class="muted small">{{ t('slip.sample_help') }}</p>
+    {% for code in ('id', 'en') %}<div class="slip-sample" data-sample="{{ code }}"{% if code != g.lang %} hidden{% endif %}>{{ samples[code] }}</div>{% endfor %}
+  </div>
+</form>
+{% endblock %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_secret.html" import secret with context %}
 {% block title %}{{ tutor.name }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -23,7 +24,7 @@
     <h2>{{ t('tutor.bank') }}</h2>
     <dl class="facts">
       <dt>{{ t('field.bank') }}</dt><dd>{{ tutor.bank or '—' }}</dd>
-      <dt>{{ t('field.account_number') }}</dt><dd>{{ tutor.account_number or '—' }}</dd>
+      <dt>{{ t('field.account_number') }}</dt><dd>{{ secret(tutor.account_number) }}</dd>
       <dt>{{ t('field.account_holder') }}</dt><dd>{{ tutor.account_holder or '—' }}</dd>
     </dl>
     <h3>{{ t('signin.title') }}</h3>
