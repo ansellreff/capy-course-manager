@@ -10,15 +10,18 @@ One at a time; after each one the owner reviews before the next starts.
 | 4 | [Tutors' pay and the salary slip](M04_TUTORS_PAY.md): teacher's pay from the lessons (CapyCourse rules), bonus, correction, salary payments, still to pay, salary slip in two languages, who sees what; after the owner's review (0.6): month chooser, salary payment only after the month's review, brand (logo, names, colour), slip like the Excel with a layout designer, also in the Excel copy | 0.5–0.6 | Done (owner, 27 Nov 2026) |
 | 5 | [Ready for real use](M05_GOING_LIVE.md): safer sign-in, install to the home screen, daily self-check, invitations; going online on hold (owner) | 0.7 (1.0 when online) | Local part done (owner, 27 Nov 2026); going online on hold |
 | 6 | [Money overview](M06_MONEY.md): this month, year, per student, who still owes, per account; sheet CAPY BILLED MONEY in the Excel; checked against RECORDS 114–117 | 0.8 | Done (owner reviews, 27 Nov 2026) |
-| 7 | [Messages by WhatsApp](M07_MESSAGES.md): payment reminders (3 days before / on the day / 3, 7, 14 days late) and a payment rule (keep teaching / warn / pause lessons); share a lesson report with the parent; CAPY LESSON REPORTS in the Excel | 0.9 | Built, waiting for review |
+| 7 | [Messages by WhatsApp](M07_MESSAGES.md): payment reminders (3 days before / on the day / 3, 7, 14 days late) and a payment rule (keep teaching / warn / pause lessons); share a lesson report with the student; CAPY LESSON REPORTS in the Excel | 0.9 | Built, waiting for review |
 | 8 | Running the school: operating expenses and net income (a new typed block in the Excel copy); free slots and each tutor's weekly load | 0.10 | Planned |
-| 9 | For parents and new students: monthly student report (print / PDF, share with the parent); public sign-up form for new students | 0.11 | Planned |
+| 9 | Students: monthly student report (print / PDF, shared with the student); public sign-up form for new students | 0.11 | Planned |
 | 10 | Learning: materials, tasks and a syllabus per course | 0.12 | Planned |
 | 11 | Google: Google sign-in, Google Calendar (after going online) | — | Planned |
 | — | Going online | 1.0 | On hold (owner) |
 | — | Joining the CapyCourse Excel file and the control panel, with duplicate prevention | — | Later (owner, Q11; in Financial Plan Automation) |
 
 Questions and answers for this order: `docs/archive/NEXT_MILESTONE_STUDY.md`.
+
+**One account per student (owner, BRIEF_STUDY Q2, repeated 27 Nov 2026):** student and parents use the same student
+account; no parent accounts, parent fields or "for parents" features in any milestone.
 
 **Matched with the Excel, every milestone (owner, 27 Nov 2026):** money, people, lessons and settings go into the
 updated Excel copy (typed columns; where the Excel has no column yet, a new typed block like Setup AV:AZ), with the

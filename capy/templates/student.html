@@ -5,7 +5,7 @@
   <div><a href="{{ url_for('main.students') }}">← {{ t('nav.students') }}</a>
     <h1>{{ p.name }} <span class="badge badge-{{ status }}">{{ t('status.' ~ status) }}</span>
       {% if p.is_practice %}<span class="badge badge-accent">{{ t('practice.badge') }}</span>{% endif %}</h1>
-    <p class="muted">{{ p.level or '' }}{% if p.parent_name %} · {{ t('field.parent_name') }}: {{ p.parent_name }}{% endif %}</p></div>
+    <p class="muted">{{ p.level or '' }}</p></div>
   {% if g.user.role == 'admin' %}
   <div class="btn-row">
     <a class="btn" href="{{ url_for('main.edit', entity='student', row_id=p.id) }}">{{ t('student.edit') }}</a>
@@ -74,7 +74,6 @@
   <div class="card">
     <h2>{{ t('student.contact') }}</h2>
     <dl class="facts">
-      <dt>{{ t('field.parent_name') }}</dt><dd>{{ p.parent_name or '—' }}</dd>
       <dt>{{ t('field.phone') }}</dt><dd>{{ p.phone or '—' }}</dd>
       {#- a tutor: only what is needed to teach and reach the student; address, birth date and notes stay private -#}
       {% if g.user.role == 'admin' %}

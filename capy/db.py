@@ -77,9 +77,11 @@ CREATE TABLE IF NOT EXISTS change_log (
 CREATE TABLE IF NOT EXISTS checkpoints (id {pk}, at TEXT NOT NULL, label TEXT, data TEXT NOT NULL);
 """
 # A row of `students` is ONE COURSE of a person (tutor, subject, class type, price, admin fee, status), like a row of
-# the Excel's Students list; the person (sign-in, contact, parent) is the `users` row. Weekly times and lessons
+# the Excel's Students list; the person (sign-in, contact) is the `users` row. Weekly times and lessons
 # point to the course (their column is still called student_id).
 ADDED_COLUMNS = [("slots", "created_on", "TEXT"),           # (table, column, type), oldest first
+                 # parent_name: no longer used (0.9: student and parents share the student account, owner);
+                 # kept so older databases and backups still load
                  ("users", "parent_name", "TEXT"), ("users", "address", "TEXT"), ("users", "birth_date", "TEXT"),
                  ("users", "level", "TEXT"), ("users", "note", "TEXT"), ("lessons", "edited", "INTEGER"),
                  # milestone 3: pay before the lesson
@@ -87,7 +89,7 @@ ADDED_COLUMNS = [("slots", "created_on", "TEXT"),           # (table, column, ty
                  ("lessons", "paid_at", "TEXT"), ("lessons", "paid_into", "TEXT"), ("lessons", "pay_note", "TEXT"),
                  # 27 Nov 2026: practice (made-up) people for testing; never in the Excel copy, removed in one step
                  ("users", "is_practice", "INTEGER"),
-                 # 0.9: a lesson report shared with the parent (WhatsApp), when
+                 # 0.9: a lesson report shared with the student (WhatsApp), when
                  ("lessons", "report_shared_at", "TEXT")]
 STUDENT_COURSE_COLUMNS = ("id", "user_id", "tutor_id", "class_type", "subject", "price", "admin_fee",
                           "price_currency", "status", "start_date", "note")

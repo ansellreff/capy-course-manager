@@ -81,7 +81,7 @@ def add_practice_data(db, proof_file, today: date | None = None) -> dict:
     for name, rows in PRACTICE_STUDENTS:
         short = name.rsplit(" ", 1)[1]
         uid = db.insert("users", {"role": "student", "name": name, "code": new_code(db), "is_practice": 1,
-                                  "parent_name": f"Practice Parent of {short}", "level": "SMA 1",
+                                  "level": "SMA 1",
                                   "created_at": now_utc()})
         people[short] = uid
         for i, (t, subject, class_type, price, cur) in enumerate(rows):
@@ -115,7 +115,7 @@ def add_practice_data(db, proof_file, today: date | None = None) -> dict:
         amount, currency = total(amounts(db, lessons, 500.0), 500.0)
         pay, pdf, short, offset = items[0][1], items[0][2], items[0][3], items[0][4]
         sent = today + timedelta(days=min(offset, 0) - 1)
-        name, kind = proof_file([f"PRACTICE / LATIHAN · Transfer receipt", f"From: Practice Parent of {short}",
+        name, kind = proof_file([f"PRACTICE / LATIHAN · Transfer receipt", f"From: Practice Student {short}",
                                  f"To: {accounts[0] if accounts else 'Capy Course'}",
                                  f"Amount: {'NT$' if currency == 'NTD' else 'Rp'} {amount:,}",
                                  f"Date: {sent.strftime('%d %b %Y')}"], pdf)

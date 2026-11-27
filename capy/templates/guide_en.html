@@ -26,7 +26,7 @@
 
 <div class="card prose" id="signin">
   <h2>1. Signing in</h2>
-  <p><strong>What it does:</strong> everyone signs in with their own <strong>sign-in code</strong> (8 letters and numbers) and a password. Tutors can also use their e-mail. A parent uses the student's sign-in.</p>
+  <p><strong>What it does:</strong> everyone signs in with their own <strong>sign-in code</strong> (8 letters and numbers) and a password. Tutors can also use their e-mail. There is one account per student; the parents use that same student account (there are no separate parent accounts).</p>
   <p><strong>How:</strong></p>
   <ol><li>The admin tutor opens the person's page (Students or Tutors) and gives them the code shown under "Sign-in", easiest with <em>Invite</em> (part 30).</li>
     <li>The first time, the person types only the code and taps <em>Sign in</em>.</li>
@@ -49,7 +49,7 @@
   <p><strong>What it does:</strong> the list of all students (people), each with their courses: subject, class type and tutor. A student's page shows every course with its price per session, tutor's fee, status and weekly times.</p>
   <p><strong>How:</strong></p>
   <ol><li>Tap <em>Students</em>. Use the chips (All, Active, On break, Stopped) or the search box.</li>
-    <li>To add one: <em>Add student</em> (name, contact, parent) → Preview → Save; the app then opens <em>Add course</em>: tutor, subject, class type, price → Preview → Save.</li>
+    <li>To add one: <em>Add student</em> (name, contact) → Preview → Save; the app then opens <em>Add course</em>: tutor, subject, class type, price → Preview → Save.</li>
     <li>To change one: open the student → <em>Edit student</em> (the person) or <em>Edit course</em> (tutor, prices, status).</li>
     <li>In Excel: the students and their courses are in the updated Excel file (Setup, Students list), downloaded on the <em>Data</em> page (part 18).</li></ol>
   <p><strong>Rules:</strong> nothing is deleted: set a course's status to <em>Stopped</em>. A student whose courses are all stopped can't sign in. Leave the <em>subject</em> empty to use the tutor's course (when the tutor has one), the <em>price</em> empty to use the course rate, and the <em>admin fee</em> empty to follow the rules in part 5.</p>
@@ -139,7 +139,7 @@
 
 <div class="card prose" id="answer">
   <h2>13. Coming or not (students)</h2>
-  <p><strong>What it does:</strong> students (or parents) see their coming lessons and answer <strong>I'll be there</strong> or <strong>I can't come</strong>. The tutor and the admin tutor see the answer; "can't come" lessons are listed on the admin tutor's Home.</p>
+  <p><strong>What it does:</strong> students see their coming lessons and answer <strong>I'll be there</strong> or <strong>I can't come</strong>. The tutor and the admin tutor see the answer; "can't come" lessons are listed on the admin tutor's Home.</p>
   <p><strong>How:</strong> <em>Home</em> or <em>My lessons</em> → tap the answer under the lesson.</p>
   <p><strong>Rules:</strong> the answer can be changed until the lesson starts. "I can't come" does not cancel the lesson by itself: the admin tutor moves or cancels it.</p>
   <p><strong>Example:</strong> a student is ill on Thursday: they tap <em>I can't come</em>; you move the lesson to Saturday.</p>
@@ -155,7 +155,7 @@
 
 <div class="card prose" id="pay">
   <h2>15. Paying before the lesson (students)</h2>
-  <p><strong>What it does:</strong> lessons are paid <strong>before</strong> they start. The student (or parent) ticks the lessons, sees the amount and how to pay, and sends a photo of the transfer.</p>
+  <p><strong>What it does:</strong> lessons are paid <strong>before</strong> they start. The student ticks the lessons, sees the amount and how to pay, and sends a photo of the transfer.</p>
   <p><strong>How:</strong> <em>Pay</em> (or <em>Pay now</em> on Home) → tick the lessons → pay with the details shown → <em>Choose file</em> (a screenshot of the banking app is fine) → <em>Send payment proof</em>.</p>
   <p><strong>Rules:</strong> only lessons that haven't started can be paid here. The lesson shows <em>Proof sent</em> until it is checked, then <em>Paid</em>. A rejected proof shows the reason and the lesson is <em>Not paid</em> again. Photos are made smaller before sending; at most 5 MB; JPG, PNG or PDF. A 2-hour lesson counts as 2 sessions.</p>
   <p><strong>Example:</strong> two English lessons at Rp 45,000: tick both, total Rp 90,000, transfer, send the screenshot.</p>
@@ -166,7 +166,7 @@
   <p><strong>What it does:</strong> <em>Payments</em> lists the proofs to check, with the photo, the amount and the lessons. Your Home shows how many are waiting.</p>
   <p><strong>How:</strong> <em>Payments</em> → look at the photo and the amount → choose <em>Paid into</em> (the app never picks an account for you) → <em>Accept payment</em>; or write a reason → <em>Reject</em>. Tapped the wrong one? Tap <em>Undo</em> in the green message right away; later, on the <em>Accepted</em> or <em>Not accepted</em> tab: <em>Back to 'To check'</em>. A proof that came by WhatsApp: open the lesson → <em>Mark as paid / not paid</em> → Preview → Save (also back to not paid).</p>
   <p><strong>Rules:</strong> a lesson still not paid when it starts shows <strong>No show · not paid</strong> to the student and the tutor, and counts 0. When this happens is a setting: <em>Settings</em> → <em>Edit payment settings</em> → <em>'No show · not paid' from</em>: at the lesson's start, a number of hours before, or off. Marking it paid removes the remark.</p>
-  <p><strong>Example:</strong> a parent sends the proof by WhatsApp after the lesson started: open the lesson, mark it paid, note "proof by WhatsApp"; the tutor can then report it.</p>
+  <p><strong>Example:</strong> a student sends the proof by WhatsApp after the lesson started: open the lesson, mark it paid, note "proof by WhatsApp"; the tutor can then report it.</p>
 </div>
 
 <div class="card prose" id="mail">
@@ -245,9 +245,9 @@
   <h2>25. Who sees what</h2>
   <p><strong>What it does:</strong> each role sees its own part of the app; only the admin tutor sees everything.</p>
   <div class="table-wrap"><table class="list">
-    <thead><tr><th></th><th>Admin tutor</th><th>Tutor</th><th>Student / parent</th></tr></thead>
+    <thead><tr><th></th><th>Admin tutor</th><th>Tutor</th><th>Student</th></tr></thead>
     <tbody>
-      <tr><td>Students</td><td>all, with prices, admin fees, contact, address, notes</td><td>their own students: subject, class type, <strong>their own fee</strong>, parent and phone (no price, admin fee, e-mail, address, birth date or notes)</td><td>their own page</td></tr>
+      <tr><td>Students</td><td>all, with prices, admin fees, contact, address, notes</td><td>their own students: subject, class type, <strong>their own fee</strong> and phone (no price, admin fee, e-mail, address, birth date or notes)</td><td>their own page</td></tr>
       <tr><td>Lessons</td><td>all</td><td>their own (also as a substitute)</td><td>their own</td></tr>
       <tr><td>Payments of students</td><td>all, with the proofs and accounts</td><td>whether a lesson is paid</td><td>their own proofs</td></tr>
       <tr><td>Tutors' pay and slips</td><td>every tutor</td><td>their own (no accounts or notes of yours)</td><td>—</td></tr>
@@ -296,7 +296,7 @@
   <p><strong>What it does:</strong> a ready message for each tutor and student, in their language: the app's address, their sign-in code, how to choose a password and put the app on the home screen. Send it with WhatsApp or copy it. Free: no message service.</p>
   <p><strong>How:</strong> open the person (Tutors or Students) → <em>Invite (WhatsApp message)</em> → choose the language → <em>Send with WhatsApp</em> (opens a chat with their phone number) or <em>Copy the message</em>.</p>
   <p><strong>Rules:</strong> only the admin tutor invites. The address comes from Settings → Brand → <em>App address</em>; while the app is only on this PC the message says the address follows. A phone number written the Indonesian way (0812…) is turned into +62 812… for WhatsApp. Someone who already chose a password just signs in with code and password.</p>
-  <p><strong>Example:</strong> a new student: their page → <em>Invite</em> → Bahasa Indonesia → <em>Send with WhatsApp</em>: the parent receives the link and the code.</p>
+  <p><strong>Example:</strong> a new student: their page → <em>Invite</em> → Bahasa Indonesia → <em>Send with WhatsApp</em>: the student receives the link and the code.</p>
 </div>
 
 <div class="card prose" id="money">
@@ -310,7 +310,7 @@
     <li>In Excel: the same overview is the sheet <strong>CAPY BILLED MONEY</strong> of the updated Excel file, downloaded on the <em>Data</em> page (below).</li></ol>
   <p><strong>Rules:</strong> <strong>Billed</strong> counts the lessons that <strong>took place</strong> in the month (reported Present, or a lesson row in your Excel): sessions × price, the Excel's "Students paid". A lesson paid before it takes place is shown as <strong>paid in advance</strong> and becomes billed in the month it takes place, so nothing is counted twice and your Excel's numbers stay equal. <strong>Received</strong> = payments accepted in the month, per account. <strong>CapyCourse kept</strong> = billed − teachers' pay (a bonus counts minus), like the Excel. <strong>Still owed</strong> counts lessons from the start date that are not paid. Practice data is included with a note until you remove it. The import checks these numbers against your Excel's RECORDS rows 114–117 every time; for your file: the same in every month.</p>
   <p><strong>In your Excel:</strong> the updated Excel file (only on the <em>Data</em> page, only for you) has one more sheet, <strong>CAPY BILLED MONEY</strong>, formatted like a report: 1 per month (the RECORDS lines plus received and still owed), 2 per subject, 3 per student, 4 per account, 5 who still owes, 6 what only the app knows. Its numbers are formulas on CAPYCOURSE RECORDS, so they stay right when you type lessons in Excel; lines marked <em>(app)</em> (paid in advance, no shows, who still owes) are from the app on the day of the copy. It prints on A4 landscape.</p>
-  <p><strong>Example:</strong> on 28 Nov a parent pays Rp 180,000 for four December lessons. November: received +180,000, paid in advance 180,000, billed +0. In December each lesson becomes billed as it takes place; at the end billed 180,000, nothing owed.</p>
+  <p><strong>Example:</strong> on 28 Nov a student pays Rp 180,000 for four December lessons. November: received +180,000, paid in advance 180,000, billed +0. In December each lesson becomes billed as it takes place; at the end billed 180,000, nothing owed.</p>
 </div>
 
 <div class="card prose" id="reminders">
@@ -326,9 +326,9 @@
 </div>
 
 <div class="card prose" id="share">
-  <h2>33. Sharing a lesson report with the parent</h2>
-  <p><strong>What it does:</strong> sends the report of a lesson to the parent with WhatsApp: date, subject, tutor, attendance, topic and homework.</p>
-  <p><strong>How:</strong> open the reported lesson → <em>Share with parent (WhatsApp)</em> → WhatsApp opens with the message, to the phone number on the student's page → send.</p>
-  <p><strong>Rules:</strong> the tutor of that lesson and you can share it. The tutor's notes stay inside the app. The lesson shows "Shared with parent" with the time, so it is not sent twice by accident (you can share again). Every reported lesson is also in the updated Excel, sheet CAPY LESSON REPORTS (without the notes).</p>
-  <p><strong>Example:</strong> after Tuesday's lesson the tutor reports it (topic "Past tense", homework "Page 12") and taps <em>Share with parent</em>.</p>
+  <h2>33. Sharing a lesson report with the student</h2>
+  <p><strong>What it does:</strong> sends the report of a lesson to the student's WhatsApp (the number on the student's page): date, subject, tutor, attendance, topic and homework.</p>
+  <p><strong>How:</strong> open the reported lesson → <em>Share with student (WhatsApp)</em> → WhatsApp opens with the message, to the phone number on the student's page → send.</p>
+  <p><strong>Rules:</strong> the tutor of that lesson and you can share it. The tutor's notes stay inside the app. The lesson shows "Shared with student" with the time, so it is not sent twice by accident (you can share again). Every reported lesson is also in the updated Excel, sheet CAPY LESSON REPORTS (without the notes).</p>
+  <p><strong>Example:</strong> after Tuesday's lesson the tutor reports it (topic "Past tense", homework "Page 12") and taps <em>Share with student</em>.</p>
 </div>{% endblock %}

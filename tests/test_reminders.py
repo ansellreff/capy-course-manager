@@ -1,5 +1,5 @@
 """Milestone 7 (version 0.9): payment reminders (one list, stages, mark as sent + undo), the payment rule (warn /
-pause), sharing a lesson report with the parent, and all of it in the one updated Excel copy. MADE-UP data only."""
+pause), sharing a lesson report with the student, and all of it in the one updated Excel copy. MADE-UP data only."""
 import os
 import re
 import zipfile
@@ -76,7 +76,14 @@ def test_the_payment_rule_warns_then_pauses_and_lets_go_when_paid(admin, client,
     assert "Paused" not in admin.get(f"/lessons/{coming}").data.decode()      # paid: back by itself
 
 
-def test_a_report_is_shared_with_the_parent_without_the_notes(admin, client, app):
+def test_no_parent_field_student_and_parents_share_one_account(admin):
+    """Owner: student and parents use the same student account, so nothing asks for or shows a parent."""
+    for path in ("/edit/student/new", "/students"):
+        page = admin.get(path).data.decode().lower()
+        assert "parent" not in page, path
+
+
+def test_a_report_is_shared_with_the_student_without_the_notes(admin, client, app):
     tid, pid, cid, lid = a_lesson(admin)
     add(admin, "student", {"name": "Student A", "phone": "0812 3456 7890"}, row_id=pid)
     add(admin, "report", {"attendance": "present", "sessions": "1", "topic": "Past tense", "homework": "Page 12",
@@ -85,7 +92,8 @@ def test_a_report_is_shared_with_the_parent_without_the_notes(admin, client, app
     assert r.status_code == 302 and r.headers["Location"].startswith("https://wa.me/6281234567890?text=")
     text = unquote(r.headers["Location"])
     assert "Past tense" in text and "Page 12" in text and "private remark" not in text
-    assert "Shared with parent" in admin.get(f"/lessons/{lid}").data.decode()
+    page = admin.get(f"/lessons/{lid}").data.decode()
+    assert "Shared with student" in page and "parent" not in page.lower()
     sign_in_with_code(admin, client, f"/students/{pid}", "studentpass1")
     assert post(client, f"/lessons/{lid}/share").status_code == 403
 

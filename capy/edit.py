@@ -178,11 +178,12 @@ def update_person_active(db, user_id):
 
 
 class Student:
-    """The person: sign-in, contact, parent. Their courses (tutor, prices, status) are `Course` records."""
+    """The person: sign-in and contact. Their courses (tutor, prices, status) are `Course` records. Student and
+    parents share this one student account (owner), so there is no parent field."""
     key, list_endpoint = "student", "main.students"
 
     def fields(self, db):
-        return [Field("name", required=True), Field("level"), Field("parent_name"), Field("phone"),
+        return [Field("name", required=True), Field("level"), Field("phone"),
                 Field("email", "email"), Field("address"), Field("birth_date", "date"), Field("note", "textarea")]
 
     def load(self, db, row_id):

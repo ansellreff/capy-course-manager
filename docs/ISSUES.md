@@ -56,3 +56,4 @@
 | 52 | Owed lessons that took place could not be paid on the Pay page (only coming ones) | The Pay page lists them too, first, marked "already took place" | `capy/payments.py` `payable()` |
 | 53 | Sharing a report opens WhatsApp after a form: the page's safety rules allowed forms only to the app | WhatsApp's two addresses added to form-action | `capy/__init__.py` (safety headers) |
 | 54 | CAPY LESSON REPORTS first showed an empty subject (a course without its own subject) | The subject by the CapyCourse rule (the tutor's subject), like the rest of the app | `capy/excel_reports.py` |
+| 55 | A parent's name field and "parent" texts (share with parent, milestone 9 "for parents") were built, though the owner had said student and parents share one account | Removed: form, page, practice data, texts, guide, Excel column "Shared with student"; a test checks no page asks for a parent | `capy/edit.py` `Student`, `docs/DECISIONS.md` |

@@ -74,7 +74,7 @@ def seed(app):
                   ("Test Student Four", [(None, None, "Private", None, None, "IDR", "stopped")])]
         for i, (name, courses) in enumerate(people):
             uid = db.insert("users", {"role": "student", "name": name, "code": f"TESTSTU{i}", "created_at": now_utc(),
-                                      "level": "SMA 2", "parent_name": "Test Parent",
+                                      "level": "SMA 2",
                                       **({"password_hash": generate_password_hash("screens123")} if i == 0 else {})})
             for tid, subject, ct, price, admin, cur, status in courses:
                 db.insert("students", {"user_id": uid, "tutor_id": tid, "subject": subject, "class_type": ct,

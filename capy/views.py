@@ -37,7 +37,7 @@ def tutor_courses(db) -> dict:
 def students_query(db, where="1 = 1", *args) -> list[dict]:
     """Courses (one row per person + tutor, like the Excel's Students list), with the person's details and the
     automatic price / admin fee / tutor's fee (`terms`)."""
-    rows = db.all("SELECT s.*, u.name, u.code, u.email, u.phone, u.level, u.parent_name, u.address, u.birth_date, "
+    rows = db.all("SELECT s.*, u.name, u.code, u.email, u.phone, u.level, u.address, u.birth_date, "
                   "tu.name AS tutor_name, t.admin_fee_free "
                   "FROM students s JOIN users u ON u.id = s.user_id "
                   "LEFT JOIN tutors t ON t.id = s.tutor_id LEFT JOIN users tu ON tu.id = t.user_id "
@@ -59,7 +59,7 @@ def person_status(courses: list[dict]) -> str:
 
 
 def people_query(db, where="1 = 1", *args) -> list[dict]:
-    """People (students / parents), each with their courses."""
+    """Students (one account each, also used by the parents), each with their courses."""
     people = db.all(f"SELECT * FROM users u WHERE u.role = 'student' AND {where} ORDER BY u.name", *args)
     courses = {}
     for c in students_query(db):
@@ -340,7 +340,7 @@ def lesson(row_id):
 @bp.post("/lessons/<int:row_id>/share")
 @login_required("admin", "tutor")
 def share_report(row_id):
-    """Share a lesson report with the parent (milestone 7, N1): a ready WhatsApp message in the student's language
+    """Share a lesson report with the student (milestone 7, N1): a ready WhatsApp message in the student's language
     (date, subject, tutor, attendance, topic, homework; the tutor's notes stay inside), to the student's phone."""
     from urllib.parse import quote
     from .db import now_utc

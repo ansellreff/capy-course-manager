@@ -1,11 +1,11 @@
 """CAPY LESSON REPORTS (milestone 7): every reported lesson of the workbook's year as one formatted sheet in the
 updated Excel copy (owner: the core features in the one Excel file). The tutor's notes are left out, like in the
-message to the parent. Practice (made-up) people never go in. Same look as CAPY BILLED MONEY (excel_money)."""
+message shared with the student. Practice (made-up) people never go in. Same look as CAPY BILLED MONEY (excel_money)."""
 from .excel_money import Grid, Styles, col, serial
 
 SHEET = "CAPY LESSON REPORTS"
 COLS = (("Date", 13), ("Teacher", 18), ("Student", 26), ("Subject", 14), ("Attendance", 13), ("Sessions", 10),
-        ("Topic", 40), ("Homework", 40), ("Shared with parent", 16))
+        ("Topic", 40), ("Homework", 40), ("Shared with student", 16))
 ATTENDANCE = {"present": "Present", "absent": "Absent", "excused": "Excused"}
 HEAD_ROW = 4
 
@@ -44,7 +44,7 @@ def build(rows: list[dict], year: str, made: str, styles_xml: str, brand_rgb: tu
     last_col = col(len(COLS))
     g.text("A1", f"CAPY LESSON REPORTS · {year}", s_title)
     g.text("A2", (f"Made by Capy Course Manager on {made}: every lesson reported in the app this year (date, "
-                  "teacher, student, attendance, sessions, topic, homework, when it was shared with the parent). "
+                  "teacher, student, attendance, sessions, topic, homework, when it was shared with the student). "
                   "The tutors' notes stay in the app. Use the filter buttons in the header row to find a student "
                   "or a month."), s_note)
     for r in (1, 2):

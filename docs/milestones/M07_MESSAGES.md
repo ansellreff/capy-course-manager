@@ -16,8 +16,10 @@ Plan approved by the owner (plan mode, 27 Nov 2026).
   - Warn: student notice (Home, Pay), "Payment overdue" badge for staff, count on the admin Home.
   - Pause: coming lessons show "Paused · payment overdue" (computed, nothing stored; lifts when paid).
   - The Pay page now also lists lessons that took place and are still owed.
-- **Share with parent** (lesson page, the lesson's tutor or the admin): WhatsApp message with date, subject, tutor,
+- **Share with student** (lesson page, the lesson's tutor or the admin): WhatsApp message to the student's phone with date, subject, tutor,
   attendance, topic, homework (not the notes); `lessons.report_shared_at`.
+- **One account per student** (owner, 27 Nov 2026): the parent's name field is gone (form, page, practice data);
+  the old column stays unused in the database so older backups still load; every "parent" text now says student.
 - **One place for each job:** "Who still owes" links to Reminders (its own button removed).
 - **The one Excel copy:**
   - Setup AB23:AD25 (payment rule, days, reminder stages, in words; read back on import);
@@ -30,7 +32,7 @@ Plan approved by the owner (plan mode, 27 Nov 2026).
 
 - [ ] Payments → Reminders: a student's card; Send with WhatsApp; Mark as sent; Undo.
 - [ ] Settings → Edit payment settings: choose Pause, 7 days; a student over 7 days shows "Paused" on coming lessons.
-- [ ] A reported lesson → Share with parent: the message has topic and homework, no notes.
+- [ ] A reported lesson → Share with student: the message has topic and homework, no notes.
 - [ ] Data → Download updated Excel: sheets CAPY BILLED MONEY (part 7) and CAPY LESSON REPORTS; Setup AC23:AC25.
 
 ## What was checked
