@@ -58,11 +58,19 @@ def test_import_writes_only_typed_columns_and_follows_the_rules(admin):
     assert post(admin, "/data/import/save", {"payload": payload}).status_code == 302
     tutors = admin.get("/tutors").data
     assert b"Tina" in tutors and b"Rudi" in tutors and b"Old" in tutors
-    courses = admin.get("/students.csv").data.decode("utf-8-sig")       # one line per course, like the Excel
-    assert "Ayu,Tina,English,Private,60000,5000,55000" in courses        # own price 60,000 - rate admin fee 5,000
-    assert "Bayu,Rudi,Mandarin,Group,100000,0,100000" in courses         # own admin fee 0: the whole group price
-    assert "999" not in courses                                          # the automatic column X was not read
-    assert "Ayu,Rudi," in courses                                        # Ayu's second course
+    from capy.db import get_db
+    from capy.views import students_query
+    from flask import g
+    from capy.money import current_rate
+    with admin.application.test_request_context():                        # one line per course, like the Excel
+        g.rate = current_rate(get_db(), fetch=False)
+        courses = {(s["name"], s["tutor_name"]): s["terms"] for s in students_query(get_db())}
+    ayu = courses[("Ayu", "Tina")]
+    assert (ayu["subject"], ayu["price"], ayu["admin_fee"], ayu["tutor_fee"]) == ("English", 60000, 5000, 55000)
+    bayu = courses[("Bayu", "Rudi")]                                       # own admin fee 0: the whole group price
+    assert (bayu["subject"], bayu["price"], bayu["admin_fee"], bayu["tutor_fee"]) == ("Mandarin", 100000, 0, 100000)
+    assert 999 not in [v for t in courses.values() for v in t.values()]  # the automatic column X was not read
+    assert ("Ayu", "Rudi") in courses                                    # Ayu's second course
     students = admin.get("/students").data
     ayu = re.search(rb'href="/students/(\d+)">Ayu', students).group(1).decode()
     page = admin.get(f"/students/{ayu}").data

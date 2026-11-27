@@ -8,7 +8,7 @@ Every version of Capy Course Manager, newest first, in plain words. The app show
 - Year: the 12 months side by side like RECORDS, plus billed per subject and per account.
 - Per student: lessons, billed, paid and still owed, for a month or the whole year.
 - Who still owes: the unpaid lessons per student, oldest first, with a ready WhatsApp reminder in their language.
-- In your Excel: the updated Excel file now has the sheet CAPY BILLED MONEY, formatted like a report (per month, per subject, per student, per account, who still owes, what only the app knows). Its numbers are formulas on RECORDS, so they stay right when you type lessons in Excel. The Money pages' Excel button downloads this one file; there is no separate file.
+- In your Excel: the updated Excel file now has the sheet CAPY BILLED MONEY, formatted like a report (per month, per subject, per student, per account, who still owes, what only the app knows). Its numbers are formulas on RECORDS, so they stay right when you type lessons in Excel. It is downloaded only on the Data page (only by you), like the rest of the Excel copy; no other page has an Excel download (the Students page's list download is gone too: the students are in the Excel copy).
 - "Billed" counts the lessons that took place; a lesson paid before it takes place shows as "paid in advance" until it takes place, so nothing is counted twice.
 - The import now also checks the money against your Excel (RECORDS rows 114-117). For your file: the same in every month of 2026.
 

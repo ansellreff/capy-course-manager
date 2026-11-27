@@ -1,6 +1,4 @@
 """The pages. Who sees what: admin tutor = everything; tutor = their own students; student = their own page."""
-import csv
-import io
 import json
 import os
 import re
@@ -205,23 +203,6 @@ def student(row_id):
     coming = shown(sched.lessons(db, f"l.student_id IN ({marks}) AND l.start_utc >= ?", *ids, sched.utc_now()))[:8]
     return render_template("student.html", p=person, courses=courses, coming=coming,
                            status=person_status(courses))
-
-
-@bp.get("/students.csv")
-@login_required("admin")
-def students_csv():
-    db = get_db()
-    out = io.StringIO()
-    w = csv.writer(out)
-    w.writerow(["Student", "Tutor", "Subject", "Class type", "Price per session IDR", "Admin fee IDR",
-                "Tutor's fee IDR", "Status", "Level", "Parent", "Phone", "E-mail", "Start date"])
-    for s in students_query(db):
-        tm = s["terms"]
-        w.writerow([s["name"], s["tutor_name"] or "", tm["subject"], s["class_type"] or "", tm["price"] or "",
-                    tm["admin_fee"], tm["tutor_fee"] or "", s["status"], s["level"] or "", s["parent_name"] or "",
-                    s["phone"] or "", s["email"] or "", s["start_date"] or ""])
-    return Response("﻿" + out.getvalue(), mimetype="text/csv",       # BOM: Excel opens it as UTF-8
-                    headers={"Content-Disposition": "attachment; filename=students.csv"})
 
 
 # ---------------------------------------------------------------- schedule and lessons

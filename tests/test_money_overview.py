@@ -74,8 +74,12 @@ def test_year_and_per_student_pages(admin, app):
     assert admin.get(f"/money/year?year={year}").status_code == 200
     students = admin.get(f"/money/students?month={month}").data.decode()
     assert "Student A" in students and "Rp 45,000" in students
-    page = admin.get(f"/money?month={month}").data.decode()
-    assert 'action="/data/excel"' in page and "/money/export" not in page    # one Excel file, no separate one
+    for url in (f"/money?month={month}", f"/money/year?year={year}", f"/money/students?month={month}",
+                "/money/owing", "/students"):                           # the Excel download: only on Data
+        page = admin.get(url).data.decode()
+        assert "/data/excel" not in page and ".csv" not in page and "/money/export" not in page, url
+    assert 'action="/data/excel"' in admin.get("/data/").data.decode()
+    assert admin.get("/students.csv").status_code == 404
 
 
 def billed_sheet(copy_bytes):
@@ -135,5 +139,6 @@ def test_the_import_checks_the_money_against_the_excel(admin):
 def test_only_the_admin_tutor_sees_the_money(admin, client):
     tid, pid, *_ = a_lesson(admin)
     sign_in_with_code(admin, client, f"/tutors/{tid}", "tutorpass1")
-    for url in ("/money", "/money/year", "/money/students", "/money/owing"):
+    for url in ("/money", "/money/year", "/money/students", "/money/owing", "/data/"):
         assert client.get(url).status_code == 403, url
+    assert post(client, "/data/excel").status_code == 403              # the Excel file: the admin tutor only

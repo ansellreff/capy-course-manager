@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-{% from "_money_tabs.html" import money_tabs, excel_button with context %}
+{% from "_money_tabs.html" import money_tabs with context %}
 {% block title %}{{ t('nav.money') }} · {{ year }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>{{ t('nav.money') }} · {{ year }}</h1>
     <p class="muted">{{ t('money.year_intro') }}</p></div>
-  <div class="btn-row">{{ excel_button() }}</div>
 </div>
 {{ money_tabs('year', year=year) }}
 <nav class="chips" aria-label="{{ t('mypay.year') }}">

@@ -6,7 +6,6 @@
     <p class="muted">{{ t('students.count', n=counts.all) }}</p></div>
   {% if g.user.role == 'admin' %}
   <div class="btn-row">
-    <a class="btn" href="{{ url_for('main.students_csv') }}">{{ t('students.download') }}</a>
     <a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='student') }}">{{ t('student.add') }}</a>
   </div>
   {% endif %}

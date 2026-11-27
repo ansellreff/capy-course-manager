@@ -75,8 +75,7 @@ def test_every_admin_page_shows_in_both_languages(admin):
     for lang in ("en", "id"):
         admin.get(f"/lang/{lang}")
         for url in ("/", "/students", "/tutors", "/rates", "/settings", "/data/", "/profile", "/guide", "/whats-new",
-                    "/edit/student/new", "/edit/course/new", "/edit/tutor/new", "/edit/rate/new", "/edit/settings/1",
-                    "/students.csv"):
+                    "/edit/student/new", "/edit/course/new", "/edit/tutor/new", "/edit/rate/new", "/edit/settings/1"):
             r = admin.get(url)
             assert r.status_code == 200, (lang, url, r.status_code)
 

@@ -1,12 +1,11 @@
 {% extends "base.html" %}
 {% from "_month_picker.html" import month_picker with context %}
-{% from "_money_tabs.html" import money_tabs, excel_button with context %}
+{% from "_money_tabs.html" import money_tabs with context %}
 {% block title %}{{ t('nav.money') }} · {{ label }}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div><h1>{{ t('nav.money') }}</h1>
     <p class="muted">{{ label }} · {{ t('money.intro') }}</p></div>
-  <div class="btn-row">{{ excel_button() }}</div>
 </div>
 {{ money_tabs('month', month=month) }}
 {{ month_picker(month, link, marks, years, now, label) }}

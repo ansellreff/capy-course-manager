@@ -40,3 +40,7 @@ Local app: `start.bat` → http://127.0.0.1:5055. Release: `release.bat` (tests,
 - Practice (made-up) people are marked `users.is_practice`; they never go into the Excel copy and are removed only
   through Data → Remove practice data. Follow the reference's UI patterns (`docs/studies/REFERENCE_STUDY.md` §6) in
   our own look: examples in fields, switches, chips, lists with add / edit / remove, never "one per line" text boxes.
+- **Excel exports: one file, one place** (owner, 27 Nov 2026, said twice): everything for Excel goes into the ONE updated
+  Excel copy (new content = a formatted sheet in it, never a separate file), downloaded only on the Data page, only by
+  the admin tutor. Never add an Excel / CSV download button anywhere else, and check every new feature for a second
+  way to do the same job before showing it.

@@ -13,8 +13,8 @@ core feature matched with the Excel; Q3 a, explained in the plan and the guide p
   teachers' pay, bonuses, kept, sessions, teachers, students, salaries paid, still to pay), the year (RECORDS rows
   114–122 + per subject), per account (rows 125+), per student, who still owes, the month's rows.
 - **Pages** (`capy/money_pages.py`, menu "Money", admin only): This month (month chooser), Year, Per student, Who
-  still owes (WhatsApp reminder, Copy). Practice data shows a note with its share. The Excel button downloads the
-  one updated Excel copy (no separate file, owner's review below).
+  still owes (WhatsApp reminder, Copy). Practice data shows a note with its share. No Excel button here: the money is in the
+  one updated Excel copy, downloaded only on the Data page (owner's reviews below).
 - **Matched with the Excel:** nothing new is typed (the app's lessons already go into the tutors' areas with price,
   paid into, Received ✓, Received on). The import reads RECORDS AH114:AS117 and checks the app's billed, teachers'
   pay, bonuses and kept per month (`importer.check_money`).
@@ -52,7 +52,9 @@ separate file; the separate file looked raw, without formatting; one sheet inste
   - **Formatted:** title band in the brand colour, note, section bands, grey headers, thin borders, Rp / NTD / date
     formats, totals with a double line, column A frozen, A4 landscape fit to width (styles added to styles.xml).
   - Without the RECORDS block (another workbook): the month lines are values.
-- The separate download (`/money/export.xlsx`) is removed; the Money pages' button downloads the updated copy.
+- The separate download (`/money/export.xlsx`) is removed. Second review (owner): no Excel button on the Money pages
+  either, and the Students page's list download removed: the one updated Excel file is downloaded only on the Data
+  page, only by the admin tutor (tested: no other page has an Excel / CSV download; a tutor gets 403).
 - **The check** (`check_money_sheet`): the sheet once in the workbook, the month lines' starting values = the app,
   received / still owed are formulas, every student of the year listed once.
 - Checked: 89 tests (the money test now opens the sheet in the copy: formulas on RECORDS, starting values,
