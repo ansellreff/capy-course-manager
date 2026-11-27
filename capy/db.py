@@ -62,6 +62,9 @@ CREATE TABLE IF NOT EXISTS salary_payments (
   id {pk}, tutor_id INTEGER NOT NULL REFERENCES tutors(id), month TEXT NOT NULL, paid_on TEXT, amount INTEGER,
   paid_from TEXT, note TEXT, source TEXT NOT NULL DEFAULT 'app', excel_year INTEGER, excel_row INTEGER,
   created_at TEXT, created_by TEXT);
+CREATE TABLE IF NOT EXISTS reminders_sent (
+  id {pk}, person_id INTEGER NOT NULL REFERENCES users(id), stage TEXT NOT NULL, lesson_keys TEXT NOT NULL,
+  amount INTEGER, sent_at TEXT NOT NULL, sent_by TEXT);
 CREATE TABLE IF NOT EXISTS login_failures (id {pk}, ip TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS login_failures_ip ON login_failures (ip, at);
 CREATE TABLE IF NOT EXISTS images (
@@ -83,13 +86,15 @@ ADDED_COLUMNS = [("slots", "created_on", "TEXT"),           # (table, column, ty
                  ("lessons", "pay_status", "TEXT"), ("lessons", "paid_how", "TEXT"), ("lessons", "payment_id", "INTEGER"),
                  ("lessons", "paid_at", "TEXT"), ("lessons", "paid_into", "TEXT"), ("lessons", "pay_note", "TEXT"),
                  # 27 Nov 2026: practice (made-up) people for testing; never in the Excel copy, removed in one step
-                 ("users", "is_practice", "INTEGER")]
+                 ("users", "is_practice", "INTEGER"),
+                 # 0.9: a lesson report shared with the parent (WhatsApp), when
+                 ("lessons", "report_shared_at", "TEXT")]
 STUDENT_COURSE_COLUMNS = ("id", "user_id", "tutor_id", "class_type", "subject", "price", "admin_fee",
                           "price_currency", "status", "start_date", "note")
 # Tables in a backup / checkpoint, in an order that respects their links.
 BACKUP_TABLES = ("users", "tutors", "tutor_courses", "course_rates", "students", "slots", "lessons",
                  "payment_accounts", "payments", "payment_lessons", "pay_records", "salary_payments", "images",
-                 "rates", "change_log")
+                 "reminders_sent", "rates", "change_log")
 # images: the brand logo (Settings → Brand), kept in the database so it works the same online; old ones stay for undo.
 # pay_records: the rows of a tutor's pay that are not app lessons (milestone 4): bonuses and corrections typed in the
 # app (source 'app'), and the rows of the Excel's tutor areas read by the import (source 'excel': lessons, bonuses,

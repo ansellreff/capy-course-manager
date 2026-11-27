@@ -21,7 +21,7 @@ STATUSES = ("active", "break", "stopped")
 class Field:
     # small fixed choices are shown as chips (tap one) instead of a dropdown: UI pattern U3 (REFERENCE_STUDY §6)
     CHIPS = {"price_currency", "currency", "status", "class_type", "minutes", "weekday", "tz", "attendance",
-             "sessions", "pay_status", "brand_color", "slip_logo", "slip_logo_size"}
+             "sessions", "pay_status", "brand_color", "slip_logo", "slip_logo_size", "payment_rule", "rule_days"}
 
     def __init__(self, name, kind="text", required=False, options=None, currency_field=None, help=None, cast=None,
                  secret=False):
@@ -343,15 +343,23 @@ class PaySettings(Settings):
     """Payment settings: extra instructions on the Pay page, the 'no show' moment, the e-mail for proofs.
     Settings page, part 2 (the payment accounts are part 3, their own list)."""
     key = "pay_settings"
-    NAMES = ("payment_info", "noshow_hours", "notify_email")
+    STAGE_SWITCHES = ("remind_before", "remind_day", "remind_late3", "remind_late7", "remind_late14")
+    NAMES = ("payment_info", "noshow_hours", "notify_email", "payment_rule", "rule_days") + STAGE_SWITCHES
+    DEFAULTS = {**Settings.DEFAULTS, "payment_rule": "warn", "rule_days": 7, **{s: 1 for s in STAGE_SWITCHES}}
+    NUMBERS = ("noshow_hours", "rule_days") + STAGE_SWITCHES
 
     def fields(self, db):
         from .payments import NOSHOW_CHOICES
         noshow = [(h, t("noshow.off") if h < 0 else t("noshow.at_start") if h == 0 else t("noshow.hours", n=h))
                   for h in NOSHOW_CHOICES]
+        rules = [(r, t(f"rule.{r}")) for r in ("keep", "warn", "pause")]
+        days = [(d, t("rule.days_n", n=d)) for d in (3, 7, 14, 30)]
         return [Field("payment_info", "textarea", help="help.payment_info"),
                 Field("noshow_hours", "select", required=True, options=noshow, cast=int, help="help.noshow"),
-                Field("notify_email", "email", required=True, help="help.notify_email", secret=True)]
+                Field("notify_email", "email", required=True, help="help.notify_email", secret=True),
+                Field("payment_rule", "select", required=True, options=rules, help="help.payment_rule"),
+                Field("rule_days", "select", required=True, options=days, cast=int, help="help.rule_days")] + \
+            [Field(s, "check", help=f"help.{s}") for s in self.STAGE_SWITCHES]
 
     def load(self, db, row_id=1):
         """No hidden 'empty = default': an e-mail never set starts as the admin tutor's own, written in the box."""
@@ -1003,6 +1011,11 @@ def undo(db, user, log_id) -> str | None:
             reopen(db, user, last["row_id"])
         except ValueError:
             return "undo.changed_since"
+        db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
+        db.commit()
+        return None
+    if last["entity"] == "reminder":                # a reminder marked as sent: back on today's list
+        db.run("DELETE FROM reminders_sent WHERE id = ?", last["row_id"])
         db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
         db.commit()
         return None

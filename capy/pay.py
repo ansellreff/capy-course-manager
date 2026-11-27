@@ -63,7 +63,64 @@ def pay():
         p["lessons"] = shown(payments.lessons_of(db, p["id"]))
     from .accounts import for_students
     return render_template("pay.html", lessons=lessons, history=history, info=db.setting("payment_info"),
-                           accounts=[a for a in for_students(db) if a["account_number"]])
+                           accounts=[a for a in for_students(db) if a["account_number"]],
+                           overdue_days=my_overdue(db))
+
+
+def my_overdue(db) -> int | None:
+    """The signed-in student's days overdue under the payment rule (warn / pause), else None."""
+    from .reminders import overdue
+    from .schedule import today_in
+    from .tutor_pay import Rules
+    if "overdue" not in g:
+        g.overdue = overdue(db, Rules.from_db(db, g.rate["idr_per_ntd"]), today_in(g.tz))
+    return g.overdue.get(g.user["id"]) if g.user["role"] == "student" else None
+
+
+@bp.get("/payments/reminders")
+@login_required("admin")
+def reminders_page():
+    """Today's payment reminders, one card per student, ready to send with WhatsApp (milestone 7)."""
+    from urllib.parse import quote
+    from .brand import brand
+    from .i18n import LANGS
+    from .live import wa_number
+    from .reminders import due, history, message, settings
+    from .schedule import today_in
+    from .tutor_pay import Rules
+    db = get_db()
+    rate = g.rate["idr_per_ntd"]
+    cards, not_due = due(db, Rules.from_db(db, rate), today_in(g.tz), rate)
+    b = brand(db)
+    url = b.get("app_url") or None
+    for c in cards + not_due:
+        person = db.one("SELECT phone, lang FROM users WHERE id = ?", c["person_id"]) or {}
+        lang = person.get("lang") if person.get("lang") in LANGS else "id"
+        c["text"] = message(c, lang, b["school_name"], url)
+        number = wa_number(person.get("phone"))
+        c["wa"] = f"https://wa.me/{number}?text={quote(c['text'])}" if number else \
+            f"https://wa.me/?text={quote(c['text'])}"
+        c["pairs"] = ",".join(f"{i['key']}:{i['stage']}" for i in c["items"])
+        c["total"] = sum(i["amount"] or 0 for i in c["items"] if i["currency"] == "IDR")
+    counts = {s: db.value("SELECT COUNT(*) FROM payments WHERE status = ?", s)
+              for s in ("pending", "confirmed", "rejected")}
+    return render_template("reminders.html", cards=cards, not_due=not_due, history=history(db), counts=counts,
+                           conf=settings(db))
+
+
+@bp.post("/payments/reminders/<int:person_id>/sent")
+@login_required("admin")
+def reminder_sent(person_id):
+    from .reminders import mark_sent
+    db = get_db()
+    pairs = [p for p in (request.form.get("pairs") or "").split(",") if ":" in p][:200]
+    name = db.value("SELECT name FROM users WHERE id = ? AND role = 'student'", person_id)
+    if not pairs or not name:
+        abort(400)
+    amount = request.form.get("amount", "")
+    log_id = mark_sent(db, g.user, person_id, pairs, int(amount) if amount.isdigit() else None)
+    flash(t("reminders.marked", name=name), f"undo:{log_id}")
+    return redirect(url_for("pay.reminders_page"))
 
 
 @bp.get("/payments")

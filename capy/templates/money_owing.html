@@ -7,6 +7,7 @@
     <p class="muted">{{ t('money.owing_intro') }}</p></div>
 </div>
 {{ money_tabs('owing') }}
+<p class="notice">{{ t('money.owing_remind_there') }} <a href="{{ url_for('pay.reminders_page') }}">{{ t('reminders.title') }}</a></p>
 {% if people %}
 <div class="grid">
   <div class="stat stat-warn"><div class="label">{{ t('money.owed') }}</div><div class="value amount">{% set x = money(total) %}{{ x.main }}<span class="other">{{ x.other }}</span></div></div>
@@ -16,9 +17,7 @@
 <section class="card owing-card">
   <div class="card-head"><h2>{% if p.person_id %}<a href="{{ url_for('main.student', row_id=p.person_id) }}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}
     <span class="amount warn-text">{{ fmt(p.amount, 'IDR', g.lang) }}</span></h2>
-    <div class="btn-row">
-      <a class="btn btn-primary" href="{{ p.wa }}" target="_blank" rel="noopener">{{ t('money.remind_whatsapp') }}</a>
-      <button class="btn" type="button" data-copy="{{ p.text }}" data-copied="{{ t('invite.copied') }}">{{ t('invite.copy') }}</button></div></div>
+</div>
   <ul class="plain-list">{% for x in p.lessons %}
     <li>{% if x.source == 'lesson' %}<a href="{{ url_for('main.lesson', row_id=x.id) }}">{{ nice_date(x.day) }}</a>{% else %}{{ nice_date(x.day) }}{% endif %}
       <span class="muted">{{ x.subject or '' }}{% if x.tutor %} · {{ x.tutor }}{% endif %}</span>

@@ -131,7 +131,8 @@ def test_settings_page_has_three_parts_each_with_its_own_button(admin, app):
 def test_admin_saves_school_details_and_payment_settings_separately(admin, app):
     school = {"admin_fee_default": "5000", "start_date": "", "slip_footer": "", "signed_by": ""}
     assert add(admin, "settings", school, row_id=1).status_code == 302
-    pay = {"payment_info": "BCA 000 (made-up)", "noshow_hours": "2", "notify_email": "proofs@example.com"}
+    pay = {"payment_info": "BCA 000 (made-up)", "noshow_hours": "2", "notify_email": "proofs@example.com",
+           "payment_rule": "warn", "rule_days": "7"}
     assert add(admin, "pay_settings", pay, row_id=1).status_code == 302
     brand = {"school_name": "Kursus Contoh", "app_name": "Contoh App", "brand_color": "teal"}     # the brand: its own
     assert add(admin, "brand", brand, row_id=1).status_code == 302

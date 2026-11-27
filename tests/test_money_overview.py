@@ -31,7 +31,8 @@ def test_billed_kept_owed_received_and_paid_in_advance(admin, app):
     assert numbers(page, "CapyCourse kept") == "Rp 5,000"       # 45,000 - teacher's pay 40,000
     assert "Rp 45,000" in numbers(page, "Still owed")
     owing = admin.get("/money/owing").data.decode()
-    assert "Student A" in owing and "https://wa.me/?text=" in owing and "Rp 45,000" in owing
+    assert "Student A" in owing and "Rp 45,000" in owing and "/payments/reminders" in owing
+    assert "wa.me" not in owing                                 # reminders are sent from one place only
     add(admin, "lesson_pay", {"pay_status": "paid", "pay_note": ""}, row_id=lid)          # paid by hand
     page = admin.get(f"/money?month={month}").data.decode()
     assert numbers(page, "Received") == "Rp 45,000" and "Rp 0" in numbers(page, "Still owed")

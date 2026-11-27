@@ -2,6 +2,13 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
+## 0.9 · 27 Nov 2026 · Payment reminders, the payment rule, reports to parents
+- Payments → Reminders: today's payment reminders in one list, one card per student: 3 days before and on the day for a coming lesson not paid, and 3, 7 and 14 days late for a lesson that took place and is still owed. Send each with WhatsApp (a ready message in their language) or copy it, then Mark as sent (Undo works). Students who owe with nothing due today can be reminded now. Nothing is sent by itself.
+- The payment rule (Settings → Payment settings): when lessons are still owed for more than 3 / 7 / 14 / 30 days: keep teaching, warn (a notice for the student, a badge for the tutor, a count on your Home) or pause lessons (their coming lessons show "Paused · payment overdue" until they pay; nothing is deleted).
+- Students can now pay lessons that already took place on the Pay page (marked "already took place").
+- Share with parent: on a reported lesson, the tutor or you send the report by WhatsApp (date, subject, attendance, topic, homework; the tutor's notes stay inside). The lesson shows when it was shared.
+- "Who still owes" now points to the one Reminders list instead of having its own reminder button.
+- In your Excel (the one updated file, Data page): a new sheet CAPY LESSON REPORTS with every reported lesson (formatted, with filters); CAPY BILLED MONEY part 7 (reminders sent, students overdue); Setup AC23-AC25 the payment rule, its days and the reminders (you can type them in Excel too).
 ## 0.8 · 27 Nov 2026 · Money overview
 - Money (new in the menu, only for you): what the lessons brought in, what came in, what Capy Course kept and who still owes, with the same rules and words as your Excel's RECORDS ("PER MONTH" and money per account).
 - This month: billed, received, still owed and CapyCourse kept at a glance; the month's lines like the Excel (students paid, teachers' pay, bonuses, kept, sessions, teachers, students, salaries paid, still to pay); money in per account; paid in advance; no shows. Choose any month with the calendar button.

@@ -24,3 +24,5 @@
 | SETUP_CODE | Vercel → Settings → Environment Variables | Needed once online to create the admin tutor | none |
 | App address | Settings → Brand | The address in invitations (and later the online app) | empty (not online yet) |
 | CRON_SECRET | Vercel → Settings → Environment Variables (once online) | Lets Vercel's daily timer run the self-check | none |
+| Payment rule, after (days) | Settings → Payment settings (Excel Setup AC23, AC24) | When lessons are still owed: keep teaching / warn / pause lessons, after 3 / 7 / 14 / 30 days | Warn, 7 days |
+| Payment reminders | Settings → Payment settings (Excel Setup AC25) | Which reminders are on: 3 days before, on the day, 3 / 7 / 14 days late | all on |

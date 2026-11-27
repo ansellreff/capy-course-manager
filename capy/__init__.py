@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from flask import Flask, g, request, session
 
-VERSION = "0.8"
+VERSION = "0.9"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -86,7 +86,9 @@ def create_app(config: dict | None = None) -> Flask:
     @app.after_request
     def safety_headers(resp):
         resp.headers["Content-Security-Policy"] = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self'; "
-                                                   "script-src 'self'; frame-ancestors 'none'; form-action 'self'")
+                                                   "script-src 'self'; frame-ancestors 'none'; "
+                                                   # sharing a report opens WhatsApp after the form (milestone 7)
+                                                   "form-action 'self' https://wa.me https://api.whatsapp.com")
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["Referrer-Policy"] = "same-origin"

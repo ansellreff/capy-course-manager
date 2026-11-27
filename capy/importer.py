@@ -98,13 +98,19 @@ def read_workbook(file) -> dict:
             if _text(r[0]) and _text(r[1]):
                 rates.append({"subject": _text(r[0]), "class_type": _text(r[1]), "price": _amount(r[2]),
                               "admin_fee": _amount(r[3])})
-        cell = {row: r[0] for row, r in zip(range(6, 23), _rows(ws, 6, 22, 29, 29))}   # AC6:AC22
+        cell = {row: r[0] for row, r in zip(range(6, 26), _rows(ws, 6, 25, 29, 29))}   # AC6:AC25
         settings = {"admin_fee_default": _amount(cell.get(6)), "start_date": _day(cell.get(7)),
                     "school_name": _text(cell.get(8)) or None, "slip_footer": _text(cell.get(9)) or None,
                     "signed_by": _text(cell.get(10)) or None, "slip_footer_en": _text(cell.get(18)) or None,
                     # 0.6: the slip's titles, the tagline and the contact line (typed in the app or in the Excel)
                     "slip_title_id": _text(cell.get(19)) or None, "slip_title_en": _text(cell.get(20)) or None,
                     "tagline": _text(cell.get(21)) or None, "contact_line": _text(cell.get(22)) or None}
+        # 0.9: the payment rule (AC23), its days (AC24) and the reminder stages (AC25), in words
+        from .excel_export import rule_from_words, stages_from_words
+        settings["payment_rule"] = rule_from_words(cell.get(23))
+        days = _amount(cell.get(24))
+        settings["rule_days"] = days if days in (3, 7, 14, 30) else None
+        settings.update(stages_from_words(cell.get(25)) or {})
         ntd_account = _text(cell.get(17))
         year = _amount(cell.get(11))
         rate = cell.get(16) if isinstance(cell.get(16), (int, float)) and not isinstance(cell.get(16), bool) else None

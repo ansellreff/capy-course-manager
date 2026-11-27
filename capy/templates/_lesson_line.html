@@ -4,6 +4,7 @@
   <span class="lesson-time">{% if show_day %}{{ nice_date(l.local_day.isoformat()) }} · {% endif %}{{ l.local_time }}–{{ l.local_end }}</span>
   <span class="lesson-who">{% if g.user.role == 'student' %}<strong>{{ l.tutor_name or t('lesson.title') }}</strong>{% else %}<strong>{{ l.student_name }}</strong>{% if g.user.role == 'admin' and l.tutor_name %}<span class="muted"> · {{ l.tutor_name }}</span>{% endif %}{% endif %}</span>
   {% if l.course_tutor_id and l.tutor_id != l.course_tutor_id %}<span class="badge badge-accent">{{ t('lesson.substitute') }}</span>{% endif %}
-  {% if l.status == 'scheduled' and not l.attendance and l.state != 'noshow_unpaid' %}<span class="badge badge-pay-{{ l.pay }}">{{ t('pay_state.' ~ l.pay) }}</span>{% endif %}
+  {% if l.status == 'scheduled' and not l.attendance and l.state not in ('noshow_unpaid', 'paused_payment') %}<span class="badge badge-pay-{{ l.pay }}">{{ t('pay_state.' ~ l.pay) }}</span>{% endif %}
+  {% if l.overdue and g.user.role != 'student' and l.state != 'paused_payment' %}<span class="badge badge-state-noshow_unpaid">{{ t('rule.overdue_badge') }}</span>{% endif %}
   <span class="badge badge-state-{{ l.state }}">{{ t('state.' ~ l.state) }}</span>
 </a>

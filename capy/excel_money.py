@@ -44,6 +44,12 @@ TEXTS = {
     "owes_total": "{name}: still owed",
     "ahead": "(app) Paid in advance: lessons still to come (count, amount)",
     "noshow": "(app) No show · not paid this year (lessons)",
+    "s_reminders": "7 · PAYMENT REMINDERS SENT AND THE PAYMENT RULE (app, {day})",
+    "reminders_n": "Reminders sent", "last_stage": "Last reminder", "last_day": "Sent on",
+    "no_reminders": "(app) No payment reminder sent yet.",
+    "overdue": "Students over the payment rule's days: {n}", "days_late": "{n} days late",
+    "stages": {"before": "3 days before", "day": "On the day", "late3": "3 days late", "late7": "7 days late",
+               "late14": "14 days late", "manual": "Reminded now"},
     "months": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
     "lines": {"billed": "Students paid IDR (billed)", "pay": "Teachers' pay IDR (bonuses included)",
               "bonus": "of which bonuses IDR", "kept": "CapyCourse kept IDR (admin fees minus bonuses)",
@@ -360,6 +366,28 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
     r += 1
     g.text(f"A{r}", tx["noshow"], s_app)
     g.num(f"B{r}", numbers["noshow"], s_count)
+
+    # 7. reminders sent and the payment rule (the app, that day)
+    r += 2
+    band(r, tx["s_reminders"].format(day=made), s_section, 22)
+    r += 1
+    for c, h in zip("ABCD", (tx["student"], tx["reminders_n"], tx["last_stage"], tx["last_day"])):
+        g.text(f"{c}{r}", h, s_head_l if c == "A" else s_head)
+    if not numbers.get("reminders"):
+        r += 1
+        g.text(f"A{r}", tx["no_reminders"], s_app)
+    for x in numbers.get("reminders", []):
+        r += 1
+        g.text(f"A{r}", x["name"], s_label)
+        g.num(f"B{r}", x["count"], s_count)
+        g.text(f"C{r}", tx["stages"].get(x["stage"], x["stage"]), s_label)
+        g.num(f"D{r}", serial(x["last"]), s_day)
+    r += 1
+    g.text(f"A{r}", tx["overdue"].format(n=len(numbers.get("overdue", []))), s_label_b)
+    for x in numbers.get("overdue", []):
+        r += 1
+        g.text(f"A{r}", x["name"], s_label)
+        g.text(f"B{r}", tx["days_late"].format(n=x["days"]), s_label)
     last = r
 
     widths = {1: 54, 14: 16}                      # column A: the longest line name fits
@@ -388,8 +416,9 @@ WS_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/w
 WS_CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
 
 
-def place(names: set, workbook: str, rels: str, types: str, existing: str | None) -> tuple[str, str, str, str]:
-    """The part of the sheet (the existing one in a copy of a copy, else a new one) and the workbook, its
+def place(names: set, workbook: str, rels: str, types: str, existing: str | None,
+          sheet: str = SHEET) -> tuple[str, str, str, str]:
+    """The part of an app sheet (the existing one in a copy of a copy, else a new one) and the workbook, its
     relationships and the content types with the sheet in them. -> (part, workbook, rels, types)."""
     if existing:
         return existing, workbook, rels, types
@@ -397,7 +426,7 @@ def place(names: set, workbook: str, rels: str, types: str, existing: str | None
     part = f"xl/worksheets/sheet{n}.xml"
     rid = 1 + max([int(x) for x in re.findall(r'Id="rId(\d+)"', rels)] or [0])
     sheet_id = 1 + max([int(x) for x in re.findall(r'<sheet [^>]*sheetId="(\d+)"', workbook)] or [0])
-    workbook = workbook.replace("</sheets>", f'<sheet name="{SHEET}" sheetId="{sheet_id}" r:id="rId{rid}"/></sheets>', 1)
+    workbook = workbook.replace("</sheets>", f'<sheet name="{sheet}" sheetId="{sheet_id}" r:id="rId{rid}"/></sheets>', 1)
     rels = rels.replace("</Relationships>", f'<Relationship Id="rId{rid}" Type="{WS_TYPE}" '
                                             f'Target="worksheets/sheet{n}.xml"/></Relationships>', 1)
     types = types.replace("</Types>", f'<Override PartName="/{part}" ContentType="{WS_CT}"/></Types>', 1)

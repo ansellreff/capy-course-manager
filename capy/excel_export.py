@@ -255,8 +255,13 @@ def app_data(db) -> dict:
     from .edit import Brand, Settings, SlipLayout
     from .slip_layout import layout
     # a setting never saved: its starting value (as the app shows it)
+    from .edit import PaySettings
     lay_values = SlipLayout().load(db)
-    settings = {**Settings().all_values(db), **Brand().load(db), **lay_values}
+    pay = PaySettings().load(db)
+    settings = {**Settings().all_values(db), **Brand().load(db), **lay_values, "rule_days": pay["rule_days"],
+                "payment_rule_text": RULE_WORDS.get(pay["payment_rule"], "Warn"),
+                "reminder_stages_text": ", ".join(w for k, w in STAGE_WORDS.items() if pay.get(f"remind_{k}"))
+                or "None"}
     info = logo_info(db)
     logo = {**info, "bytes": logo_bytes(db, info["id"])[0]} if info else None
     pay_records = db.all("SELECT p.*, u.name AS tutor_name FROM pay_records p JOIN tutors t ON t.id = p.tutor_id "
@@ -478,7 +483,7 @@ def read_typed(path: str) -> dict:
         students = grid(6, 505, 16, 23)                 # P..W
         rates = grid(6, 25, 37, 40)                     # AK..AN
         pairs = grid(6, 255, 43, 44)                    # AQ..AR
-        settings = {r: v[0] for r, v in grid(6, 22, 29, 29).items()}        # AC6..AC22
+        settings = {r: v[0] for r, v in grid(6, 25, 29, 29).items()}        # AC6..AC25
         accounts = grid(6, 25, 48, 52)                                      # AV..AZ (payment accounts)
         account_head = grid(5, 5, 48, 52)[5]
         lw = wb[LESSONS]
@@ -515,7 +520,7 @@ def read_typed(path: str) -> dict:
                 if m:
                     salary_ids.setdefault(int(m.group(1)), []).append(
                         {"row": i, **{c: norm(v) for c, v in zip(SALARY_COLS, r[:6])}})
-        labels = grid(18, 22, 28, 30)                                       # AB18:AD22 (the app's settings)
+        labels = grid(18, 25, 28, 30)                                       # AB18:AD25 (the app's settings)
         return {"teachers": teachers, "students": students, "rates": rates, "pairs": pairs, "settings": settings,
                 "accounts": accounts, "account_head": account_head, "areas": areas, "used": used, "app_ids": app_ids,
                 "pay_ids": pay_ids, "salary_used": salary_used, "salary_ids": salary_ids,
@@ -525,14 +530,35 @@ def read_typed(path: str) -> dict:
 
 
 SETTING_CELLS = {6: "admin_fee_default", 7: "start_date", 8: "school_name", 9: "slip_footer", 10: "signed_by",
-                 18: "slip_footer_en", 19: "slip_title_id", 20: "slip_title_en", 21: "tagline", 22: "contact_line"}
+                 18: "slip_footer_en", 19: "slip_title_id", 20: "slip_title_en", 21: "tagline", 22: "contact_line",
+                 23: "payment_rule_text", 24: "rule_days", 25: "reminder_stages_text"}
+# 0.9: the payment rule and the reminder stages, in words (typed in the Excel too; the import reads them back)
+RULE_WORDS = {"keep": "Keep teaching", "warn": "Warn", "pause": "Pause lessons"}
+STAGE_WORDS = {"before": "3 days before", "day": "On the day", "late3": "3 days late", "late7": "7 days late",
+               "late14": "14 days late"}
+
+
+def rule_from_words(text) -> str | None:
+    t = str(text or "").casefold()
+    return next((k for k, w in RULE_WORDS.items() if w.casefold() in t or k in t), None)
+
+
+def stages_from_words(text) -> dict | None:
+    """'3 days before, On the day, …' -> {remind_before: 1, …}; None when the cell is empty."""
+    if text in (None, ""):
+        return None
+    t = str(text).casefold()
+    return {f"remind_{k}": int(w.casefold() in t) for k, w in STAGE_WORDS.items()}
 CLEARABLE = ("tagline", "contact_line")          # emptied in the app: emptied in the copy too
 # Setup AB:AD 18-22: settings the app added to the Excel (label, typed value, what it is for)
 NEW_SETTINGS = {18: ("Slip footer (English)", "Bottom line of the slip when SLIP H7 is English"),
                 19: ("Slip title (Bahasa Indonesia)", "Top line of the slip (SLIP, Bahasa Indonesia)"),
                 20: ("Slip title (English)", "Top line of the slip when SLIP H7 is English"),
                 21: ("Tagline", "Short line under the school name on the slip (when the app's slip layout shows it)"),
-                22: ("Contact line", "Address / phone / website under the school name on the slip (when shown)")}
+                22: ("Contact line", "Address / phone / website under the school name on the slip (when shown)"),
+                23: ("Payment rule", "When lessons are still owed: Keep teaching / Warn / Pause lessons"),
+                24: ("Payment rule after (days)", "Days after the lesson before the payment rule applies"),
+                25: ("Payment reminders", "Stages on: 3 days before, On the day, 3 days late, 7 days late, 14 days late")}
 
 
 def setting_value(key: str, value):
@@ -792,6 +818,22 @@ def export(db, source: str, out: str) -> dict:
                 changed.get("xl/styles.xml", z.read("xl/styles.xml")).decode("utf-8"), app, report)
             changed["xl/styles.xml"] = styles.encode("utf-8")
             (changed if part in z.namelist() else added)[part] = sheet_xml.encode("utf-8")
+        # CAPY LESSON REPORTS (0.9): every reported lesson of the year, one formatted sheet
+        if year:
+            from . import excel_money as xm
+            from . import excel_reports as xr
+            from .brand import COLORS, DEFAULT_COLOR
+            part, workbook_xml, rels_xml, types_xml = xm.place(set(z.namelist()) | set(added), workbook_xml,
+                                                               rels_xml, types_xml, paths.get(xr.SHEET), xr.SHEET)
+            rows = xr.reports(db, str(year))
+            rgb = COLORS.get(app["settings"].get("brand_color"), COLORS[DEFAULT_COLOR])["excel"]
+            styles = changed.get("xl/styles.xml", z.read("xl/styles.xml")).decode("utf-8")
+            from . import schedule
+            d = schedule.today_in("+7")
+            sheet_xml, styles, last = xr.build(rows, str(year), f"{d.day} {d.strftime('%b %Y')}", styles, rgb)
+            changed["xl/styles.xml"] = styles.encode("utf-8")
+            (changed if part in z.namelist() else added)[part] = sheet_xml.encode("utf-8")
+            report["reports_sheet"] = f"{xr.SHEET}: {len(rows)} lesson reports"
 
         # write the copy: changed sheets replaced, the calculation chain dropped, everything else byte for byte
         changed.update({paths[SETUP]: setup.xml().encode("utf-8"), paths[LESSONS]: lessons_xml.xml().encode("utf-8")})
@@ -949,16 +991,16 @@ def verify(db, export_path: str, source_path: str) -> list[str]:
             if found:
                 allowed |= set(found)
         from .excel_money import SHEET as MONEY_SHEET
+        from .excel_reports import SHEET as REPORTS_SHEET
         money_part = sheet_paths(exp).get(MONEY_SHEET)
-        if RECORDS in paths:                             # CAPY BILLED MONEY (0.8): its own part and styles
-            allowed.add("xl/styles.xml")
-            if money_part:
-                allowed.add(money_part)
+        reports_part = sheet_paths(exp).get(REPORTS_SHEET)
+        allowed.add("xl/styles.xml")                     # the app's sheets bring their own styles (0.8, 0.9)
+        allowed |= {p for p in (money_part, reports_part) if p}
         if exp.testzip() is not None:
             problems.append("the copy is damaged (zip check)")
         src_names, exp_names = set(src.namelist()), set(exp.namelist())
         allowed |= {n for n in src_names if n.startswith(APP_LOGO)}          # an earlier copy's app logo
-        if {n for n in exp_names - src_names if not n.startswith(APP_LOGO) and n != money_part}:
+        if {n for n in exp_names - src_names if not n.startswith(APP_LOGO) and n not in (money_part, reports_part)}:
             problems.append(f"unexpected parts in the copy: {len(exp_names - src_names)}")
         if "xl/calcChain.xml" in exp_names:
             problems.append("the calculation chain is still there")
@@ -989,10 +1031,11 @@ def verify(db, export_path: str, source_path: str) -> list[str]:
             slip_after = exp.read(paths[SLIP]).decode("utf-8")
             problems += check_slip(src.read(paths[SLIP]).decode("utf-8"), slip_after, app_now)
             problems += check_slip_parts(exp, paths[SLIP], slip_after, app_now)
-        if RECORDS in paths:
-            year_now = cached(Sheet(exp.read(paths[SETUP]).decode("utf-8")), "AC11")
-            if year_now:
-                problems += check_money_sheet(exp, money_part, money_numbers(db, year_now))
+        year_now = cached(Sheet(exp.read(paths[SETUP]).decode("utf-8")), "AC11")
+        if RECORDS in paths and year_now:
+            problems += check_money_sheet(exp, money_part, money_numbers(db, year_now))
+        if year_now:
+            problems += check_reports_sheet(exp, reports_part, db, str(year_now))
         setup_xml = exp.read(paths[SETUP]).decode("utf-8")
         if '"Yes,No"' in re.findall(r'<dataValidation [^>]*sqref="U6:U505"[^>]*>\s*<formula1>([^<]*)', setup_xml)[:1]:
             problems.append("students' Active dropdown has no Break (E1)")
@@ -1190,6 +1233,32 @@ def check_money_sheet(exp: zipfile.ZipFile, part: str | None, numbers: dict) -> 
     if sorted(listed) != sorted(names):
         problems.append(f"{xm.SHEET}: the students of the year are not listed once each")
     return problems
+
+
+def check_reports_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str) -> list[str]:
+    """CAPY LESSON REPORTS in the copy: once in the workbook, every reported lesson of the year once (by date and
+    student), the header row."""
+    import html
+    from . import excel_reports as xr
+    from .excel_money import serial as day_serial
+    if not part or part not in exp.namelist():
+        return [f"{xr.SHEET}: the sheet is missing"]
+    if exp.read("xl/workbook.xml").decode("utf-8").count(f'name="{xr.SHEET}"') != 1:
+        return [f"{xr.SHEET}: not exactly once in the workbook"]
+    xml = exp.read(part).decode("utf-8")
+    cells = {m.group(1): m.group(0) for m in re.finditer(r'<c r="([A-Z]+\d+)"[^>]*?(?:/>|>.*?</c>)', xml, re.S)}
+    text = lambda ref: html.unescape(re.sub(r"<[^>]+>", "", cells.get(ref, "")))
+    if [text(f"{c}{xr.HEAD_ROW}") for c in "ABCDEFGHI"] != [n for n, _ in xr.COLS]:
+        return [f"{xr.SHEET}: the header row is not right"]
+    want = sorted((day_serial(r["day"]), r["student"] or "") for r in xr.reports(db, year))
+    got = []
+    r = xr.HEAD_ROW + 1
+    while f"A{r}" in cells and re.search(r"<v>(\d+)</v>", cells[f"A{r}"]):
+        got.append((int(re.search(r"<v>(\d+)</v>", cells[f"A{r}"]).group(1)), text(f"C{r}")))
+        r += 1
+    if sorted(got) != want:
+        return [f"{xr.SHEET}: {len(got)} lesson reports, the app has {len(want)}"]
+    return []
 
 
 def check_slip_parts(exp: zipfile.ZipFile, sheet_path: str, slip_xml: str, app: dict) -> list[str]:

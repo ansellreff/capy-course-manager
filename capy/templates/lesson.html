@@ -3,7 +3,8 @@
 {% block content %}
 <div class="page-head">
   <div><a href="{{ url_for('main.my_lessons') if g.user.role == 'student' else url_for('main.schedule', week=les.local_day.isoformat()) }}">← {{ t('nav.my_lessons') if g.user.role == 'student' else t('nav.schedule') }}</a>
-    <h1>{{ les.student_name }} <span class="badge badge-state-{{ les.state }}">{{ t('state.' ~ les.state) }}</span></h1>
+    <h1>{{ les.student_name }} <span class="badge badge-state-{{ les.state }}">{{ t('state.' ~ les.state) }}</span>
+      {% if les.overdue and g.user.role != 'student' and les.state != 'paused_payment' %}<span class="badge badge-state-noshow_unpaid">{{ t('rule.overdue_badge') }}</span>{% endif %}</h1>
     <p class="muted">{{ t('day.' ~ les.local_day.weekday()) }} {{ nice_date(les.local_day.isoformat()) }} · {{ les.local_time }}–{{ les.local_end }} · {{ t('tz.' ~ g.tz) }}</p></div>
   <div class="btn-row">
     {% if can_report %}<a class="btn btn-primary" href="{{ url_for('main.edit', entity='report', row_id=les.id) }}">{{ t('report.edit') if les.attendance else t('report.add') }}</a>{% endif %}
@@ -48,7 +49,15 @@
       <dt>{{ t('field.notes') }}</dt><dd>{{ les.notes or '—' }}</dd>
       <dt>{{ t('field.homework') }}</dt><dd>{{ les.homework or '—' }}</dd>
       <dt>{{ t('report.by') }}</dt><dd>{{ les.reported_by or '—' }} · {{ local_time(les.reported_at) }}</dd>
+      {% if les.report_shared_at and g.user.role != 'student' %}<dt>{{ t('share.shared') }}</dt><dd>{{ local_time(les.report_shared_at) }}</dd>{% endif %}
     </dl>
+    {% if can_report %}
+    <form method="post" action="{{ url_for('main.share_report', row_id=les.id) }}" target="_blank">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn{% if not les.report_shared_at %} btn-primary{% endif %}" type="submit">{{ t('share.again') if les.report_shared_at else t('share.button') }}</button>
+      <span class="help">{{ t('share.help') }}</span>
+    </form>
+    {% endif %}
     {% else %}
     <p class="muted">{{ t('report.none_yet') if les.state == 'to_report' else t('report.later') }}</p>
     {% endif %}

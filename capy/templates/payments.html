@@ -6,6 +6,7 @@
   {% for s in ('pending', 'confirmed', 'rejected') %}
   <a class="chip" href="{{ url_for('pay.payments_page', status=s) }}"{% if status == s %} aria-current="true"{% endif %}>{{ t('payments.tab_' ~ s) }} ({{ counts[s] }})</a>
   {% endfor %}
+  <a class="chip" href="{{ url_for('pay.reminders_page') }}">{{ t('reminders.title') }}</a>
 </nav>
 {% for p in rows %}
 <div class="card payment-card">

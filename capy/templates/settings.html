@@ -56,6 +56,8 @@
     <dt>{{ t('field.payment_info') }}</dt><dd class="pre">{{ ps.payment_info or '—' }}</dd>
     <dt>{{ t('field.noshow_hours') }}</dt><dd>{{ t('noshow.off') if ps.noshow_hours < 0 else (t('noshow.at_start') if ps.noshow_hours == 0 else t('noshow.hours', n=ps.noshow_hours)) }}</dd>
     <dt>{{ t('field.notify_email') }}</dt><dd>{{ secret(ps.notify_email) }}</dd>
+    <dt>{{ t('field.payment_rule') }}</dt><dd>{{ t('rule.' ~ ps.payment_rule) }} · {{ t('rule.days_n', n=ps.rule_days) }}</dd>
+    <dt>{{ t('reminders.title') }}</dt><dd>{% for s in ('before', 'day', 'late3', 'late7', 'late14') if ps['remind_' ~ s] %}{{ t('stage.' ~ s) }}{% if not loop.last %} · {% endif %}{% else %}—{% endfor %}</dd>
     <dt>{{ t('settings.email') }}</dt><dd>{% if mail_ready %}<span class="badge badge-active">{{ t('settings.email_on') }}</span>{% else %}<span class="badge badge-break">{{ t('settings.email_off') }}</span> <span class="muted small">{{ t('settings.email_how') }}</span>{% endif %}</dd>
   </dl>
 </section>

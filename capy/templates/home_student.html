@@ -3,6 +3,11 @@
 {% block content %}
 <div class="page-head"><div><h1>{{ t('home.hello', name=g.user.name) }}</h1>
   <p class="muted">{{ t('home.student_intro') }}</p></div></div>
+{% if overdue_days %}
+<div class="card alert-card" role="alert"><h2>{{ t('rule.student_title') }}</h2>
+  <p>{{ t('rule.student_text_' ~ rule) }}</p>
+  <a class="btn btn-primary" href="{{ url_for('pay.pay') }}">{{ t('pay.pay_now') }}</a></div>
+{% endif %}
 {% if n_unpaid %}
 <div class="notice notice-action"><strong>{{ t('home.please_pay', n=n_unpaid) }}</strong>
   <a class="btn btn-primary" href="{{ url_for('pay.pay') }}">{{ t('pay.pay_now') }}</a></div>

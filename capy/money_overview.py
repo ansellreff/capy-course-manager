@@ -269,7 +269,19 @@ def sheet_numbers(db, rules, year: str, today: date, rate: float) -> dict:
                       "JOIN users u ON u.id = st.user_id WHERE l.status = 'scheduled' AND l.attendance IS NULL "
                       "AND COALESCE(l.pay_status, '') != 'paid' AND l.day LIKE ? AND l.start_utc <= ? "
                       "AND COALESCE(u.is_practice, 0) = 0", year + "%", cutoff) if cutoff else 0
+    # 0.9: reminders sent per student (milestone 7) and the students overdue under the payment rule
+    from .reminders import overdue
+    sent: dict = {}
+    for r in db.all("SELECT r.person_id, r.stage, r.sent_at, u.name FROM reminders_sent r "
+                    "JOIN users u ON u.id = r.person_id WHERE COALESCE(u.is_practice, 0) = 0 ORDER BY r.id"):
+        s = sent.setdefault(r["person_id"], {"name": r["name"], "count": 0})
+        s.update(count=s["count"] + 1, stage=r["stage"], last=r["sent_at"][:10])
+    late = overdue(db, rules, today)
+    names = {r["id"]: r["name"] for r in db.all("SELECT id, name FROM users WHERE role = 'student'")}
     return {"year": year, "made": f"{today.day} {today.strftime('%b %Y')}", "year_money": year_money(db, rules, year, True),
             "received": received, "owed": owed, "students": per_student(db, rules, year, True),
             "accounts": accounts, "owing": owing_list, "ahead": sum(p["value"] for p in ahead),
-            "ahead_n": len(ahead), "noshow": noshow or 0}
+            "ahead_n": len(ahead), "noshow": noshow or 0,
+            "reminders": sorted(sent.values(), key=lambda s: s["name"].casefold()),
+            "overdue": sorted(({"name": names.get(pid, ""), "days": d} for pid, d in late.items() if pid not in people),
+                              key=lambda x: -x["days"])}

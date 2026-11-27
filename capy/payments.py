@@ -60,10 +60,12 @@ def total(lessons: list[dict], idr_per_ntd: float) -> tuple[int | None, str]:
 
 
 def payable(db, user_id: int, tz: str) -> list[dict]:
-    """The person's lessons that can still be paid in advance: not started yet, not cancelled, not paid, no proof
-    waiting. (A lesson that has started is paid by hand by the admin tutor, if at all.)"""
-    return schedule.lessons(db, "st.user_id = ? AND l.status = 'scheduled' AND (l.pay_status IS NULL) "
-                                "AND l.start_utc > ? AND l.attendance IS NULL", user_id, schedule.utc_now())
+    """The person's lessons that can be paid here: coming ones (not started, not cancelled) and, since 0.9, lessons
+    that took place (Present) and are still owed; never paid ones or ones with a proof waiting. Owed ones first."""
+    return schedule.lessons(db, "st.user_id = ? AND l.pay_status IS NULL AND l.status != 'cancelled' AND "
+                                "((l.status = 'scheduled' AND l.start_utc > ? AND l.attendance IS NULL) "
+                                "OR l.attendance = 'present')", user_id, schedule.utc_now(),
+                            order="(l.attendance IS NULL), l.start_utc")
 
 
 def _log(db, user, entity_id, action, after=None) -> int:

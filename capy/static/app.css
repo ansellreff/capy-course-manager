@@ -494,6 +494,15 @@ td.nowrap { white-space: nowrap; }
 .review-box { border-left: 4px solid var(--primary); }
 .card-head .btn-row { margin-top: 0; }
 
+/* ---------- reminders and the payment rule (milestone 7) */
+.badge-state-paused_payment { background: var(--bad-soft); color: var(--bad); }
+.lesson.state-paused_payment { border-left-color: var(--bad); opacity: .8; }
+.badge-stage-before, .badge-stage-day { background: var(--primary-soft); color: var(--primary); }
+.badge-stage-late3 { background: var(--warn-soft); color: var(--warn); }
+.badge-stage-late7, .badge-stage-late14 { background: var(--bad-soft); color: var(--bad); }
+.badge-stage-manual { background: var(--surface-2); color: var(--muted); }
+.reminder-card h2 { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+
 /* ---------- money overview (like RECORDS "PER MONTH") */
 .money-lines dt.indent { padding-left: 1rem; font-size: .92rem; }
 table.wide-table th, table.wide-table td { white-space: nowrap; padding: 7px 8px; font-size: .9rem; }

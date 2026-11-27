@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{#- Payment reminders (milestone 7): today's reminders per student, sent by you with WhatsApp, marked as sent. -#}
+{% block title %}{{ t('reminders.title') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('nav.payments') }}</h1><p class="muted">{{ t('reminders.intro') }}</p></div></div>
+<nav class="chips" aria-label="{{ t('field.status') }}">
+  {% for s in ('pending', 'confirmed', 'rejected') %}
+  <a class="chip" href="{{ url_for('pay.payments_page', status=s) }}">{{ t('payments.tab_' ~ s) }} ({{ counts[s] }})</a>
+  {% endfor %}
+  <a class="chip" href="{{ url_for('pay.reminders_page') }}" aria-current="true">{{ t('reminders.title') }} ({{ cards|length }})</a>
+</nav>
+
+{%- macro reminder_card(c, due) %}
+<section class="card reminder-card">
+  <div class="card-head"><h2>{{ c.name }} {% if due %}<span class="badge badge-stage-{{ c.stage }}">{{ t('stage.' ~ c.stage) }}</span>{% endif %}
+    {% if c.total %}<span class="amount">{{ fmt(c.total, 'IDR', g.lang) }}</span>{% endif %}</h2>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="{{ c.wa }}" target="_blank" rel="noopener">{{ t('reminders.send') }}</a>
+      <button class="btn" type="button" data-copy="{{ c.text }}" data-copied="{{ t('invite.copied') }}">{{ t('invite.copy') }}</button>
+      <form method="post" action="{{ url_for('pay.reminder_sent', person_id=c.person_id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="pairs" value="{{ c.pairs }}"><input type="hidden" name="amount" value="{{ c.total }}">
+        <button class="btn" type="submit">{{ t('reminders.mark_sent') }}</button></form></div></div>
+  <ul class="plain-list">{% for i in c['items'] %}
+    <li>{% if i.key.startswith('lesson:') %}<a href="{{ url_for('main.lesson', row_id=i.key.split(':')[1]|int) }}">{{ nice_date(i.day) }}</a>{% else %}{{ nice_date(i.day) }}{% endif %}
+      <span class="muted">{{ i.subject or '' }}{% if i.tutor %} · {{ i.tutor }}{% endif %}</span>
+      <span class="amount">{{ fmt(i.amount, i.currency, g.lang) if i.amount is not none else '—' }}</span>
+      {% if due %}<span class="badge badge-stage-{{ i.stage }}">{{ t('stage.' ~ i.stage) }}</span>{% elif i.days is defined %}<span class="muted small">{{ t('reminders.held_today') if i.days == 0 else t('reminders.days_ago', n=i.days) }}</span>{% endif %}</li>
+  {% endfor %}</ul>
+</section>
+{%- endmacro %}
+
+<h2 class="section-title">{{ t('reminders.today', n=cards|length) }}</h2>
+{% for c in cards %}{{ reminder_card(c, true) }}{% else %}
+<div class="card empty"><strong>{{ t('reminders.none_title') }}</strong>{{ t('reminders.none_text') }}</div>
+{% endfor %}
+
+{% if not_due %}
+<h2 class="section-title">{{ t('reminders.not_due', n=not_due|length) }}</h2>
+<p class="muted small">{{ t('reminders.not_due_help') }}</p>
+{% for c in not_due %}{{ reminder_card(c, false) }}{% endfor %}
+{% endif %}
+
+<section class="card">
+  <h2>{{ t('reminders.history') }}</h2>
+  {% if history %}
+  <ul class="plain-list">{% for h in history %}
+    <li><strong>{{ h.name }}</strong> <span class="badge badge-stage-{{ h.stage }}">{{ t('stage.' ~ h.stage) }}</span>
+      <span class="muted">{{ local_time(h.sent_at) }} · {{ h.sent_by }}</span>
+      {% if h.amount %}<span class="amount small">{{ fmt(h.amount, 'IDR', g.lang) }}</span>{% endif %}</li>
+  {% endfor %}</ul>
+  {% else %}<p class="muted">{{ t('reminders.history_none') }}</p>{% endif %}
+</section>
+<p class="muted small">{{ t('reminders.rules', rule=t('rule.' ~ conf.rule), days=conf.days) }} <a href="{{ url_for('main.edit', entity='pay_settings', row_id=1) }}">{{ t('settings.edit_payments') }}</a></p>
+{% endblock %}

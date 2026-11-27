@@ -118,8 +118,11 @@ def home():
         owed = still_to_pay(db, Rules.from_db(db, g.rate["idr_per_ntd"]), month)
         from .selfcheck import check_and_tell
         check = check_and_tell(db, sched.today_in(g.tz))        # once a day (online also by the daily timer)
+        from .reminders import overdue
+        n_overdue = len(overdue(db, Rules.from_db(db, g.rate["idr_per_ntd"]), sched.today_in(g.tz)))
         return render_template("home_admin.html", stats=stats, today=today, n_to_report=n_to_report,
-                               declined=declined, n_proofs=pay["proofs"], pay=pay, owed=owed, check=check)
+                               declined=declined, n_proofs=pay["proofs"], pay=pay, owed=owed, check=check,
+                               n_overdue=n_overdue)
     if role == "tutor":
         tid = my_tutor_id(db)
         from .tutor_pay import Rules, items, salary_payments, summary
@@ -133,8 +136,11 @@ def home():
     coming = shown(sched.lessons(db, f"{where} AND l.start_utc >= ? AND l.status = 'scheduled'", *args,
                                  sched.utc_now()))[:3]
     from .payments import payable
+    from .pay import my_overdue
+    from .reminders import settings as rule_settings
     return render_template("home_student.html", courses=mine, coming=coming,
-                           n_unpaid=len(payable(db, g.user["id"], g.tz)))
+                           n_unpaid=len(payable(db, g.user["id"], g.tz)), overdue_days=my_overdue(db),
+                           rule=rule_settings(db)["rule"])
 
 
 # ---------------------------------------------------------------- tutors
@@ -229,7 +235,30 @@ def shown(rows: list[dict]) -> list[dict]:
             g.noshow_cutoff = noshow_cutoff(get_db())
         r["state"] = sched.state(r, g.noshow_cutoff)
         r["pay"] = pay_state(r)
+    payment_rule(rows)
     return rows
+
+
+def payment_rule(rows: list[dict]):
+    """The payment rule (milestone 7): lessons of a student overdue get 'overdue' (warn and pause); with 'pause' their
+    coming lessons show 'Paused · payment overdue' (nothing is changed; they come back when paid)."""
+    if not rows:
+        return
+    from .reminders import overdue, settings
+    db = get_db()
+    if "rule_conf" not in g:
+        g.rule_conf = settings(db)
+    if g.rule_conf["rule"] == "keep":
+        return
+    if "overdue_all" not in g:
+        from .tutor_pay import Rules
+        g.overdue_all = overdue(db, Rules.from_db(db, g.rate["idr_per_ntd"]), sched.today_in(g.tz))
+    now = sched.utc_now()
+    for r in rows:
+        r["overdue"] = r.get("student_user") in g.overdue_all
+        if r["overdue"] and g.rule_conf["rule"] == "pause" and r["status"] == "scheduled" \
+                and not r["attendance"] and r["start_utc"] > now:
+            r["state"] = "paused_payment"
 
 
 def day_window(day, days=1) -> tuple[str, str]:
@@ -306,6 +335,38 @@ def lesson(row_id):
                            can_report=allowed(ENTITIES["report"], db, g.user, row_id),
                            can_reply=g.user["role"] == "student" and les["state"] in ("scheduled", "confirmed",
                                                                                       "declined"))
+
+
+@bp.post("/lessons/<int:row_id>/share")
+@login_required("admin", "tutor")
+def share_report(row_id):
+    """Share a lesson report with the parent (milestone 7, N1): a ready WhatsApp message in the student's language
+    (date, subject, tutor, attendance, topic, homework; the tutor's notes stay inside), to the student's phone."""
+    from urllib.parse import quote
+    from .db import now_utc
+    from .i18n import t_in
+    from .live import wa_number
+    db = get_db()
+    if not allowed(ENTITIES["report"], db, g.user, row_id):
+        abort(403)
+    found = sched.lessons(db, "l.id = ?", row_id)
+    if not found or not found[0]["attendance"]:
+        abort(404)
+    les = found[0]
+    person = db.one("SELECT phone, lang FROM users WHERE id = ?", les["student_user"]) or {}
+    lang = person.get("lang") if person.get("lang") in LANGS else "id"
+    text = t_in(lang, "share.message", name=les["student_name"], day=sched_day(les), subject=les["subject"] or "",
+                tutor=les["tutor_name"] or "", attendance=t_in(lang, f"attendance.{les['attendance']}"),
+                topic=les["topic"] or "—", homework=les["homework"] or "—")
+    db.update("lessons", row_id, {"report_shared_at": now_utc()})
+    db.commit()
+    number = wa_number(person.get("phone"))
+    return redirect(f"https://wa.me/{number}?text={quote(text)}" if number else f"https://wa.me/?text={quote(text)}")
+
+
+def sched_day(les: dict) -> str:
+    from .money import nice_date
+    return nice_date(sched.local(les["start_utc"], les["tz"] or "+7").date().isoformat())
 
 
 @bp.post("/lessons/<int:row_id>/reply")
@@ -510,6 +571,8 @@ def undo_change(log_id):
         return redirect(url_for("main.settings", _anchor="accounts"))
     if entity == "logo":
         return redirect(url_for("main.settings", _anchor="brand"))
+    if entity == "reminder":
+        return redirect(url_for("pay.reminders_page"))
     if entity == "payment":
         return redirect(url_for("pay.payments_page"))
     return redirect(url_for(ENTITIES[entity].list_endpoint) if entity in ENTITIES else url_for("main.home"))

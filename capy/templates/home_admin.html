@@ -49,6 +49,10 @@
 </section>
 
 {#- 3. what needs you -#}
+{% if n_overdue %}
+<div class="notice notice-action"><strong>{{ t('rule.admin_overdue', n=n_overdue) }}</strong>
+  <a class="btn" href="{{ url_for('pay.reminders_page') }}">{{ t('reminders.title') }}</a></div>
+{% endif %}
 {% if declined %}
 <div class="notice"><strong>{{ t('home.declined_title', n=declined|length) }}</strong>
   <div class="lesson-list">{% set show_day = true %}{% for l in declined %}{% include "_lesson_line.html" %}{% endfor %}</div>
