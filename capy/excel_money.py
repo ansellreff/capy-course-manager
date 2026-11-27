@@ -1,0 +1,418 @@
+"""CAPY BILLED MONEY (owner, 27 Nov 2026): the money overview as ONE formatted sheet inside the updated Excel copy,
+not a separate file. Written inside the file (never re-saved by a library).
+
+The numbers the Excel can work out itself are FORMULAS on CAPYCOURSE RECORDS (the same rules: RECORDS O "Student
+paid", P, Q, T "Received", J month, rows 114-122 and 126-130), with the app's numbers as their starting values, so
+the sheet stays right when lessons are typed in Excel. Only what the Excel cannot know is written as values, marked
+"(app)": lessons paid in advance (still to come), no shows, and the list of who still owes on that day."""
+import re
+from datetime import date
+
+from .excel_slip import _list, _put
+
+SHEET = "CAPY BILLED MONEY"
+R, S = "'CAPYCOURSE RECORDS'!", "'CAPYCOURSE SETUP'!"
+LAST_COL = "N"                                    # A label, B:M Jan..Dec, N total
+MONTH_LINES = ("billed", "pay", "bonus", "kept", "sessions", "tutors", "students", "salaries_paid", "still_to_pay")
+RECORDS_ROW = {"billed": 114, "pay": 115, "bonus": 116, "kept": 117, "sessions": 118, "tutors": 119,
+               "students": 120, "salaries_paid": 121, "still_to_pay": 122}
+COUNTS = ("sessions", "tutors", "students")
+ACCOUNT_ROWS = range(126, 131)                    # RECORDS AG126:AK130 (account, in, out, net, net NTD)
+RP = '"Rp "#,##0;-"Rp "#,##0;"-"'
+CNT = '#,##0;-#,##0;"-"'
+NTD = '"NTD "#,##0.00;-"NTD "#,##0.00;"-"'
+DAY = 'd mmm yyyy'
+
+
+# The sheet's words, in English like the rest of the workbook (and the Excel's own words where it has them)
+TEXTS = {
+    "title": "CAPY BILLED MONEY · {year}",
+    "note": ("Made by Capy Course Manager on {day}. The numbers follow CAPYCOURSE RECORDS and update when Excel "
+             "recalculates (the same rules: Students paid, Teachers' pay, CapyCourse keeps, Received). Billed = the "
+             "lessons that took place. Lines marked (app) are from the app on that day. Practice (made-up) people "
+             "are never in this file."),
+    "s_month": "1 · PER MONTH (like CAPYCOURSE RECORDS, rows 114-122)",
+    "s_subject": "2 · STUDENTS PAID PER SUBJECT",
+    "s_student": "3 · PER STUDENT, {year}",
+    "s_account": "4 · MONEY PER ACCOUNT (from the start date; like RECORDS rows 125+)",
+    "s_owing": "5 · WHO STILL OWES (app, {day})",
+    "s_app": "6 · ONLY IN THE APP ({day})",
+    "line": "Per month", "total": "Total", "subject": "Subject", "student": "Student", "sessions": "Sessions",
+    "paid": "Paid", "owed": "Still owed", "account": "Account", "in": "Money in IDR (students' payments)",
+    "out": "Money out IDR (salaries paid)", "net": "Net IDR", "net_ntd": "Net NTD", "lesson_day": "Lesson",
+    "tutor": "Teacher", "amount": "Amount IDR", "nobody": "(app) Nobody owes anything: every lesson is paid.",
+    "owes_total": "{name}: still owed",
+    "ahead": "(app) Paid in advance: lessons still to come (count, amount)",
+    "noshow": "(app) No show · not paid this year (lessons)",
+    "months": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+    "lines": {"billed": "Students paid IDR (billed)", "pay": "Teachers' pay IDR (bonuses included)",
+              "bonus": "of which bonuses IDR", "kept": "CapyCourse kept IDR (admin fees minus bonuses)",
+              "sessions": "Sessions", "tutors": "Teachers who taught", "students": "Students taught",
+              "salaries_paid": "Salaries paid out IDR", "still_to_pay": "Still to pay IDR (from the start month)",
+              "received": "Received IDR (lessons taken place, by the day received)",
+              "owed": "Still owed IDR (lessons taken place, from the start date)"},
+}
+
+
+def esc(text) -> str:
+    return str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def col(n: int) -> str:
+    out = ""
+    while n:
+        n, r = divmod(n - 1, 26)
+        out = chr(65 + r) + out
+    return out
+
+
+def used(c: str) -> str:
+    """The rows in use of a RECORDS column, like RECORDS' own formulas (Setup AC12 = rows used)."""
+    return f"{R}${c}$6:INDEX({R}${c}$6:${c}$10005,{S}$AC$12)"
+
+
+def month_date(m: int) -> str:
+    return f"DATE({S}$AC$11,{m},1)"
+
+
+# ---------------------------------------------------------------- the look (styles added to the workbook)
+
+class Styles:
+    """Builds cell styles in styles.xml (fonts, fills, borders, number formats), each kept once."""
+
+    def __init__(self, xml: str):
+        self.xml = xml
+        self.cache: dict = {}
+
+    def _numfmt(self, code: str) -> int:
+        m = re.search(r"<numFmts\b[^>]*?(/>|>(.*?)</numFmts>)", self.xml, re.S)
+        attr = esc(code)
+        if m and m.group(2):
+            found = re.search(rf'<numFmt numFmtId="(\d+)" formatCode="{re.escape(attr)}"\s*/>', m.group(2))
+            if found:
+                return int(found.group(1))
+        ids = [int(x) for x in re.findall(r'numFmtId="(\d+)"', m.group(0))] if m else []
+        new = max([163] + ids) + 1
+        item = f'<numFmt numFmtId="{new}" formatCode="{attr}"/>'
+        if not m:
+            at = self.xml.find(">", self.xml.find("<styleSheet")) + 1
+            self.xml = self.xml[:at] + f'<numFmts count="1">{item}</numFmts>' + self.xml[at:]
+        elif m.group(1) == "/>":
+            self.xml = self.xml[:m.start()] + f'<numFmts count="1">{item}</numFmts>' + self.xml[m.end():]
+        else:
+            body = m.group(2) + item
+            self.xml = self.xml[:m.start()] + f'<numFmts count="{body.count("<numFmt ")}">{body}</numFmts>' + \
+                self.xml[m.end():]
+        return new
+
+    def get(self, size=10, bold=False, italic=False, color="1F2937", fill=None, border="thin", top=None,
+            bottom=None, h="left", v="center", wrap=False, fmt=None) -> int:
+        key = (size, bold, italic, color, fill, border, top, bottom, h, v, wrap, fmt)
+        if key in self.cache:
+            return self.cache[key]
+        font = (f'<font>{"<b/>" if bold else ""}{"<i/>" if italic else ""}<sz val="{size}"/>'
+                f'<color rgb="FF{color}"/><name val="Arial"/><family val="2"/></font>')
+        self.xml, font_id = _put(self.xml, "fonts", font, "font")
+        fill_id = 0
+        if fill:
+            self.xml, fill_id = _put(self.xml, "fills", f'<fill><patternFill patternType="solid"><fgColor rgb="FF{fill}"/>'
+                                                       f'<bgColor indexed="64"/></patternFill></fill>', "fill")
+        line = lambda side, style, c="BFBFBF": (f'<{side} style="{style}"><color rgb="FF{c}"/></{side}>'
+                                                if style else f"<{side}/>")
+        sides = {"left": border, "right": border, "top": top or border, "bottom": bottom or border}
+        brd = (f'<border>{line("left", sides["left"])}{line("right", sides["right"])}'
+               f'{line("top", sides["top"], "404040" if top == "double" else "BFBFBF")}'
+               f'{line("bottom", sides["bottom"], color if bottom == "medium" else "BFBFBF")}<diagonal/></border>')
+        self.xml, border_id = _put(self.xml, "borders", brd, "border")
+        fmt_id = self._numfmt(fmt) if fmt else 0
+        xf = (f'<xf numFmtId="{fmt_id}" fontId="{font_id}" fillId="{fill_id}" borderId="{border_id}" xfId="0" '
+              f'applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">'
+              f'<alignment horizontal="{h}" vertical="{v}"{" wrapText=\"1\"" if wrap else ""}/></xf>')
+        self.xml, xf_id = _put(self.xml, "cellXfs", xf, "xf")
+        self.cache[key] = xf_id
+        return xf_id
+
+
+# ---------------------------------------------------------------- the sheet
+
+class Grid:
+    """Rows of cells for the sheet XML."""
+
+    def __init__(self):
+        self.rows: dict[int, list] = {}
+        self.heights: dict[int, float] = {}
+        self.merges: list[str] = []
+
+    def put(self, ref: str, xml: str):
+        m = re.match(r"([A-Z]+)(\d+)", ref)
+        self.rows.setdefault(int(m.group(2)), []).append((m.group(1), xml))
+
+    def text(self, ref, value, s):
+        self.put(ref, f'<c r="{ref}" s="{s}" t="inlineStr"><is><t xml:space="preserve">{esc(value)}</t></is></c>')
+
+    def num(self, ref, value, s):
+        if value is None or value == "":
+            self.put(ref, f'<c r="{ref}" s="{s}"/>')
+        else:
+            v = round(value, 2) if isinstance(value, float) else value
+            self.put(ref, f'<c r="{ref}" s="{s}"><v>{v}</v></c>')
+
+    def formula(self, ref, f, cached, s, array=False, text=False):
+        head = f'<f t="array" ref="{ref}">' if array else "<f>"
+        if text:
+            self.put(ref, f'<c r="{ref}" s="{s}" t="str">{head}{esc(f)}</f><v>{esc(cached or "")}</v></c>')
+        else:
+            v = round(cached, 2) if isinstance(cached, float) else (cached or 0)
+            self.put(ref, f'<c r="{ref}" s="{s}">{head}{esc(f)}</f><v>{v}</v></c>')
+
+    def blank(self, ref, s):
+        self.put(ref, f'<c r="{ref}" s="{s}"/>')
+
+    def xml(self) -> str:
+        out = []
+        for r in sorted(self.rows):
+            cells = sorted(self.rows[r], key=lambda x: (len(x[0]), x[0]))
+            ht = f' ht="{self.heights[r]}" customHeight="1"' if r in self.heights else ""
+            out.append(f'<row r="{r}"{ht}>{"".join(x[1] for x in cells)}</row>')
+        return "".join(out)
+
+
+def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block: bool) -> tuple[str, str, int]:
+    """-> (sheet XML, styles XML, last row). numbers: from money_overview.sheet_numbers()."""
+    st = Styles(styles_xml)
+    dark, soft = brand_rgb
+    s_title = st.get(size=16, bold=True, color="FFFFFF", fill=dark, border=None, v="center")
+    s_note = st.get(size=9, italic=True, color="595959", border=None, v="top", wrap=True)
+    s_section = st.get(size=12, bold=True, color=dark, fill=soft, border=None, bottom="medium")
+    s_head = st.get(bold=True, fill="E7E6E6", h="center", wrap=True)
+    s_head_l = st.get(bold=True, fill="E7E6E6", h="left")
+    s_label = st.get()
+    s_label_b = st.get(bold=True)
+    s_app = st.get(italic=True, color="595959")
+    s_money = st.get(h="right", fmt=RP)
+    s_money_b = st.get(bold=True, h="right", fmt=RP)
+    s_count = st.get(h="center", fmt=CNT)
+    s_ntd = st.get(h="right", fmt=NTD)
+    s_day = st.get(h="center", fmt=DAY)
+    s_tot_l = st.get(bold=True, fill="F2F2F2", top="double")
+    s_tot_m = st.get(bold=True, fill="F2F2F2", top="double", h="right", fmt=RP)
+    s_tot_c = st.get(bold=True, fill="F2F2F2", top="double", h="center", fmt=CNT)
+    s_tot_blank = st.get(fill="F2F2F2", top="double")
+    g = Grid()
+    year, made = numbers["year"], numbers["made"]
+    tx = TEXTS
+
+    def band(row, text, style, height=None):
+        g.text(f"A{row}", text, style)
+        for c in range(2, 15):
+            g.blank(f"{col(c)}{row}", style)
+        g.merges.append(f"A{row}:{LAST_COL}{row}")
+        if height:
+            g.heights[row] = height
+
+    band(1, tx["title"].format(year=year), s_title, 30)
+    band(2, tx["note"].format(day=made), s_note, 42)
+
+    # 1. per month
+    r = 4
+    band(r, tx["s_month"], s_section, 22)
+    r += 1
+    g.text(f"A{r}", tx["line"], s_head_l)
+    for m in range(1, 13):
+        g.text(f"{col(m + 1)}{r}", tx["months"][m - 1], s_head)
+    g.text(f"N{r}", tx["total"], s_head)
+    table = numbers["year_money"]["table"]
+    months = numbers["year_money"]["months"]
+    lines = list(MONTH_LINES) + ["received", "owed"]
+    for key in lines:
+        r += 1
+        bold = key == "kept"
+        g.text(f"A{r}", tx["lines"][key], s_label_b if bold else s_label)
+        style = s_count if key in COUNTS else (s_money_b if bold else s_money)
+        for m in range(1, 13):
+            ref = f"{col(m + 1)}{r}"
+            cached = (table[months[m - 1]][key] if key in MONTH_LINES else numbers[key][months[m - 1]])
+            d = month_date(m)
+            if key in MONTH_LINES and has_block:
+                g.formula(ref, f"{R}{col(33 + m)}{RECORDS_ROW[key]}", cached, style)
+            elif key == "received":
+                g.formula(ref, f'SUMIFS({used("O")},{used("T")},">="&{d},{used("T")},"<"&EDATE({d},1))'
+                               f'+SUMIFS({used("O")},{used("T")},"✓",{used("J")},{d})', cached, style)
+            elif key == "owed":
+                g.formula(ref, f'SUM(IF(({used("J")}={d})*({used("T")}="")*({used("A")}>={S}$AC$7)'
+                               f'*({used("C")}<>"")*({used("D")}<>"Bonus"),'
+                               f'IF(ISNUMBER({used("O")}),{used("O")},0),0))', cached, style, array=True)
+            else:
+                g.num(ref, cached, style)
+        if key in ("tutors", "students"):
+            g.num(f"N{r}", numbers["year_money"]["total"][key], s_count)      # counted once over the year
+        else:
+            total = sum((table[mm][key] if key in MONTH_LINES else numbers[key][mm]) for mm in months)
+            g.formula(f"N{r}", f"SUM(B{r}:M{r})", total, s_count if key in COUNTS else s_money_b)
+
+    # 2. per subject
+    r += 2
+    band(r, tx["s_subject"], s_section, 22)
+    r += 1
+    g.text(f"A{r}", tx["subject"], s_head_l)
+    for m in range(1, 13):
+        g.text(f"{col(m + 1)}{r}", tx["months"][m - 1], s_head)
+    g.text(f"N{r}", tx["total"], s_head)
+    first_subject = r + 1
+    for name, s in numbers["year_money"]["subjects"]:
+        r += 1
+        g.text(f"A{r}", name, s_label)
+        for m in range(1, 13):
+            g.formula(f"{col(m + 1)}{r}", f'SUMIFS({used("O")},{used("K")},$A{r},{used("J")},{month_date(m)})',
+                      s[months[m - 1]], s_money)
+        g.formula(f"N{r}", f"SUM(B{r}:M{r})", s["total"], s_money_b)
+    r += 1
+    g.text(f"A{r}", tx["total"], s_tot_l)
+    for c in range(2, 15):
+        letter = col(c)
+        cached = sum((s[months[c - 2]] if c < 14 else s["total"]) for _, s in numbers["year_money"]["subjects"])
+        g.formula(f"{letter}{r}", f"SUM({letter}{first_subject}:{letter}{r - 1})" if r > first_subject else "0",
+                  cached, s_tot_m)
+
+    # 3. per student (the year)
+    r += 2
+    band(r, tx["s_student"].format(year=year), s_section, 22)
+    r += 1
+    for c, h in zip("ABCDE", (tx["student"], tx["sessions"], tx["lines"]["billed"], tx["paid"], tx["owed"])):
+        g.text(f"{c}{r}", h, s_head_l if c == "A" else s_head)
+    first_student = r + 1
+    for p in numbers["students"]:
+        r += 1
+        g.text(f"A{r}", p["name"], s_label)
+        g.formula(f"B{r}", f'SUMIFS({used("L")},{used("C")},$A{r})', p["sessions"], s_count)
+        g.formula(f"C{r}", f'SUMIFS({used("O")},{used("C")},$A{r})', p["billed"], s_money)
+        g.formula(f"D{r}", f'SUM(IF(({used("C")}=$A{r})*({used("T")}<>""),'
+                           f'IF(ISNUMBER({used("O")}),{used("O")},0),0))', p["paid"], s_money, array=True)
+        g.formula(f"E{r}", f'MAX(0,SUM(IF(({used("C")}=$A{r})*({used("T")}="")*({used("A")}>={S}$AC$7),'
+                           f'IF(ISNUMBER({used("O")}),{used("O")},0),0)))', p["owed"], s_money, array=True)
+    r += 1
+    g.text(f"A{r}", tx["total"], s_tot_l)
+    for c, k in zip("BCDE", ("sessions", "billed", "paid", "owed")):
+        cached = sum(p[k] for p in numbers["students"])
+        g.formula(f"{c}{r}", f"SUM({c}{first_student}:{c}{r - 1})" if r > first_student else "0", cached,
+                  s_tot_c if k == "sessions" else s_tot_m)
+
+    # 4. per account (from the start date), like RECORDS 125+
+    r += 2
+    band(r, tx["s_account"], s_section, 22)
+    r += 1
+    for c, h in zip("ABCDE", (tx["account"], tx["in"], tx["out"], tx["net"], tx["net_ntd"])):
+        g.text(f"{c}{r}", h, s_head_l if c == "A" else s_head)
+    accounts = numbers["accounts"]
+    if has_block:
+        for i, row in enumerate(ACCOUNT_ROWS):
+            r += 1
+            a = accounts[i] if i < len(accounts) else {"account": "", "in": 0, "out": 0, "net": 0, "net_ntd": 0}
+            g.formula(f"A{r}", f"{R}AG{row}", a["account"], s_label, text=True)
+            g.formula(f"B{r}", f"{R}AH{row}", a["in"], s_money)
+            g.formula(f"C{r}", f"{R}AI{row}", a["out"], s_money)
+            g.formula(f"D{r}", f"{R}AJ{row}", a["net"], s_money_b)
+            g.formula(f"E{r}", f"{R}AK{row}", a["net_ntd"], s_ntd)
+    else:
+        for a in accounts:
+            r += 1
+            g.text(f"A{r}", a["account"] or "—", s_label)
+            g.num(f"B{r}", a["in"], s_money)
+            g.num(f"C{r}", a["out"], s_money)
+            g.num(f"D{r}", a["net"], s_money_b)
+            g.num(f"E{r}", a["net_ntd"], s_ntd)
+
+    # 5. who still owes (the app, on that day)
+    r += 2
+    band(r, tx["s_owing"].format(day=made), s_section, 22)
+    r += 1
+    for c, h in zip("ABCDE", (tx["student"], tx["lesson_day"], tx["subject"], tx["tutor"], tx["amount"])):
+        g.text(f"{c}{r}", h, s_head_l if c in "ACD" else s_head)
+    if not numbers["owing"]:
+        r += 1
+        g.text(f"A{r}", tx["nobody"], s_app)
+    for p in numbers["owing"]:
+        for x in p["lessons"]:
+            r += 1
+            g.text(f"A{r}", p["name"], s_label)
+            g.num(f"B{r}", x["serial"], s_day)
+            g.text(f"C{r}", x["subject"] or "", s_label)
+            g.text(f"D{r}", x["tutor"] or "", s_label)
+            g.num(f"E{r}", x["value"], s_money)
+        r += 1
+        g.text(f"A{r}", tx["owes_total"].format(name=p["name"]), s_label_b)
+        for c in "BCD":
+            g.blank(f"{c}{r}", s_label)
+        g.num(f"E{r}", p["amount"], s_money_b)
+    r += 1
+    g.text(f"A{r}", tx["total"], s_tot_l)
+    for c in "BCD":
+        g.blank(f"{c}{r}", s_tot_blank)
+    g.num(f"E{r}", sum(p["amount"] for p in numbers["owing"]), s_tot_m)
+
+    # 6. only in the app (that day)
+    r += 2
+    band(r, tx["s_app"].format(day=made), s_section, 22)
+    r += 1
+    g.text(f"A{r}", tx["ahead"], s_app)
+    g.num(f"B{r}", numbers["ahead_n"], s_count)
+    g.num(f"C{r}", numbers["ahead"], s_money)
+    r += 1
+    g.text(f"A{r}", tx["noshow"], s_app)
+    g.num(f"B{r}", numbers["noshow"], s_count)
+    last = r
+
+    widths = {1: 54, 14: 16}                      # column A: the longest line name fits
+    cols = "".join(f'<col min="{c}" max="{c}" width="{widths.get(c, 14)}" customWidth="1"/>' for c in range(1, 15))
+    merges = "".join(f'<mergeCell ref="{m}"/>' for m in g.merges)
+    xml = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+           '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+           'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+           f'<sheetPr><tabColor rgb="FF{dark}"/><pageSetUpPr fitToPage="1"/></sheetPr>'
+           f'<dimension ref="A1:{LAST_COL}{last}"/>'
+           '<sheetViews><sheetView showGridLines="0" workbookViewId="0">'
+           '<pane xSplit="1" topLeftCell="B1" activePane="topRight" state="frozen"/></sheetView></sheetViews>'
+           '<sheetFormatPr defaultRowHeight="15"/>'
+           f'<cols>{cols}</cols><sheetData>{g.xml()}</sheetData>'
+           f'<mergeCells count="{len(g.merges)}">{merges}</mergeCells>'
+           '<printOptions horizontalCentered="1"/>'
+           '<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'
+           '<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>'
+           '</worksheet>')
+    return xml, st.xml, last
+
+
+# ---------------------------------------------------------------- putting it into the workbook
+
+WS_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"
+WS_CT = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
+
+
+def place(names: set, workbook: str, rels: str, types: str, existing: str | None) -> tuple[str, str, str, str]:
+    """The part of the sheet (the existing one in a copy of a copy, else a new one) and the workbook, its
+    relationships and the content types with the sheet in them. -> (part, workbook, rels, types)."""
+    if existing:
+        return existing, workbook, rels, types
+    n = 1 + max([int(x) for x in re.findall(r"xl/worksheets/sheet(\d+)\.xml", " ".join(names))] or [0])
+    part = f"xl/worksheets/sheet{n}.xml"
+    rid = 1 + max([int(x) for x in re.findall(r'Id="rId(\d+)"', rels)] or [0])
+    sheet_id = 1 + max([int(x) for x in re.findall(r'<sheet [^>]*sheetId="(\d+)"', workbook)] or [0])
+    workbook = workbook.replace("</sheets>", f'<sheet name="{SHEET}" sheetId="{sheet_id}" r:id="rId{rid}"/></sheets>', 1)
+    rels = rels.replace("</Relationships>", f'<Relationship Id="rId{rid}" Type="{WS_TYPE}" '
+                                            f'Target="worksheets/sheet{n}.xml"/></Relationships>', 1)
+    types = types.replace("</Types>", f'<Override PartName="/{part}" ContentType="{WS_CT}"/></Types>', 1)
+    return part, workbook, rels, types
+
+
+def has_records_block(records_xml: str | None, strings: list[str]) -> bool:
+    """RECORDS has the block "PER MONTH" (AG114 'Students paid ...') and the accounts (AG125 'Account')."""
+    if not records_xml:
+        return False
+    from .excel_export import Sheet, text_of
+    sheet = Sheet(records_xml)
+    a, b = text_of(sheet.cell("AG114"), strings) or "", text_of(sheet.cell("AG125"), strings) or ""
+    return a.casefold().startswith("students paid") and b.casefold().startswith("account")
+
+
+def serial(iso_day: str) -> int:
+    return (date.fromisoformat(iso_day) - date(1899, 12, 30)).days

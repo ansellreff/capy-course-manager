@@ -18,9 +18,22 @@ from .tutor_pay import BONUS, items, salary_payments, tutor_months
 ROW_KEYS = ("billed", "pay", "bonus", "kept", "sessions", "tutors", "students", "salaries_paid", "still_to_pay")
 
 
-def all_rows(db, rules) -> list[dict]:
-    """Every pay row of every tutor (tutor_pay.items), flat."""
-    return [r for rows in items(db, rules, "").values() for r in rows]
+def all_rows(db, rules, real_only: bool = False) -> list[dict]:
+    """Every pay row of every tutor (tutor_pay.items), flat. real_only: without the practice (made-up) people, as
+    in the Excel copy."""
+    rows = [r for rows in items(db, rules, "").values() for r in rows]
+    if real_only:
+        tutors, people = practice_ids(db)
+        rows = [r for r in rows if r["tutor_id"] not in tutors and r["person_id"] not in people]
+    return rows
+
+
+def real_tutor(db, real_only: bool):
+    """A test 'is this tutor id counted?' (practice tutors are left out when real_only)."""
+    if not real_only:
+        return lambda tid: True
+    tutors = practice_ids(db)[0]
+    return lambda tid: tid not in tutors
 
 
 def practice_ids(db) -> tuple[set, set]:
@@ -105,7 +118,8 @@ def month_money(db, rules, month: str, today: date) -> dict:
     y, m = int(month[:4]), int(month[5:7])
     month_end = date(y + (m == 12), m % 12 + 1, 1).toordinal() - 1
     upto = min(today, date.fromordinal(month_end)).isoformat()
-    ahead = [p for p in paid if p["day"] > upto and (p["paid_at"] or "") <= upto and p["status"] != "cancelled"]
+    ahead = [p for p in paid if p["day"] > upto and (p["paid_at"] or "") <= upto and p["status"] != "cancelled"
+             and not p["attendance"]]
     owed_by = owed_per_person([r for r in mine if (r["day"] or "") >= first])
     owed = [r for k, rs in owed_by.items() for r in rs if r["billed"] > 0]
     cutoff = noshow_cutoff(db)
@@ -125,14 +139,15 @@ def month_money(db, rules, month: str, today: date) -> dict:
             "before_start": bool(first) and month < first[:7]}
 
 
-def year_money(db, rules, year: str) -> dict:
+def year_money(db, rules, year: str, real_only: bool = False) -> dict:
     """The 12 months like RECORDS 114-122, and billed / sessions per subject."""
-    rows = [r for r in all_rows(db, rules) if (r["day"] or "").startswith(year)]
+    rows = [r for r in all_rows(db, rules, real_only) if (r["day"] or "").startswith(year)]
     months = [f"{year}-{m:02d}" for m in range(1, 13)]
-    pays = salary_payments(db, year)
+    counted = real_tutor(db, real_only)
+    pays = {tid: ps for tid, ps in salary_payments(db, year).items() if counted(tid)}
     left = {}
     for tid, mm, s in tutor_months(db, rules):
-        if mm.startswith(year) and s["left"] > 0:
+        if mm.startswith(year) and s["left"] > 0 and counted(tid):
             left[mm] = left.get(mm, 0) + s["left"]
     table = {}
     for mm in months:
@@ -153,17 +168,21 @@ def year_money(db, rules, year: str) -> dict:
     return {"months": months, "table": table, "total": year_total, "subjects": sorted(subjects.items())}
 
 
-def per_account(db, rules, year: str) -> list[dict]:
+def per_account(db, rules, year: str, real_only: bool = False) -> list[dict]:
     """RECORDS 125+: per account, money in (received lessons from the start date), money out (salary payments
     paid from it), net."""
     first = start_day(db)
-    rows = [r for r in all_rows(db, rules) if (r["day"] or "").startswith(year) and (r["day"] or "") >= first]
+    rows = [r for r in all_rows(db, rules, real_only) if (r["day"] or "").startswith(year)
+            and (r["day"] or "") >= first]
     money_in: dict[str, int] = {}
     for r in rows:
         if r["student_paid"] and r["billed"]:
             money_in[r["paid_into"] or ""] = money_in.get(r["paid_into"] or "", 0) + r["billed"]
     money_out: dict[str, int] = {}
-    for ps in salary_payments(db, year).values():
+    counted = real_tutor(db, real_only)
+    for tid, ps in salary_payments(db, year).items():
+        if not counted(tid):
+            continue
         for p in ps:
             if (p["paid_on"] or "") >= first:
                 money_out[p["paid_from"] or ""] = money_out.get(p["paid_from"] or "", 0) + (p["amount"] or 0)
@@ -174,11 +193,11 @@ def per_account(db, rules, year: str) -> list[dict]:
             if n in money_in or n in money_out or n]
 
 
-def per_student(db, rules, prefix: str) -> list[dict]:
+def per_student(db, rules, prefix: str, real_only: bool = False) -> list[dict]:
     """Per student (person): lessons taken place, sessions, billed, paid, still owed (from the start date)."""
     first = start_day(db)
     out: dict = {}
-    for r in all_rows(db, rules):
+    for r in all_rows(db, rules, real_only):
         if not has_student(r) or not (r["day"] or "").startswith(prefix):
             continue
         k = r["person_id"] or r["student"].casefold()
@@ -196,12 +215,13 @@ def per_student(db, rules, prefix: str) -> list[dict]:
     return sorted(out.values(), key=lambda s: (-s["owed"], s["name"].casefold()))
 
 
-def owing(db, rules) -> list[dict]:
+def owing(db, rules, real_only: bool = False) -> list[dict]:
     """Who still owes: lessons that took place from the start date and are not paid, per person, oldest first."""
     first = start_day(db)
     names = {t["id"]: t["name"] for t in db.all("SELECT t.id, u.name FROM tutors t JOIN users u ON u.id = t.user_id")}
     out: dict = {}
-    for k, rows in owed_per_person([r for r in all_rows(db, rules) if (r["day"] or "") >= first]).items():
+    for k, rows in owed_per_person([r for r in all_rows(db, rules, real_only)
+                                    if (r["day"] or "") >= first]).items():
         s = out.setdefault(k, {"person_id": rows[0]["person_id"], "name": rows[0]["student"], "lessons": [],
                                "amount": 0})
         for r in rows:
@@ -216,14 +236,40 @@ def owing(db, rules) -> list[dict]:
     return sorted(out.values(), key=lambda s: s["lessons"][0]["day"])
 
 
-def month_lessons(db, rules, month: str) -> list[dict]:
-    """The rows of a month for the Excel download (and the 'lessons behind the numbers')."""
-    names = {t["id"]: t["name"] for t in db.all("SELECT t.id, u.name FROM tutors t JOIN users u ON u.id = t.user_id")}
-    rows = [r for r in all_rows(db, rules) if (r["day"] or "").startswith(month)]
-    for r in rows:
-        r["tutor"] = names.get(r["tutor_id"], "")
-    return sorted(rows, key=lambda r: (r["day"], r["tutor"], r["student"]))
-
-
 def today_of(tz: str) -> date:
     return schedule.today_in(tz)
+
+
+def sheet_numbers(db, rules, year: str, today: date, rate: float) -> dict:
+    """Everything the Excel copy's sheet CAPY BILLED MONEY shows, without the practice people (as the copy).
+    received / owed per month follow the sheet's formulas on RECORDS (T = the day received, or ✓)."""
+    from .excel_money import serial
+    rows = [r for r in all_rows(db, rules, True) if (r["day"] or "").startswith(year)]
+    months = [f"{year}-{m:02d}" for m in range(1, 13)]
+    first = start_day(db)
+    received = {mm: 0 for mm in months}
+    owed = {mm: 0 for mm in months}
+    for r in rows:
+        if r["student_paid"] and r["billed"] and (r["received_on"] or "")[:7] in received:
+            received[r["received_on"][:7]] += r["billed"]
+        if unpaid(r) and (r["day"] or "") >= first:
+            owed[r["day"][:7]] += r["billed"]
+    accounts = per_account(db, rules, year, True)
+    for a in accounts:
+        a["net_ntd"] = round(a["net"] / rate, 2) if rate else 0
+    people = practice_ids(db)[1]
+    ahead = [p for p in paid_lessons(db, rules) if p["person_id"] not in people and p["day"] > today.isoformat()
+             and p["status"] != "cancelled" and not p["attendance"]]
+    owing_list = owing(db, rules, True)
+    for p in owing_list:
+        for x in p["lessons"]:
+            x["serial"] = serial(x["day"])
+    cutoff = noshow_cutoff(db)
+    noshow = db.value("SELECT COUNT(*) FROM lessons l JOIN students st ON st.id = l.student_id "
+                      "JOIN users u ON u.id = st.user_id WHERE l.status = 'scheduled' AND l.attendance IS NULL "
+                      "AND COALESCE(l.pay_status, '') != 'paid' AND l.day LIKE ? AND l.start_utc <= ? "
+                      "AND COALESCE(u.is_practice, 0) = 0", year + "%", cutoff) if cutoff else 0
+    return {"year": year, "made": f"{today.day} {today.strftime('%b %Y')}", "year_money": year_money(db, rules, year, True),
+            "received": received, "owed": owed, "students": per_student(db, rules, year, True),
+            "accounts": accounts, "owing": owing_list, "ahead": sum(p["value"] for p in ahead),
+            "ahead_n": len(ahead), "noshow": noshow or 0}

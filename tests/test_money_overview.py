@@ -68,21 +68,57 @@ def test_a_no_show_is_not_billed(admin, app):
     assert numbers(admin.get(f"/money?month={today()[:7]}").data.decode(), "Students paid (billed)") == "Rp 45,000"
 
 
-def test_year_students_and_the_excel_download(admin, app):
+def test_year_and_per_student_pages(admin, app):
     a_lesson(admin)
     month, year = today()[:7], today()[:4]
     assert admin.get(f"/money/year?year={year}").status_code == 200
     students = admin.get(f"/money/students?month={month}").data.decode()
     assert "Student A" in students and "Rp 45,000" in students
-    r = admin.get(f"/money/export.xlsx?month={month}")
-    assert r.status_code == 200 and r.headers["Content-Disposition"].endswith(f"capycourse_money_{month}.xlsx")
-    wb = load_workbook(BytesIO(r.data))
-    summary = {row[0]: row[1] for row in wb["Summary"].iter_rows(min_row=2, values_only=True)}
-    assert summary["Students paid (billed)"] == 45000 and summary["CapyCourse kept"] == 5000
-    assert wb["Lessons"].max_row == 2 and "Students" in wb.sheetnames and "Accounts" in wb.sheetnames
-    yearly = load_workbook(BytesIO(admin.get(f"/money/export.xlsx?year={year}").data))
-    assert yearly["Summary"].max_column == 14                   # label + 12 months + total
+    page = admin.get(f"/money?month={month}").data.decode()
+    assert 'action="/data/excel"' in page and "/money/export" not in page    # one Excel file, no separate one
 
+
+def billed_sheet(copy_bytes):
+    """The sheet CAPY BILLED MONEY of an updated copy: (formulas, starting values) as openpyxl reads them."""
+    return (load_workbook(BytesIO(copy_bytes))["CAPY BILLED MONEY"],
+            load_workbook(BytesIO(copy_bytes), data_only=True)["CAPY BILLED MONEY"])
+
+
+def test_the_money_is_one_formatted_sheet_in_the_updated_excel(admin, app, tmp_path):
+    import os
+    from capy.db import get_db
+    from capy.excel_export import export, sheet_paths, verify
+    import zipfile
+    from test_tutor_pay import import_bytes
+    block = changed_workbook(**{"CAPYCOURSE RECORDS!AG114": "Students paid IDR", "CAPYCOURSE RECORDS!AG125": "Account"})
+    import_bytes(admin, block)
+    r = post(admin, "/data/excel")
+    assert r.status_code == 200
+    ws, values = billed_sheet(r.data)
+    wb_names = load_workbook(BytesIO(r.data)).sheetnames
+    assert wb_names.count("CAPY BILLED MONEY") == 1 and len([n for n in wb_names if "MONEY" in n]) == 1
+    rows = {ws[f"A{i}"].value: i for i in range(1, ws.max_row + 1)}
+    billed = rows["Students paid IDR (billed)"]
+    assert ws[f"K{billed}"].value == "='CAPYCOURSE RECORDS'!AQ114"           # October: from RECORDS, live
+    assert values[f"K{billed}"].value == 60000                               # the app's number to start with
+    assert "SUMIFS" in str(ws[f"K{rows['Received IDR (lessons taken place, by the day received)']}"].value)
+    assert ws[f"N{billed}"].value == f"=SUM(B{billed}:M{billed})"
+    assert ws["A1"].value.startswith("CAPY BILLED MONEY") and ws["A1"].font.b and ws["A1"].fill.fill_type == "solid"
+    assert ws[f"K{billed}"].number_format.startswith('"Rp "') and ws[f"A{billed}"].border.left.style == "thin"
+    assert ws.freeze_panes == "B1" and ws.page_setup.orientation == "landscape"
+    assert "Ayu" in [ws[f"A{i}"].value for i in range(1, ws.max_row + 1)]   # per student
+    with app.app_context():                                                    # a copy of a copy: still one sheet
+        db = get_db()
+        src_dir = os.path.join(app.config["EXCEL_DIR"], "source")
+        source = os.path.join(src_dir, sorted(os.listdir(src_dir))[0])
+        first, second = str(tmp_path / "first.xlsx"), str(tmp_path / "second.xlsx")
+        export(db, source, first)
+        assert verify(db, first, source) == []
+        export(db, first, second)
+        assert verify(db, second, first) == []
+    with zipfile.ZipFile(second) as z:
+        assert z.read("xl/workbook.xml").decode().count('name="CAPY BILLED MONEY"') == 1
+        assert "CAPY BILLED MONEY" in sheet_paths(z)
 
 def test_the_import_checks_the_money_against_the_excel(admin):
     same = changed_workbook(**{"CAPYCOURSE RECORDS!AG114": "Students paid IDR", "CAPYCOURSE RECORDS!AQ114": 60000,
@@ -99,5 +135,5 @@ def test_the_import_checks_the_money_against_the_excel(admin):
 def test_only_the_admin_tutor_sees_the_money(admin, client):
     tid, pid, *_ = a_lesson(admin)
     sign_in_with_code(admin, client, f"/tutors/{tid}", "tutorpass1")
-    for url in ("/money", "/money/year", "/money/students", "/money/owing", "/money/export.xlsx"):
+    for url in ("/money", "/money/year", "/money/students", "/money/owing"):
         assert client.get(url).status_code == 403, url

@@ -784,6 +784,15 @@ def export(db, source: str, out: str) -> dict:
                 types_xml = report["_slip"].pop("types")(types_xml)
             report.pop("_slip", None)
 
+        # CAPY BILLED MONEY: the money overview as one formatted sheet (formulas on RECORDS, app's values cached)
+        rels_xml = z.read("xl/_rels/workbook.xml.rels").decode("utf-8")
+        if records is not None and year:
+            part, workbook_xml, rels_xml, types_xml, sheet_xml, styles = money_sheet(
+                db, z, paths, records, year, workbook_xml, rels_xml, types_xml,
+                changed.get("xl/styles.xml", z.read("xl/styles.xml")).decode("utf-8"), app, report)
+            changed["xl/styles.xml"] = styles.encode("utf-8")
+            (changed if part in z.namelist() else added)[part] = sheet_xml.encode("utf-8")
+
         # write the copy: changed sheets replaced, the calculation chain dropped, everything else byte for byte
         changed.update({paths[SETUP]: setup.xml().encode("utf-8"), paths[LESSONS]: lessons_xml.xml().encode("utf-8")})
         if records is not None and records.changed:
@@ -808,7 +817,7 @@ def export(db, source: str, out: str) -> dict:
                                   types_xml).encode("utf-8")
                 elif name == "xl/_rels/workbook.xml.rels":
                     data = re.sub(r'<Relationship [^>]*Target="[^"]*calcChain\.xml"[^>]*/>', "",
-                                  data.decode("utf-8")).encode("utf-8")
+                                  rels_xml).encode("utf-8")
                 else:
                     zout.writestr(info, data)                       # untouched: same bytes, same settings
                     continue
@@ -826,6 +835,31 @@ def export(db, source: str, out: str) -> dict:
 
 
 APP_LOGO = "xl/media/capy_app_logo"              # + .png / .jpeg: the app's logo in the copy
+
+
+def money_numbers(db, year) -> dict:
+    """The app's numbers for CAPY BILLED MONEY (without practice people), for the workbook's year."""
+    from . import schedule
+    from .money import current_rate
+    from .money_overview import sheet_numbers
+    from .tutor_pay import Rules
+    rate = current_rate(db, fetch=False)["idr_per_ntd"]
+    return sheet_numbers(db, Rules.from_db(db, rate), str(year), schedule.today_in("+7"), rate)
+
+
+def money_sheet(db, z, paths, records: Sheet, year, workbook_xml, rels_xml, types_xml, styles, app, report):
+    """CAPY BILLED MONEY in the copy (owner, 27 Nov 2026: the money overview inside the one Excel file, one sheet,
+    properly formatted). -> (part, workbook, rels, types, sheet XML, styles)."""
+    from . import excel_money as xm
+    from .brand import COLORS, DEFAULT_COLOR
+    numbers = money_numbers(db, year)
+    has_block = xm.has_records_block(records.xml(), shared_strings(z))
+    part, workbook_xml, rels_xml, types_xml = xm.place(set(z.namelist()), workbook_xml, rels_xml, types_xml,
+                                                       paths.get(xm.SHEET))
+    rgb = COLORS.get(app["settings"].get("brand_color"), COLORS[DEFAULT_COLOR])["excel"]
+    sheet_xml, styles, last = xm.build(numbers, styles, rgb, has_block)
+    report["money_sheet"] = f"{xm.SHEET}: {last} rows" + ("" if has_block else " (no RECORDS block: values only)")
+    return part, workbook_xml, rels_xml, types_xml, sheet_xml, styles
 
 
 def slip_layout_parts(z, sheet_path: str, slip: Sheet, app: dict, report: dict, added: dict) -> dict:
@@ -914,11 +948,17 @@ def verify(db, export_path: str, source_path: str) -> list[str]:
             found = xs.drawing_path(set(src.namelist()), src.read, paths[SLIP])
             if found:
                 allowed |= set(found)
+        from .excel_money import SHEET as MONEY_SHEET
+        money_part = sheet_paths(exp).get(MONEY_SHEET)
+        if RECORDS in paths:                             # CAPY BILLED MONEY (0.8): its own part and styles
+            allowed.add("xl/styles.xml")
+            if money_part:
+                allowed.add(money_part)
         if exp.testzip() is not None:
             problems.append("the copy is damaged (zip check)")
         src_names, exp_names = set(src.namelist()), set(exp.namelist())
         allowed |= {n for n in src_names if n.startswith(APP_LOGO)}          # an earlier copy's app logo
-        if {n for n in exp_names - src_names if not n.startswith(APP_LOGO)}:
+        if {n for n in exp_names - src_names if not n.startswith(APP_LOGO) and n != money_part}:
             problems.append(f"unexpected parts in the copy: {len(exp_names - src_names)}")
         if "xl/calcChain.xml" in exp_names:
             problems.append("the calculation chain is still there")
@@ -949,6 +989,10 @@ def verify(db, export_path: str, source_path: str) -> list[str]:
             slip_after = exp.read(paths[SLIP]).decode("utf-8")
             problems += check_slip(src.read(paths[SLIP]).decode("utf-8"), slip_after, app_now)
             problems += check_slip_parts(exp, paths[SLIP], slip_after, app_now)
+        if RECORDS in paths:
+            year_now = cached(Sheet(exp.read(paths[SETUP]).decode("utf-8")), "AC11")
+            if year_now:
+                problems += check_money_sheet(exp, money_part, money_numbers(db, year_now))
         setup_xml = exp.read(paths[SETUP]).decode("utf-8")
         if '"Yes,No"' in re.findall(r'<dataValidation [^>]*sqref="U6:U505"[^>]*>\s*<formula1>([^<]*)', setup_xml)[:1]:
             problems.append("students' Active dropdown has no Break (E1)")
@@ -1106,6 +1150,45 @@ def check_slip(before: str, after: str, app: dict) -> list[str]:
             problems.append(f"SLIP {ref}: changed (must stay the same)")
     if dropdown_count(after) - dropdown_count(before) not in (0, 1):
         problems.append("SLIP: dropdowns changed")
+    return problems
+
+
+def check_money_sheet(exp: zipfile.ZipFile, part: str | None, numbers: dict) -> list[str]:
+    """CAPY BILLED MONEY in the copy: once in the workbook, its month lines worked out by formulas whose starting
+    values are the app's numbers, every student of the year listed once."""
+    from . import excel_money as xm
+    if not part or part not in exp.namelist():
+        return [f"{xm.SHEET}: the sheet is missing"]
+    wb = exp.read("xl/workbook.xml").decode("utf-8")
+    if wb.count(f'name="{xm.SHEET}"') != 1:
+        return [f"{xm.SHEET}: not exactly once in the workbook"]
+    xml = exp.read(part).decode("utf-8")
+    cells = {m.group(1): m.group(0) for m in re.finditer(r'<c r="([A-Z]+\d+)"[^>]*?(?:/>|>.*?</c>)', xml, re.S)}
+    import html
+    label = lambda ref: html.unescape(re.sub(r"<[^>]+>", "", cells.get(ref, "")))     # e.g. "&amp;" -> "&"
+    rows = {label(ref): int(ref[1:]) for ref in cells if ref.startswith("A") and ref[1:].isdigit()}
+    problems = []
+    table, months = numbers["year_money"]["table"], numbers["year_money"]["months"]
+    for key in ("billed", "pay", "bonus", "kept"):
+        r = rows.get(xm.TEXTS["lines"][key])
+        if not r:
+            problems.append(f"{xm.SHEET}: the line '{xm.TEXTS['lines'][key]}' is missing")
+            continue
+        for m in range(12):
+            cell = cells.get(f"{xm.col(m + 2)}{r}", "")
+            v = re.search(r"<v>([^<]*)</v>", cell)
+            if abs(float(v.group(1) if v else 0) - table[months[m]][key]) > 1:
+                problems.append(f"{xm.SHEET} {xm.col(m + 2)}{r}: differs from the app")
+    for key in ("received", "owed"):
+        r = rows.get(xm.TEXTS["lines"][key])
+        if not r or "<f" not in cells.get(f"B{r}", ""):
+            problems.append(f"{xm.SHEET}: the line '{xm.TEXTS['lines'][key]}' has no formula")
+    names = {p["name"] for p in numbers["students"]}
+    band = rows.get(xm.TEXTS["s_student"].format(year=numbers["year"]))
+    start = band + 1 if band else None                  # the header row under the "PER STUDENT" band
+    listed = [label(f"A{r}") for r in range(start + 1, start + 1 + len(names))] if start else []
+    if sorted(listed) != sorted(names):
+        problems.append(f"{xm.SHEET}: the students of the year are not listed once each")
     return problems
 
 

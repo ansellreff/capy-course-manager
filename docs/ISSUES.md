@@ -48,3 +48,6 @@
 | 44 | The owner skipped the GitHub token for now: `release.bat` would stop at the upload | It saves the version on this PC and says it is not uploaded yet | `release.bat` |
 | 45 | A must-have of the brief (the money overview, G2) was never built | Milestone 6: Money, with the Excel's own rules and its check | `capy/money_overview.py`, `docs/milestones/M06_MONEY.md` |
 | 46 | From the app's database, November differed from the Excel (billed, pay, bonus, kept) | The practice people's lessons and bonus are in the app, never in the Excel; without them 0 differences. The Money page shows a note with the practice share | `money_overview.practice_ids()` |
+| 47 | The money for Excel was a separate, unformatted file with four sheets (owner's review) | One formatted sheet CAPY BILLED MONEY inside the updated Excel copy; the separate file removed | `capy/excel_money.py` |
+| 48 | The sheet's check first failed on the owner's workbook: a student name with a special character (e.g. &) is stored escaped | The check reads the names back unescaped | `excel_export.check_money_sheet()` |
+| 49 | A paid lesson already reported Present but dated later (test data) counted as "paid in advance" too | Paid in advance counts only lessons that have not taken place | `money_overview.sheet_numbers()`, `month_money()` |
