@@ -32,6 +32,15 @@
   {% else %}
   <p class="flash flash-success">{{ t('import.pay_check_ok') }}</p>
   {% endif %}
+  {#- the money overview (milestone 6): RECORDS 114-117 per month -#}
+  {% if data.money_summary %}
+  {% if p.money_check %}
+  <div class="notice"><strong>{{ t('import.money_check_differs', n=p.money_check|length) }}</strong>
+    <ul>{% for d in p.money_check[:20] %}<li>{{ t('money.line.' ~ d.what) }} · {{ d.month }}: {{ t('import.pay_check_line', app=fmt(d.app, 'IDR', g.lang), excel=fmt(d.excel, 'IDR', g.lang)) }}</li>{% endfor %}</ul></div>
+  {% else %}
+  <p class="flash flash-success">{{ t('import.money_check_ok') }}</p>
+  {% endif %}
+  {% endif %}
 </div>
 {% endif %}
 {% if data.problems %}

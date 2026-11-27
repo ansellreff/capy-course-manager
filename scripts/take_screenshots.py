@@ -32,7 +32,9 @@ PAGES += [("tutor_pay", "/tutor-pay"), ("tutor_month", f"/tutor-pay/1/{MONTH}"),
           ("slip_id", f"/tutor-pay/1/{MONTH}/slip?lang=id"), ("slip_en", f"/tutor-pay/1/{MONTH}/slip?lang=en"),
           ("salary_form", f"/edit/salary/new?tutor=1&month={MONTH}"), ("correction_form", "/edit/correction/new?tutor=1"),
           ("brand_form", "/edit/brand/1"), ("logo", "/settings/logo"), ("slip_designer", "/edit/slip_layout/1"),
-          ("invite", "/invite/4"), ("offline", "/offline")]
+          ("invite", "/invite/4"), ("offline", "/offline"),
+          ("money", "/money"), ("money_year", "/money/year"), ("money_students", "/money/students?month=" + MONTH),
+          ("money_owing", "/money/owing")]
 STUDENT_PAGES = [("student_home", "/"), ("my_lessons", "/my-lessons"), ("pay", "/pay")]
 TUTOR_PAGES = [("tutor_home", "/"), ("my_pay", "/my-pay"), ("tutor_own_month", f"/tutor-pay/1/{MONTH}"),
                ("tutor_student", "/students/4"), ("tutor_students", "/students")]

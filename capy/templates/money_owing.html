@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_money_tabs.html" import money_tabs with context %}
+{% block title %}{{ t('money.tab_owing') }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ t('money.tab_owing') }}</h1>
+    <p class="muted">{{ t('money.owing_intro') }}</p></div>
+</div>
+{{ money_tabs('owing') }}
+{% if people %}
+<div class="grid">
+  <div class="stat stat-warn"><div class="label">{{ t('money.owed') }}</div><div class="value amount">{% set x = money(total) %}{{ x.main }}<span class="other">{{ x.other }}</span></div></div>
+  <div class="stat"><div class="label">{{ t('money.students_owing') }}</div><div class="value">{{ people|length }}</div></div>
+</div>
+{% for p in people %}
+<section class="card owing-card">
+  <div class="card-head"><h2>{% if p.person_id %}<a href="{{ url_for('main.student', row_id=p.person_id) }}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}
+    <span class="amount warn-text">{{ fmt(p.amount, 'IDR', g.lang) }}</span></h2>
+    <div class="btn-row">
+      <a class="btn btn-primary" href="{{ p.wa }}" target="_blank" rel="noopener">{{ t('money.remind_whatsapp') }}</a>
+      <button class="btn" type="button" data-copy="{{ p.text }}" data-copied="{{ t('invite.copied') }}">{{ t('invite.copy') }}</button></div></div>
+  <ul class="plain-list">{% for x in p.lessons %}
+    <li>{% if x.source == 'lesson' %}<a href="{{ url_for('main.lesson', row_id=x.id) }}">{{ nice_date(x.day) }}</a>{% else %}{{ nice_date(x.day) }}{% endif %}
+      <span class="muted">{{ x.subject or '' }}{% if x.tutor %} · {{ x.tutor }}{% endif %}</span>
+      {% if (x.kind or '')|lower == 'correction' %}<span class="badge">{{ t('kind.Correction') }}</span>{% endif %}
+      <span class="amount">{{ fmt(x.value, 'IDR', g.lang) }}</span>
+      <span class="badge{% if x.source == 'excel' %} badge-accent{% endif %}">{{ t('source.' ~ x.source) }}</span></li>
+  {% endfor %}</ul>
+</section>
+{% endfor %}
+{% else %}
+<div class="card empty"><strong>{{ t('money.nobody_owes') }}</strong>{{ t('money.nobody_owes_text') }}</div>
+{% endif %}
+<p class="muted small">{{ t('money.owed_rule') }}</p>
+{% endblock %}

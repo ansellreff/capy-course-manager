@@ -20,7 +20,7 @@
     <li><a href="#slip">The salary slip (two languages)</a></li><li><a href="#mypay">My pay (tutors)</a></li>
     <li><a href="#who">Who sees what</a></li><li><a href="#brand">Brand: logo, names, colour</a></li>
     <li><a href="#slip-layout">Salary slip layout</a></li><li><a href="#install">Installing on the phone</a></li>
-    <li><a href="#selfcheck">The daily self-check</a></li><li><a href="#invite">Inviting tutors and students</a></li>
+    <li><a href="#selfcheck">The daily self-check</a></li><li><a href="#invite">Inviting tutors and students</a></li><li><a href="#money">Money overview</a></li>
   </ol>
 </div>
 
@@ -298,4 +298,16 @@
   <p><strong>Rules:</strong> only the admin tutor invites. The address comes from Settings → Brand → <em>App address</em>; while the app is only on this PC the message says the address follows. A phone number written the Indonesian way (0812…) is turned into +62 812… for WhatsApp. Someone who already chose a password just signs in with code and password.</p>
   <p><strong>Example:</strong> a new student: their page → <em>Invite</em> → Bahasa Indonesia → <em>Send with WhatsApp</em>: the parent receives the link and the code.</p>
 </div>
-{% endblock %}
+
+<div class="card prose" id="money">
+  <h2>31. Money overview</h2>
+  <p><strong>What it does:</strong> adds up the students' side of the money, with the same rules and words as your Excel (CAPYCOURSE RECORDS, block "PER MONTH" and the money per account): what the lessons brought in, what came in, what Capy Course kept, who still owes. Only you see it.</p>
+  <p><strong>How:</strong> <em>Money</em> in the menu.</p>
+  <ol><li><em>This month</em>: four numbers (billed, received, still owed, CapyCourse kept), the month's lines like the Excel (students paid, teachers' pay, bonuses, kept, sessions, teachers, students, salaries paid, still to pay), the money in per account, paid in advance, no shows. The calendar button chooses any month.</li>
+    <li><em>Year</em>: the 12 months side by side, like the Excel's RECORDS, plus billed per subject and per account.</li>
+    <li><em>Per student</em>: lessons, billed, paid and still owed per student, for a month or the whole year.</li>
+    <li><em>Who still owes</em>: per student the lessons not paid yet, oldest first, with <em>Remind by WhatsApp</em> (a ready, friendly message in their language) or <em>Copy</em>.</li>
+    <li><em>Download for Excel</em>: a new Excel file with the summary, the lessons behind it, per student and per account.</li></ol>
+  <p><strong>Rules:</strong> <strong>Billed</strong> counts the lessons that <strong>took place</strong> in the month (reported Present, or a lesson row in your Excel): sessions × price, the Excel's "Students paid". A lesson paid before it takes place is shown as <strong>paid in advance</strong> and becomes billed in the month it takes place, so nothing is counted twice and your Excel's numbers stay equal. <strong>Received</strong> = payments accepted in the month, per account. <strong>CapyCourse kept</strong> = billed − teachers' pay (a bonus counts minus), like the Excel. <strong>Still owed</strong> counts lessons from the start date that are not paid. Practice data is included with a note until you remove it. The import checks these numbers against your Excel's RECORDS rows 114–117 every time; for your file: the same in every month.</p>
+  <p><strong>Example:</strong> on 28 Nov a parent pays Rp 180,000 for four December lessons. November: received +180,000, paid in advance 180,000, billed +0. In December each lesson becomes billed as it takes place; at the end billed 180,000, nothing owed.</p>
+</div>{% endblock %}

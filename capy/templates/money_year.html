@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_money_tabs.html" import money_tabs with context %}
+{% block title %}{{ t('nav.money') }} · {{ year }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ t('nav.money') }} · {{ year }}</h1>
+    <p class="muted">{{ t('money.year_intro') }}</p></div>
+  <div class="btn-row"><a class="btn" href="{{ url_for('money.export_xlsx', year=year) }}">{{ t('money.download') }}</a></div>
+</div>
+{{ money_tabs('year', year=year) }}
+<nav class="chips" aria-label="{{ t('mypay.year') }}">
+  {% for y in years|reverse %}<a class="chip" href="{{ url_for('money.year', year=y) }}"{% if y == year %} aria-current="true"{% endif %}>{{ y }}</a>{% endfor %}
+</nav>
+
+<section class="card">
+  <h2>{{ t('money.per_month') }}</h2>
+  <p class="muted small">{{ t('money.like_records') }} {{ t('money.scroll_hint') }}</p>
+  <div class="table-wrap"><table class="list wide-table">
+    <thead><tr><th>{{ t('money.line_head') }}</th>{% for mm in ym.months %}<th class="num"><a href="{{ url_for('money.month', month=mm) }}">{{ month_label(mm) }}</a></th>{% endfor %}<th class="num">{{ t('money.total') }}</th></tr></thead>
+    <tbody>{% for k in ('billed', 'pay', 'bonus', 'kept', 'sessions', 'tutors', 'students', 'salaries_paid', 'still_to_pay') %}
+      <tr{% if k == 'kept' %} class="total-row"{% endif %}><th scope="row">{{ t('money.line.' ~ k) }}</th>
+        {% for mm in ym.months %}{% set v = ym.table[mm][k] %}<td class="num">{% if k in ('sessions', 'tutors', 'students') %}{{ num(v) if v else '' }}{% else %}{{ fmt(v, 'IDR', g.lang) if v else '' }}{% endif %}</td>{% endfor %}
+        {% set v = ym.total[k] %}<td class="num"><strong>{% if k in ('sessions', 'tutors', 'students') %}{{ num(v) }}{% else %}{{ fmt(v, 'IDR', g.lang) }}{% endif %}</strong></td></tr>
+    {% endfor %}</tbody></table></div>
+</section>
+
+<section class="card">
+  <h2>{{ t('money.per_subject') }}</h2>
+  {% if ym.subjects %}
+  <div class="table-wrap"><table class="list wide-table">
+    <thead><tr><th>{{ t('field.subject') }}</th>{% for mm in ym.months %}<th class="num">{{ month_label(mm) }}</th>{% endfor %}<th class="num">{{ t('money.total') }}</th><th class="num">{{ t('field.sessions') }}</th></tr></thead>
+    <tbody>{% for name, s in ym.subjects %}
+      <tr><th scope="row">{{ name }}</th>{% for mm in ym.months %}<td class="num">{{ fmt(s[mm], 'IDR', g.lang) if s[mm] else '' }}</td>{% endfor %}
+        <td class="num"><strong>{{ fmt(s.total, 'IDR', g.lang) }}</strong></td><td class="num">{{ num(s.sessions) }}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">{{ t('money.nothing_year') }}</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>{{ t('money.accounts_title', year=year) }}</h2>
+  {% if accounts %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('money.account') }}</th><th class="num">{{ t('money.in') }}</th><th class="num">{{ t('money.out') }}</th><th class="num">{{ t('money.net') }}</th></tr></thead>
+    <tbody>{% for a in accounts %}
+      <tr><td data-label="{{ t('money.account') }}">{{ a.account or t('money.no_account') }}</td>
+        <td class="num" data-label="{{ t('money.in') }}">{{ fmt(a['in'], 'IDR', g.lang) }}</td>
+        <td class="num" data-label="{{ t('money.out') }}">{{ fmt(a.out, 'IDR', g.lang) }}</td>
+        <td class="num" data-label="{{ t('money.net') }}"><strong>{{ fmt(a.net, 'IDR', g.lang) }}</strong></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">{{ t('money.no_accounts') }}</p>{% endif %}
+</section>
+{% endblock %}

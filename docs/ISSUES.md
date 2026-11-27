@@ -46,3 +46,5 @@
 | 42 | Sign-ins were limited per account only: someone could try many different codes (an unused code opens "choose your password") | A limit per device: 20 failed sign-ins in 15 minutes, then it waits | `capy/auth.py` `device_blocked()` |
 | 43 | Two /health pages (an old simple one and the new one) | One, in live.py, with the database check | `capy/live.py` |
 | 44 | The owner skipped the GitHub token for now: `release.bat` would stop at the upload | It saves the version on this PC and says it is not uploaded yet | `release.bat` |
+| 45 | A must-have of the brief (the money overview, G2) was never built | Milestone 6: Money, with the Excel's own rules and its check | `capy/money_overview.py`, `docs/milestones/M06_MONEY.md` |
+| 46 | From the app's database, November differed from the Excel (billed, pay, bonus, kept) | The practice people's lessons and bonus are in the app, never in the Excel; without them 0 differences. The Money page shows a note with the practice share | `money_overview.practice_ids()` |

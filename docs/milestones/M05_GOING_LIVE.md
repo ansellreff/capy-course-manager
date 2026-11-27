@@ -1,6 +1,6 @@
 # Milestone 5: ready for real use (version 0.7), going online on hold
 
-**Built:** 27 Nov 2026 · **Status:** the local part is built and checked on this PC; waiting for the owner's review.
+**Built:** 27 Nov 2026 · **Status:** the local part is done (owner approved 0.7 on 27 Nov 2026).
 Going online (Vercel, Neon, photo store) and GitHub are on hold (owner, 27 Nov 2026). Version **1.0** is kept for
 the day the app is online and in real use.
 Questions and answers: `docs/studies/GOING_LIVE_STUDY.md` (Q1 a + hold, Q2 hold + a storage guide, Q3 a, Q4 a, Q5 a,

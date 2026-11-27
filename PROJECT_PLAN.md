@@ -4,8 +4,8 @@
 month chooser, salary payment only after the month's review, brand settings, slip like the Excel with a layout
 designer, also in the Excel copy), run on this PC with the owner's real data imported (18 tutors, 163 students, 217
 courses, the 2026 tutors' pay: 2,635 rows, 74 salary payments). Milestone 4 done (owner, 27 Nov 2026).
-Milestone 5: the local part built (version 0.7: safer sign-in, phone install, daily self-check, invitations), waiting for
-the owner's review; going online and GitHub are on hold (owner). Every build ends with
+Milestone 5: the local part built (version 0.7: safer sign-in, phone install, daily self-check, invitations), done (owner, 27 Nov 2026); going online and GitHub are on hold (owner). Milestone 6 (Money overview, 0.8)
+built, waiting for the owner's review; milestones 7–11 planned (`docs/milestones/MILESTONES.md`). Every build ends with
 `update_excel.bat` (the updated Excel copy + its check). GitHub and Vercel come at the end (owner, 26 Nov 2026:
 build locally first; no commits or pushes until then). Brief approved 25 Nov 2026 (`docs/BRIEF.md`).
 

@@ -92,7 +92,11 @@ class Rules:
             amount = 0
         else:
             amount = used * tm["tutor_fee"]
-        return {"sessions": used, "pay": amount, "ntd": ntd, "subject": tm["subject"] or "", "fee": tm["tutor_fee"]}
+        # RECORDS O "Student paid" = 0 for a bonus, else sessions used x price used; Q "CapyCourse keeps" = O - P
+        billed = 0 if kind == BONUS or tm["price"] is None else used * tm["price"]
+        return {"sessions": used, "pay": amount, "ntd": ntd, "subject": tm["subject"] or "", "fee": tm["tutor_fee"],
+                "price": tm["price"], "billed": billed, "kept": billed - amount,
+                "person_id": (course or {}).get("user_id")}
 
     def lesson(self, les: dict) -> dict:
         """An app lesson reported Present: its course's own prices (and currency), the fee of the tutor who taught
@@ -102,8 +106,11 @@ class Rules:
         owner = self.tutors.get(self.names.get(course.get("tutor_id"), ""), {})
         tm = terms(course, teacher, owner.get("courses", []), self.rates, self.default_admin, self.rate, les["price"])
         used = les["sessions"] or 1
-        return {"sessions": used, "pay": 0 if tm["tutor_fee"] is None else used * tm["tutor_fee"],
-                "ntd": course.get("price_currency") == "NTD", "subject": tm["subject"] or "", "fee": tm["tutor_fee"]}
+        pay = 0 if tm["tutor_fee"] is None else used * tm["tutor_fee"]
+        billed = 0 if tm["price"] is None else used * tm["price"]
+        return {"sessions": used, "pay": pay, "ntd": course.get("price_currency") == "NTD",
+                "subject": tm["subject"] or "", "fee": tm["tutor_fee"], "price": tm["price"], "billed": billed,
+                "kept": billed - pay}
 
 
 # ---------------------------------------------------------------- the rows of a month (or a year)
@@ -113,14 +120,16 @@ def items(db, rules: Rules, prefix: str, tutor_id: int | None = None) -> dict[in
     out: dict[int, list] = {}
     mine = " AND l.tutor_id = ?" if tutor_id else ""
     for les in db.all("SELECT l.id, l.tutor_id, l.student_id, l.day, l.sessions, l.price, l.pay_status, "
-                      "u.name AS student_name "
+                      "l.paid_at, l.paid_into, st.user_id AS person_id, u.name AS student_name "
                       "FROM lessons l JOIN students st ON st.id = l.student_id JOIN users u ON u.id = st.user_id "
                       "WHERE l.attendance = 'present' AND l.status != 'cancelled' AND l.tutor_id IS NOT NULL "
                       f"AND l.day LIKE ?{mine} ORDER BY l.day, l.start_utc", prefix + "%",
                       *([tutor_id] if tutor_id else [])):
         out.setdefault(les["tutor_id"], []).append(
             {"source": "lesson", "id": les["id"], "day": les["day"], "kind": LESSON, "student": les["student_name"],
-             "note": None, "editable": False, "student_paid": les["pay_status"] == "paid", **rules.lesson(les)})
+             "note": None, "editable": False, "student_paid": les["pay_status"] == "paid", "tutor_id": les["tutor_id"],
+             "person_id": les["person_id"], "paid_into": les["paid_into"],
+             "received_on": les["paid_at"] if les["pay_status"] == "paid" else None, **rules.lesson(les)})
     mine = " AND tutor_id = ?" if tutor_id else ""
     for r in db.all(f"SELECT * FROM pay_records WHERE day LIKE ?{mine} ORDER BY day, id", prefix + "%",
                     *([tutor_id] if tutor_id else [])):
@@ -131,7 +140,9 @@ def items(db, rules: Rules, prefix: str, tutor_id: int | None = None) -> dict[in
             {"source": r["source"], "id": r["id"], "day": r["day"], "kind": r["kind"] or LESSON,
              "student": r["student_name"] or "", "note": r["note"], "editable": r["source"] == "app",
              # did the student pay this lesson? (Excel: Received ✓); bonuses and corrections: not a student's lesson
-             "student_paid": bool(r["received"]) if lesson_row else None,
+             "student_paid": bool(r["received"]) if lesson_row else None, "tutor_id": r["tutor_id"],
+             "paid_into": r["paid_into"],
+             "received_on": (r["received_on"] or r["day"]) if r["received"] else None,
              **rules.row(tutor, r["kind"], r["student_name"], r["sessions"], r["price"], r["pay"], r["paid_into"],
                          course)})
     for rows in out.values():

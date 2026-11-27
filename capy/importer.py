@@ -130,12 +130,13 @@ def read_workbook(file) -> dict:
         if ntd_account and LESSONS in wb.sheetnames:
             _mark_ntd_students(wb[LESSONS], students, ntd_account)
         pay_rows = _pay_rows(wb[LESSONS]) if LESSONS in wb.sheetnames else []
-        salary, summary = ([], {})
+        salary, summary, money = ([], {}, {})
         if RECORDS in wb.sheetnames:
             salary, summary = _salary_rows(wb[RECORDS], month_names, year)
+            money = _money_summary(wb[RECORDS])
         return {"tutors": tutors, "students": students, "rates": rates, "settings": settings, "accounts": accounts,
                 "problems": problems, "pay_rows": pay_rows, "salary": salary, "year": year, "rate": rate,
-                "ntd_account": ntd_account, "summary": summary, "logo": slip_logo(file)}
+                "ntd_account": ntd_account, "summary": summary, "money_summary": money, "logo": slip_logo(file)}
     finally:
         wb.close()
 
@@ -216,6 +217,48 @@ def _salary_rows(ws, month_names: list[str], year) -> tuple[list[dict], dict]:
             summary[_text(r[0])] = [float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
                                     for v in r[1:13]]
     return out, summary
+
+
+MONEY_ROWS = {114: "billed", 115: "pay", 116: "bonus", 117: "kept"}      # RECORDS "PER MONTH", AH:AS = Jan..Dec
+
+
+def _money_summary(ws) -> dict:
+    """The Excel's own money per month (RECORDS 114-117): students paid, teachers' pay, bonuses, CapyCourse kept.
+    Only when row 114 has its label (a workbook without this block: no check)."""
+    out = {}
+    for r, row in zip(range(114, 118), _rows(ws, 114, 117, 33, 45)):
+        if r == 114 and "students paid" not in _text(row[0]).casefold():
+            return {}
+        out[MONEY_ROWS[r]] = [float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0
+                              for v in row[1:13]]
+    return out
+
+
+def check_money(data: dict) -> list[dict]:
+    """The app's rules on the workbook's own rows must give the Excel's own money per month (RECORDS 114-117):
+    billed (students paid), teachers' pay, bonuses, CapyCourse kept. Returns the differences; empty = the same."""
+    from .tutor_pay import Rules
+    if not data.get("money_summary") or not data.get("year"):
+        return []
+    rules = Rules.from_workbook(data, data.get("rate") or 0)
+    sums = {k: [0.0] * 12 for k in MONEY_ROWS.values()}
+    for r in data["pay_rows"]:
+        if not r["day"] or not r["day"].startswith(str(data["year"])):
+            continue
+        row = rules.row(r["tutor"], r["kind"], r["student"], r["sessions"], r["price"], r["pay"], r["paid_into"])
+        m = int(r["day"][5:7]) - 1
+        sums["billed"][m] += row["billed"]
+        sums["pay"][m] += row["pay"]
+        sums["kept"][m] += row["kept"]
+        if (r["kind"] or "").casefold() == "bonus":
+            sums["bonus"][m] += row["pay"]
+    out = []
+    for what, excel in data["money_summary"].items():
+        for m, value in enumerate(excel):
+            if abs(sums[what][m] - value) > 1:          # 1 rupiah: Excel keeps decimals of NTD amounts
+                out.append({"what": what, "month": f"{data['year']}-{m + 1:02d}", "app": sums[what][m],
+                            "excel": value})
+    return out
 
 
 def check_pay(data: dict) -> list[dict]:
@@ -299,6 +342,7 @@ def plan(db, data: dict) -> dict:
         out[f"n_{kind}"] = {a: sum(x["action"] == a for x in out[kind]) for a in ("new", "update", "same")}
     out["pay"] = pay_plan(db, data)
     out["pay_check"] = check_pay(data)
+    out["money_check"] = check_money(data)
     return out
 
 

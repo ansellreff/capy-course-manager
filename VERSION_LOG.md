@@ -2,6 +2,16 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
+## 0.8 · 27 Nov 2026 · Money overview
+- Money (new in the menu, only for you): what the lessons brought in, what came in, what Capy Course kept and who still owes, with the same rules and words as your Excel's RECORDS ("PER MONTH" and money per account).
+- This month: billed, received, still owed and CapyCourse kept at a glance; the month's lines like the Excel (students paid, teachers' pay, bonuses, kept, sessions, teachers, students, salaries paid, still to pay); money in per account; paid in advance; no shows. Choose any month with the calendar button.
+- Year: the 12 months side by side like RECORDS, plus billed per subject and per account.
+- Per student: lessons, billed, paid and still owed, for a month or the whole year.
+- Who still owes: the unpaid lessons per student, oldest first, with a ready WhatsApp reminder in their language.
+- Download for Excel: a file with the summary, the lessons behind it, per student and per account.
+- "Billed" counts the lessons that took place; a lesson paid before it takes place shows as "paid in advance" until it takes place, so nothing is counted twice.
+- The import now also checks the money against your Excel (RECORDS rows 114-117). For your file: the same in every month of 2026.
+
 ## 0.7 · 27 Nov 2026 · Ready for real use: safer sign-in, phone install, daily self-check, invitations
 - Safer sign-in: besides the 15-minute wait after 5 wrong passwords, one phone or PC that fails 20 times waits 15 minutes, so nobody can try sign-in codes without end.
 - Install on the phone: the app can sit on the home screen with your logo and open like an app (Android, iPhone, PC). Profile → Install on your phone shows how. Without internet it shows a friendly "You are offline" page; nothing private is kept on the phone.
