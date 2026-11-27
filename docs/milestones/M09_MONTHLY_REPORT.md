@@ -1,6 +1,6 @@
 # Milestone 9: Monthly student report (version 0.11)
 
-**Built:** 28 Nov 2026 · **Status:** built and checked on this PC; waiting for the owner's review.
+**Built:** 28 Nov 2026 · **Status:** done (owner, 28 Nov 2026).
 Plan approved by the owner (plan mode, 27 Nov 2026): N3 only; the sign-up form (N4) is in the backlog.
 
 ## What was built

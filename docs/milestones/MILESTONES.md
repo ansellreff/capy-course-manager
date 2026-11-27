@@ -12,8 +12,8 @@ One at a time; after each one the owner reviews before the next starts.
 | 6 | [Money overview](M06_MONEY.md): this month, year, per student, who still owes, per account; sheet CAPY BILLED MONEY in the Excel; checked against RECORDS 114–117 | 0.8 | Done (owner reviews, 27 Nov 2026) |
 | 7 | [Messages by WhatsApp](M07_MESSAGES.md): payment reminders (3 days before / on the day / 3, 7, 14 days late) and a payment rule (keep teaching / warn / pause lessons); share a lesson report with the student; CAPY LESSON REPORTS in the Excel | 0.9 | Done (owner, 27 Nov 2026) |
 | 8 | [Running the school](M08_RUNNING_THE_SCHOOL.md): operating expenses and net income (typed sheet CAPY EXPENSES, CAPY BILLED MONEY part 8); teaching hours, free slots and each tutor's weekly load (Setup BB:BF, AC26) | 0.10 | Done (owner, 27 Nov 2026) |
-| 9 | [Monthly student report](M09_MONTHLY_REPORT.md): one A4 page per student and month (attendance, lessons, payments), print / PDF, shared by WhatsApp; Students → Monthly reports; CAPY LESSON REPORTS per student per month | 0.11 | Built, waiting for review |
-| 10 | Learning: materials, tasks and a syllabus per course | 0.12 | Planned |
+| 9 | [Monthly student report](M09_MONTHLY_REPORT.md): one A4 page per student and month (attendance, lessons, payments), print / PDF, shared by WhatsApp; Students → Monthly reports; CAPY LESSON REPORTS per student per month | 0.11 | Done (owner, 28 Nov 2026) |
+| 10 | [Learning](M10_LEARNING.md): per student course a syllabus (own list, copy from another student, done from the lesson reports), materials (links only), tasks (hand in, score 0-100); monthly report and CAPY LESSON REPORTS parts | 0.12 | Built, waiting for the owner's check |
 | 11 | Google: Google sign-in, Google Calendar (after going online) | — | Planned |
 | — | Sign-up form for new students (N4): a public page, accept / decline | — | Backlog (owner, 28 Nov 2026) |
 | — | Going online | 1.0 | On hold (owner) |

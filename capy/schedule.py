@@ -123,12 +123,13 @@ def refresh_student(db, student_id: int, tz: str = "+7"):
 # ---------------------------------------------------------------- reading lessons
 
 # l.student_id = the course; l.tutor_id = who teaches this lesson (a substitute when it differs from the course's)
-LESSON_SELECT = ("SELECT l.*, u.name AS student_name, tu.name AS tutor_name, st.class_type, st.subject, "
+LESSON_SELECT = ("SELECT l.*, u.name AS student_name, tu.name AS tutor_name, st.class_type, st.subject, su.title AS unit_title, "
                  "st.user_id AS student_user, st.tutor_id AS course_tutor_id, cu.name AS course_tutor_name "
                  "FROM lessons l JOIN students st ON st.id = l.student_id "
                  "JOIN users u ON u.id = st.user_id LEFT JOIN tutors t ON t.id = l.tutor_id "
                  "LEFT JOIN users tu ON tu.id = t.user_id LEFT JOIN tutors ct ON ct.id = st.tutor_id "
-                 "LEFT JOIN users cu ON cu.id = ct.user_id")
+                 "LEFT JOIN users cu ON cu.id = ct.user_id "
+                 "LEFT JOIN syllabus_units su ON su.id = l.unit_id")       # 0.12: the unit taught
 
 
 def lessons(db, where: str = "1 = 1", *args, order: str = "l.start_utc") -> list[dict]:

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Panduan{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Panduan pengguna</h1><p class="muted">Untuk versi {{ version }} · 27 Nov 2026</p></div></div>
+<div class="page-head"><div><h1>Panduan pengguna</h1><p class="muted">Untuk versi {{ version }} · 28 Nov 2026</p></div></div>
 <div class="card prose">
   <h2>Isi</h2>
   <ol class="toc">
@@ -20,7 +20,7 @@
     <li><a href="#slip">Slip gaji (dua bahasa)</a></li><li><a href="#mypay">Gaji saya (tutor)</a></li>
     <li><a href="#who">Siapa melihat apa</a></li><li><a href="#brand">Merek: logo, nama, warna</a></li>
     <li><a href="#slip-layout">Tata letak slip gaji</a></li><li><a href="#install">Memasang di ponsel</a></li>
-    <li><a href="#selfcheck">Pemeriksaan otomatis harian</a></li><li><a href="#invite">Mengundang tutor dan siswa</a></li><li><a href="#money">Keuangan</a></li><li><a href="#reminders">Pengingat dan aturan pembayaran</a></li><li><a href="#share">Membagikan laporan les</a></li><li><a href="#expenses">Pengeluaran dan pendapatan bersih</a></li><li><a href="#free">Slot kosong dan beban mingguan</a></li><li><a href="#monthly">Laporan bulanan siswa</a></li>
+    <li><a href="#selfcheck">Pemeriksaan otomatis harian</a></li><li><a href="#invite">Mengundang tutor dan siswa</a></li><li><a href="#money">Keuangan</a></li><li><a href="#reminders">Pengingat dan aturan pembayaran</a></li><li><a href="#share">Membagikan laporan les</a></li><li><a href="#expenses">Pengeluaran dan pendapatan bersih</a></li><li><a href="#free">Slot kosong dan beban mingguan</a></li><li><a href="#monthly">Laporan bulanan siswa</a></li><li><a href="#learning">Pembelajaran: silabus, materi, tugas</a></li>
   </ol>
 </div>
 
@@ -133,7 +133,7 @@
   <h2>12. Melaporkan les (tutor)</h2>
   <p><strong>Fungsinya:</strong> setelah les, tutor mencatat <strong>kehadiran</strong> (hadir, absen, izin), <strong>sesi</strong> (1, atau 2 untuk les 2 jam, seperti di Excel), topik, catatan dan PR. <em>Belum dilaporkan</em> menampilkan les yang sudah berlangsung tanpa laporan.</p>
   <p><strong>Caranya:</strong> <em>Beranda</em> atau <em>Jadwal</em> → les → <em>Laporkan les ini</em> → isi → Pratinjau → Simpan.</p>
-  <p><strong>Aturan:</strong> tutor hanya melaporkan lesnya sendiri; admin tutor bisa melaporkan semua les. Hanya les yang dilaporkan <strong>Hadir</strong> dihitung untuk tagihan dan fee tutor; halaman les menampilkan fee tutor untuk les itu.</p>
+  <p><strong>Aturan:</strong> tutor hanya melaporkan lesnya sendiri; admin tutor bisa melaporkan semua les. Hanya les yang dilaporkan <strong>Hadir</strong> dihitung untuk tagihan dan fee tutor; halaman les menampilkan fee tutor untuk les itu. <strong>Unit yang diajarkan</strong> (opsional) memilih unit silabus siswa yang dibahas di les itu; unit itu lalu dihitung selesai (bagian 37).</p>
   <p><strong>Contoh:</strong> les privat English 2 jam, hadir: 2 sesi × Rp 40.000 = fee tutor Rp 80.000.</p>
 </div>
 
@@ -252,6 +252,7 @@
       <tr><td>Pembayaran siswa</td><td>semua, dengan bukti dan rekening</td><td>apakah les sudah dibayar</td><td>buktinya sendiri</td></tr>
       <tr><td>Gaji tutor dan slip</td><td>semua tutor</td><td>miliknya sendiri (tanpa rekening atau catatan Anda)</td><td>—</td></tr>
       <tr><td>Tutor, tarif kursus, pengaturan, data</td><td>ya</td><td>—</td><td>—</td></tr>
+      <tr><td>Pembelajaran (silabus, materi, tugas)</td><td>semua, bisa mengubah semuanya</td><td>kursus yang ia ajar: mengubah, menilai tugas</td><td>miliknya sendiri: melihat, mengumpulkan tugas</td></tr>
     </tbody></table></div>
   <p><strong>Aturan:</strong> halaman yang tidak boleh dilihat seseorang menampilkan "Bukan untuk akun Anda". Catatan perubahan menunjukkan siapa mengubah apa.</p>
   <p><strong>Contoh:</strong> seorang tutor membuka siswa: ia melihat fee-nya Rp 40.000 per sesi, bukan harga Rp 45.000.</p>
@@ -364,6 +365,24 @@
     <li><em>Cetak / simpan PDF</em> → di jendela cetak pilih <em>Simpan sebagai PDF</em> (atau printer), A4.</li>
     <li><em>Bagikan (WhatsApp)</em>: pesan singkat dalam bahasa siswa (kehadiran bulan itu dan tempat membuka laporan) ke nomor di halaman siswa. Bulan itu ditandai "dibagikan pada"; <em>Batalkan</em> di pesan hijau.</li>
     <li>Seluruh bulan: <em>Siswa</em> → <em>Laporan bulanan</em>: setiap siswa dengan les yang dilaporkan bulan itu, dengan <em>Buka</em> dan <em>Bagikan</em>; <em>Belum dibagikan</em> menunjukkan siapa yang tersisa.</li></ol>
-  <p><strong>Aturan:</strong> hanya les yang dilaporkan yang dihitung (hadir, tidak hadir, izin; yang dibatalkan tidak). Catatan tutor tetap di aplikasi. Pembayaran memakai kata dan aturan Keuangan. Tutor melihat siswanya sendiri dan hanya les yang ia ajar, tanpa pembayaran. Siswa melihat laporannya sendiri di <em>Laporan bulanan saya</em>. Di Excel terbaru: CAPY LESSON REPORTS, bagian "PER STUDENT PER MONTH" (rumus pada baris les, dan kapan laporan dibagikan).</p>
+  <p><strong>Aturan:</strong> hanya les yang dilaporkan yang dihitung (hadir, tidak hadir, izin; yang dibatalkan tidak). Catatan tutor tetap di aplikasi. Pembayaran memakai kata dan aturan Keuangan. Tutor melihat siswanya sendiri dan hanya les yang ia ajar, tanpa pembayaran. Siswa melihat laporannya sendiri di <em>Laporan bulanan saya</em>. Di Excel terbaru: CAPY LESSON REPORTS, bagian "PER STUDENT PER MONTH" (rumus pada baris les, dan kapan laporan dibagikan). Sejak 0.12 laporan juga menampilkan unit yang dipelajari bulan itu, kemajuan silabus tiap kursus, dan tugas bulan itu dengan nilai dan rata-ratanya (bagian 37).</p>
   <p><strong>Contoh:</strong> tanggal 1 Des: <em>Siswa</em> → <em>Laporan bulanan</em> → November → <em>Belum dibagikan</em> → <em>Bagikan</em> untuk setiap siswa.</p>
+</div>
+
+<div class="card prose" id="learning">
+  <h2>37. Pembelajaran: silabus, materi, tugas</h2>
+  <p><strong>Fungsinya:</strong> setiap kursus siswa punya halaman <strong>Pembelajaran</strong> sendiri dengan tiga tab:</p>
+  <ul><li><strong>Silabus</strong>: daftar unit milik siswa itu, berurutan (mis. 1 Salam, 2 Warna, 3 Angka), dengan "4 dari 12 unit selesai" sebagai bar dan tanggal setiap unit diajarkan.</li>
+    <li><strong>Materi</strong>: tautan ke lembar kerja, buku, video atau situs (Google Drive, YouTube …). Hanya tautan: tidak ada yang disimpan di aplikasi.</li>
+    <li><strong>Tugas</strong>: tugas yang Anda berikan (judul, yang dikerjakan, batas waktu, tautan); siswa mengumpulkannya, Anda memberi nilai 0 sampai 100 dengan komentar.</li></ul>
+  <p><strong>Caranya:</strong></p>
+  <ol><li><em>Siswa</em> → siswanya → <em>Pembelajaran</em> di samping kursusnya.</li>
+    <li>Silabus: <em>Tambah unit</em> → judulnya → Pratinjau → Simpan. ↑ ↓ mengubah urutan; <em>Ubah</em> dan <em>Hapus</em> di setiap unit (Batalkan di pesan hijau).</li>
+    <li>Agar tidak mengetik ulang: <em>Salin dari siswa lain</em> → pilih kursusnya → <em>Salin</em>. Unit dan materinya ditambahkan di akhir daftar ini; lalu ubah sesuai siswa ini. Sejak itu kedua daftar terpisah.</li>
+    <li>Unit menjadi <strong>selesai</strong> saat Anda melaporkan les dan memilihnya di <em>Unit yang diajarkan</em> (bagian 12). Hanya cara ini: tidak ada kotak centang terpisah.</li>
+    <li>Materi: <em>Tambah materi</em> → judul dan tautan (diawali https://), unit opsional.</li>
+    <li>Tugas: <em>Beri tugas</em> → judul, yang dikerjakan, batas waktu (opsional), tautan (opsional). Siswa membuka <em>Pembelajaran saya</em> → kursusnya → <em>Kumpulkan</em>, menyalakan <em>Sudah dikumpulkan</em>, dan boleh menambah catatan dan tautan hasil kerjanya (mis. foto di Google Drive-nya).</li>
+    <li>Menilai: Beranda Anda menampilkan <em>Tugas untuk dinilai</em>; buka → <em>Beri nilai</em> → 0–100 dan komentar → Pratinjau → Simpan.</li></ol>
+  <p><strong>Aturan:</strong> tugas berstatus <em>Belum dikerjakan</em>, <em>Terlambat</em> (batas waktu lewat dan belum dikumpulkan), <em>Sudah dikumpulkan</em> atau <em>Sudah dinilai</em>. Nilai adalah bilangan bulat 0 sampai 100; kursus menampilkan nilai rata-rata. Setelah dinilai, siswa tidak bisa mengubah yang dikumpulkan. Tutor hanya mengubah kursus yang ia ajar; siswa hanya melihat miliknya dan mengumpulkan tugas. Laporan bulanan menampilkan unit yang dipelajari, kemajuan dan tugas bulan itu dengan nilainya (bagian 36). Di Excel terbaru (halaman Data): CAPY LESSON REPORTS mendapat kolom <em>Unit</em> di baris les dan tiga bagian: SYLLABUS UNITS ("Taught this year" adalah rumus pada baris les), SYLLABUS PROGRESS (unit selesai, total, % selesai: rumus) dan TASKS AND SCORES (rata-rata kursus sebagai rumus). Data latihan berisi silabus, materi dan tugas latihan di setiap status; semuanya hanya masuk ke salinan latihan.</p>
+  <p><strong>Contoh:</strong> kursus English Bella punya 12 unit. Selasa Anda melaporkan les dengan <em>Unit yang diajarkan</em> "3. Angka 1-20": Pembelajaran menampilkan "3 dari 12 unit selesai". Anda memberi tugas "Lembar kerja halaman 12", batas Jumat; Bella mengumpulkannya Kamis dengan tautan foto, dan Anda memberi nilai 85: "Bagus".</p>
 </div>{% endblock %}

@@ -36,12 +36,17 @@ PAGES += [("tutor_pay", "/tutor-pay"), ("tutor_month", f"/tutor-pay/1/{MONTH}"),
           ("fin_overview", "/money"), ("fin_overview_year", "/money?period=" + MONTH[:4]), ("fin_revenue", "/money/revenue"),
           ("fin_revenue_rows", "/money/revenue?view=rows"), ("fin_receivables", "/money/receivables?scope=all"), ("reminders", "/payments/reminders"),
           ("fin_expenses", "/money/expenses"), ("fin_cash", "/money/cash"), ("account_edit", "/edit/account/1"), ("monthly_report", "/students/4/report"), ("monthly_reports", "/students/reports"), ("expense_form", "/edit/expense/new"), ("free_slots", "/schedule/free"),
-          ("hours_form", "/edit/teaching_hours/new?tutor=1"), ("settings_form", "/edit/settings/1")]
+          ("hours_form", "/edit/teaching_hours/new?tutor=1"), ("settings_form", "/edit/settings/1"),
+          ("learning", "/courses/1/learning"), ("learning_materials", "/courses/1/learning?tab=materials"),
+          ("learning_tasks", "/courses/1/learning?tab=tasks"), ("unit_form", "/edit/unit/new?course=1"),
+          ("task_form", "/edit/task/new?course=1"), ("score_form", "/edit/task_score/2"), ("to_score", "/tasks/to-score")]
 STUDENT_PAGES = [("student_home", "/"), ("my_lessons", "/my-lessons"), ("pay", "/pay"), ("my_reports", "/my-reports"),
-                 ("my_report", "/students/4/report")]
+                 ("my_report", "/students/4/report"),
+                 ("my_learning", "/my-learning"), ("my_tasks", "/courses/1/learning?tab=tasks"),
+                 ("handin_form", "/edit/task_handin/4")]
 TUTOR_PAGES = [("tutor_home", "/"), ("my_pay", "/my-pay"), ("tutor_own_month", f"/tutor-pay/1/{MONTH}"),
                ("tutor_student", "/students/4"), ("tutor_students", "/students"), ("tutor_free", "/schedule/free"),
-               ("tutor_profile", "/profile")]
+               ("tutor_profile", "/profile"), ("tutor_learning", "/courses/1/learning")]
 
 
 def make_png(width: int, height: int) -> bytes:
@@ -153,6 +158,25 @@ def seed(app):
                                   (2, 4, "08:00", "12:00", "+8")):
             db.insert("teaching_hours", {"tutor_id": tid, "weekday": wd, "start_time": a, "end_time": b, "tz": tz,
                                          "removed": 0})
+        # 0.12: a made-up syllabus, materials and tasks in every state for Test Student One's English course
+        units = [db.insert("syllabus_units", {"course_id": 1, "position": i, "title": t, "removed": 0})
+                 for i, t in enumerate(("Greetings and introductions", "Colours and shapes", "Numbers 1-20",
+                                        "My family", "Daily routines"), start=1)]
+        if past:
+            db.update("lessons", past[0]["id"], {"unit_id": units[0]})
+        for title, url, u in (("Workbook unit 1 (made-up link)", "https://example.com/workbook-1.pdf", 0),
+                              ("Colours song (made-up link)", "https://example.com/colours", 1)):
+            db.insert("materials", {"course_id": 1, "title": title, "url": url, "unit_id": units[u], "removed": 0,
+                                    "created_at": now_utc(), "created_by": "Test Owner"})
+        for title, ago, due, handed, score in (("Worksheet: greetings", 10, -5, True, 90),
+                                               ("Colour the picture", 6, -1, True, None),
+                                               ("Count to 20 (video)", 8, -2, False, None),
+                                               ("My family poster", 1, 6, False, None)):
+            db.insert("tasks", {"course_id": 1, "title": title, "details": "What to do (made-up).",
+                                "due_date": (date.today() + timedelta(days=due)).isoformat(),
+                                "given_on": (date.today() - timedelta(days=ago)).isoformat(), "given_by": "Test Tutor A",
+                                "done_at": now_utc() if handed else None, "work_url": "https://example.com/work" if handed else None,
+                                "score": score, "feedback": "Very good (made-up)" if score else None, "removed": 0})
         db.commit()
 
 

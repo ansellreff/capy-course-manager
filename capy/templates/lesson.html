@@ -46,6 +46,7 @@
       <dt>{{ t('field.attendance') }}</dt><dd>{{ t('attendance.' ~ les.attendance) }}</dd>
       <dt>{{ t('field.sessions') }}</dt><dd>{{ les.sessions or 1 }}</dd>
       <dt>{{ t('field.topic') }}</dt><dd>{{ les.topic or '—' }}</dd>
+      {% if les.unit_title %}<dt>{{ t('field.unit_id') }}</dt><dd><a href="{{ url_for('main.learning', course_id=les.student_id) }}">{{ les.unit_title }}</a></dd>{% endif %}
       <dt>{{ t('field.notes') }}</dt><dd>{{ les.notes or '—' }}</dd>
       <dt>{{ t('field.homework') }}</dt><dd>{{ les.homework or '—' }}</dd>
       <dt>{{ t('report.by') }}</dt><dd>{{ les.reported_by or '—' }} · {{ local_time(les.reported_at) }}</dd>

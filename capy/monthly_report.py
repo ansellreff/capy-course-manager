@@ -49,8 +49,10 @@ def report(db, rules, person_id: int, month: str, tutor_id: int | None = None) -
     if tutor_id is None:                                   # payments: the admin tutor and the student only
         money = next((s for s in per_student(db, rules, month) if s["person_id"] == person_id),
                      {"billed": 0, "paid": 0, "owed": 0, "lessons": 0, "sessions": 0})
+    from .learning import month_learning                   # 0.12: units covered, tasks and scores
     return {"person": person, "month": month, "courses": courses, "lessons": lessons, "counts": counts(lessons),
-            "money": money, "shared": last_shared(db, person_id, month)}
+            "money": money, "shared": last_shared(db, person_id, month),
+            "learning": month_learning(db, person_id, month, lessons, tutor_id)}
 
 
 def month_list(db, rules, month: str, tutor_id: int | None = None) -> list[dict]:

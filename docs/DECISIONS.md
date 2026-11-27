@@ -58,3 +58,8 @@
 | 27 Nov 2026 | **CAPY BILLED MONEY renamed CAPY FINANCE** (owner); a copy of an older copy gets the same sheet renamed | Two sheets | One name for the Finance area everywhere |
 | 28 Nov 2026 | **Milestone 9 is the monthly student report only; the sign-up form (N4) goes to the backlog** (owner) | Both in 0.11 | Owner's choice |
 | 28 Nov 2026 | **The monthly report uses the salary slip's look and brand settings** (no separate layout); payments with the Finance words; tutors see only their lessons, no payments | A separate report designer | One brand definition; tutors do not see prices |
+| 28 Nov 2026 | **Learning materials are links only** (owner): Google Drive, YouTube, websites; also the student's work is a link | Files stored in the app | No storage limit to watch, nothing to pay |
+| 28 Nov 2026 | **Each student course has its own syllabus** (owner), with "Copy from another student" to save typing (separate afterwards) | One syllabus per subject shared by all students | Every student goes at their own pace |
+| 28 Nov 2026 | **Tasks get a score 0-100** (owner) with a comment; the course shows the average | Done / not done only; letter grades | Owner's choice |
+| 28 Nov 2026 | **A unit is done only through a lesson report** ("Unit taught") | A separate tick box | One way for each job; the date taught comes with it |
+| 28 Nov 2026 | **In Excel the learning parts are in CAPY LESSON REPORTS** (no new sheet), for the workbook's year; units taught in other years are a number from the app | A sheet CAPY LEARNING | One Excel file, the learning belongs with the lesson reports |

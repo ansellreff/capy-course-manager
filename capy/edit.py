@@ -634,18 +634,27 @@ class Report:
                       options=[(a, t(f"attendance.{a}")) for a in self.ATTENDANCE], help="help.attendance"),
                 Field("sessions", "select", required=True, options=[(n, str(n)) for n in (1, 2, 3)], cast=int,
                       help="help.sessions"),
-                Field("topic"), Field("notes", "textarea"), Field("homework", "textarea")]
+                Field("topic"),
+                # 0.12: the syllabus unit taught (the only way a unit becomes done)
+                Field("unit_id", "select", options=unit_options, help="help.unit_taught"),
+                Field("notes", "textarea"), Field("homework", "textarea")]
 
     def load(self, db, row_id):
+        from flask import g
         r = db.one("SELECT * FROM lessons WHERE id = ?", row_id)
-        return {f.name: r.get(f.name) for f in self.fields(db)} if r else None
+        if not r:
+            return None
+        g.learning_course = r["student_id"]                 # the course whose units can be chosen
+        r = _as_text_ids(r, "unit_id")
+        return {f.name: r.get(f.name) for f in self.fields(db)}
 
     def blank(self, db):
         return {"sessions": 1}
 
     def save(self, db, row_id, v):
         from flask import g
-        db.update("lessons", row_id, {**v, "reported_at": now_utc(), "reported_by": g.user["name"]})
+        db.update("lessons", row_id, {**v, "unit_id": int(v["unit_id"]) if v.get("unit_id") else None,
+                                      "reported_at": now_utc(), "reported_by": g.user["name"]})
         return row_id
 
     def undo_new(self, db, row_id):
@@ -1141,6 +1150,250 @@ class TeachingHours:
         return url_for("main.tutor", row_id=int(tid), _anchor="hours") if tid else url_for("main.free_slots")
 
 
+# ---------------------------------------------------------------- learning (milestone 10, version 0.12)
+
+def learning_course(db) -> int | None:
+    """The student course a unit / material / task belongs to: the posted form, the record being edited, or ?course=."""
+    from flask import g, request
+    raw = request.form.get("course_id") or getattr(g, "learning_course", None) or request.args.get("course")
+    try:
+        return int(raw) if raw not in (None, "") else None
+    except ValueError:
+        return None
+
+
+def unit_options(db):
+    cid = learning_course(db)
+    if not cid:
+        return []
+    from .learning import units
+    return [(u["id"], f"{u['number']}. {u['title']}") for u in units(db, cid)]
+
+
+def course_label_options(db):
+    """Every course, to show which course a record belongs to (it is fixed in the form)."""
+    return all_course_options(db)
+
+
+def check_link(v: dict, name: str) -> dict:
+    url = (v.get(name) or "").strip()
+    if url and (not url.startswith(("https://", "http://")) or " " in url or len(url) > 500):
+        return {name: "form.not_link"}
+    if url:
+        v[name] = url
+    return {}
+
+
+class LearningRecord:
+    """Shared by units, materials and tasks: they belong to one student course (fixed in the form); the admin tutor and
+    the course's tutor change them; removing hides them (Undo); back to the course's Learning page."""
+    TABLE = ""
+    TAB = "syllabus"
+    list_endpoint = "main.students"
+
+    def load(self, db, row_id):
+        from flask import g
+        r = db.one(f"SELECT * FROM {self.TABLE} WHERE id = ? AND COALESCE(removed, 0) = 0", row_id)
+        if not r:
+            return None
+        g.learning_course = r["course_id"]
+        return {f.name: _as_text_ids(r, "course_id", "unit_id").get(f.name) for f in self.fields(db)}
+
+    def fixed(self, is_new) -> set:
+        return {"course_id"}
+
+    def allowed(self, db, user, row_id) -> bool:
+        from .learning import access
+        cid = (db.value(f"SELECT course_id FROM {self.TABLE} WHERE id = ?", row_id) if row_id
+               else learning_course(db))
+        return bool(cid) and access(db, user, cid) == "edit"
+
+    def guard(self, db, row_id, args):
+        if row_id is None and not learning_course(db):
+            return url_for("main.students"), "learning.choose_course"
+        return None
+
+    def blank(self, db):
+        cid = learning_course(db)
+        return {"course_id": str(cid) if cid else None}
+
+    def undo_new(self, db, row_id):
+        db.run(f"DELETE FROM {self.TABLE} WHERE id = ?", row_id)
+
+    def back(self, db, row_id, v):
+        cid = v.get("course_id") or (db.value(f"SELECT course_id FROM {self.TABLE} WHERE id = ?", row_id)
+                                     if row_id else None)
+        return url_for("main.learning", course_id=int(cid), tab=self.TAB) if cid else url_for("main.students")
+
+
+class Unit(LearningRecord):
+    """One unit of a student course's syllabus (e.g. "3. Numbers 1-20"), added at the end of the list."""
+    key, TABLE, REMOVE_TABLE, TAB = "unit", "syllabus_units", "syllabus_units", "syllabus"
+
+    def fields(self, db):
+        return [Field("course_id", "select", required=True, options=course_label_options),
+                Field("title", required=True, help="help.unit_title"), Field("note", "textarea")]
+
+    def save(self, db, row_id, v):
+        values = {"course_id": int(v["course_id"]), "title": v["title"], "note": v["note"]}
+        if row_id is None:
+            pos = (db.value("SELECT MAX(position) FROM syllabus_units WHERE course_id = ?", values["course_id"]) or 0)
+            return db.insert("syllabus_units", {**values, "position": pos + 1, "removed": 0})
+        db.update("syllabus_units", row_id, values)
+        return row_id
+
+    def title(self, v):
+        return v.get("title") or ""
+
+
+class Material(LearningRecord):
+    """A learning material: a LINK only (owner, 28 Nov 2026: nothing stored in the app), with a title, optionally
+    the unit it belongs to, and a note."""
+    key, TABLE, REMOVE_TABLE, TAB = "material", "materials", "materials", "materials"
+
+    def fields(self, db):
+        return [Field("course_id", "select", required=True, options=course_label_options),
+                Field("title", required=True, help="help.material_title"),
+                Field("url", required=True, help="help.material_url"),
+                Field("unit_id", "select", options=unit_options), Field("note", "textarea")]
+
+    def check(self, db, v) -> dict:
+        return check_link(v, "url")
+
+    def save(self, db, row_id, v):
+        from flask import g
+        values = {"course_id": int(v["course_id"]), "title": v["title"], "url": v["url"],
+                  "unit_id": int(v["unit_id"]) if v.get("unit_id") else None, "note": v["note"]}
+        if row_id is None:
+            return db.insert("materials", {**values, "removed": 0, "created_at": now_utc(),
+                                           "created_by": g.user["name"]})
+        db.update("materials", row_id, values)
+        return row_id
+
+    def title(self, v):
+        return v.get("title") or ""
+
+
+class Task(LearningRecord):
+    """A task the tutor gives: title, what to do, due date, optionally the unit and a link (e.g. the worksheet)."""
+    key, TABLE, REMOVE_TABLE, TAB = "task", "tasks", "tasks", "tasks"
+
+    def fields(self, db):
+        return [Field("course_id", "select", required=True, options=course_label_options),
+                Field("title", required=True, help="help.task_title"),
+                Field("details", "textarea", help="help.task_details"),
+                Field("due_date", "date", help="help.task_due"), Field("unit_id", "select", options=unit_options),
+                Field("url", help="help.task_url")]
+
+    def check(self, db, v) -> dict:
+        return check_link(v, "url")
+
+    def save(self, db, row_id, v):
+        from flask import g
+        values = {"course_id": int(v["course_id"]), "title": v["title"], "details": v["details"],
+                  "due_date": v["due_date"], "unit_id": int(v["unit_id"]) if v.get("unit_id") else None,
+                  "url": v["url"]}
+        if row_id is None:
+            return db.insert("tasks", {**values, "removed": 0, "given_on": schedule.today_in(g.tz).isoformat(),
+                                       "given_by": g.user["name"]})
+        db.update("tasks", row_id, values)
+        return row_id
+
+    def title(self, v):
+        return v.get("title") or ""
+
+
+class TaskHandIn:
+    """The student hands a task in: done, a note, a link to their work (links only). Only their own task, and not
+    after it was scored."""
+    key, list_endpoint = "task_handin", "main.my_learning"
+
+    def fields(self, db):
+        return [Field("title"), Field("handed_in", "check", help="help.handed_in"), Field("student_note", "textarea"),
+                Field("work_url", help="help.work_url")]
+
+    def fixed(self, is_new) -> set:
+        return {"title"}                                  # which task: shown, never changed here
+
+    def load(self, db, row_id):
+        r = db.one("SELECT * FROM tasks WHERE id = ? AND COALESCE(removed, 0) = 0", row_id)
+        if not r:
+            return None
+        return {"title": r["title"], "handed_in": 1 if r["done_at"] else 0, "student_note": r["student_note"],
+                "work_url": r["work_url"]}
+
+    def blank(self, db):
+        return {}
+
+    def allowed(self, db, user, row_id) -> bool:
+        r = db.one("SELECT k.score, s.user_id FROM tasks k JOIN students s ON s.id = k.course_id WHERE k.id = ?",
+                   row_id) if row_id else None
+        return bool(r) and user["role"] == "student" and r["user_id"] == user["id"] and r["score"] is None
+
+    def check(self, db, v) -> dict:
+        return check_link(v, "work_url")
+
+    def save(self, db, row_id, v):
+        db.update("tasks", row_id, {"done_at": now_utc() if v["handed_in"] else None,
+                                    "student_note": v["student_note"], "work_url": v["work_url"]})
+        return row_id
+
+    def undo_new(self, db, row_id):
+        pass
+
+    def title(self, v):
+        return t("entity.task_handin").capitalize()
+
+    def back(self, db, row_id, v):
+        cid = db.value("SELECT course_id FROM tasks WHERE id = ?", row_id)
+        return url_for("main.learning", course_id=cid, tab="tasks") if cid else url_for("main.my_learning")
+
+
+class TaskScore:
+    """The tutor scores a task 0-100 with a short comment (owner, 28 Nov 2026)."""
+    key, list_endpoint = "task_score", "main.students"
+
+    def fields(self, db):
+        return [Field("title"), Field("score", "number", required=True, help="help.score"),
+                Field("feedback", "textarea")]
+
+    def fixed(self, is_new) -> set:
+        return {"title"}                                  # which task: shown, never changed here
+
+    def load(self, db, row_id):
+        r = db.one("SELECT title, score, feedback FROM tasks WHERE id = ? AND COALESCE(removed, 0) = 0", row_id)
+        return dict(r) if r else None
+
+    def blank(self, db):
+        return {}
+
+    def allowed(self, db, user, row_id) -> bool:
+        from .learning import access
+        cid = db.value("SELECT course_id FROM tasks WHERE id = ?", row_id) if row_id else None
+        return bool(cid) and access(db, user, cid) == "edit"
+
+    def check(self, db, v) -> dict:
+        s = v.get("score")
+        return {} if isinstance(s, int) and 0 <= s <= 100 else {"score": "form.score_range"}
+
+    def save(self, db, row_id, v):
+        from flask import g
+        db.update("tasks", row_id, {"score": v["score"], "feedback": v["feedback"],
+                                    "scored_at": now_utc() if v["score"] is not None else None,
+                                    "scored_by": g.user["name"] if v["score"] is not None else None})
+        return row_id
+
+    def undo_new(self, db, row_id):
+        pass
+
+    def title(self, v):
+        return t("entity.task_score").capitalize()
+
+    def back(self, db, row_id, v):
+        cid = db.value("SELECT course_id FROM tasks WHERE id = ?", row_id)
+        return url_for("main.learning", course_id=cid, tab="tasks") if cid else url_for("main.students")
+
+
 def remove(db, user, entity, row_id) -> int:
     """Remove one record of a kind that hides instead of deleting (expense, category, teaching hours): logged, so
     the message offers Undo. Returns the change_log id."""
@@ -1161,7 +1414,8 @@ Settings.back = lambda self, db, row_id, v: url_for("main.settings")
 
 ENTITIES = {e.key: e for e in (Tutor(), Student(), Course(), Rate(), Settings(), PaySettings(), Brand(), SlipLayout(),
                                Slot(), Lesson(), Report(), LessonPay(), Account(), Bonus(), Correction(),
-                               SalaryPayment(), Expense(), ExpenseCategory(), TeachingHours())}
+                               SalaryPayment(), Expense(), ExpenseCategory(), TeachingHours(), Unit(), Material(),
+                               Task(), TaskHandIn(), TaskScore())}
 ONE_RECORD = ("settings", "pay_settings", "brand", "slip_layout")      # always id 1: "change", never "new"
 
 
@@ -1228,6 +1482,12 @@ def undo(db, user, log_id) -> str | None:
             reopen(db, user, last["row_id"])
         except ValueError:
             return "undo.changed_since"
+        db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
+        db.commit()
+        return None
+    if last["entity"] == "learning_copy":           # a copied syllabus: exactly the copied units and materials go
+        from .learning import undo_copy
+        undo_copy(db, last["after"])
         db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
         db.commit()
         return None

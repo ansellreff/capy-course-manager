@@ -35,15 +35,10 @@
 {% if tutor_id %}{% include "_teaching_hours.html" %}{% endif %}
 <div class="card phone-only">{#- on a PC the side menu already has these -#}
   <h2>{{ t('profile.more') }}</h2>
+  {%- from "_nav.html" import more with context %}
   <div class="btn-row">
-    <a class="btn" href="{{ url_for('main.guide') }}">{{ t('nav.guide') }}</a>
-    <a class="btn" href="{{ url_for('main.whats_new') }}">{{ t('nav.whats_new') }}</a>
-    {% if g.user.role == 'admin' %}
-    <a class="btn" href="{{ url_for('main.tutors') }}">{{ t('nav.tutors') }}</a>
-    <a class="btn" href="{{ url_for('main.rates') }}">{{ t('nav.rates') }}</a>
-    <a class="btn" href="{{ url_for('data.page') }}">{{ t('nav.data') }}</a>
-    <a class="btn" href="{{ url_for('main.settings') }}">{{ t('nav.settings') }}</a>
-    {% endif %}
+    {% for ep, path, icon, label in more %}<a class="btn" href="{{ url_for(ep) }}">{{ t(label) }}</a>
+    {% endfor %}
   </div>
 </div>
 <div class="card" id="install">

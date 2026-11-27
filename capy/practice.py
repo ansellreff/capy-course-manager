@@ -201,6 +201,60 @@ PRACTICE_HOURS = [  # (tutor no., weekday, from, until)
 ]
 
 
+PRACTICE_UNITS = (("Greetings and introductions", ""), ("Colours and shapes", ""), ("Numbers 1-20", ""),
+                  ("My family", "With photos the student brings"), ("Daily routines", ""), ("Telling the time", ""))
+PRACTICE_MATERIALS = (("Workbook unit 1 (PDF, practice link)", "https://example.com/practice/workbook-1.pdf", 0),
+                      ("Colours song (video, practice link)", "https://example.com/practice/colours-song", 1),
+                      ("Numbers worksheet (practice link)", "https://example.com/practice/numbers.pdf", 2))
+# (title, details, given days ago, due in days (None: no due date), handed in, score, comment)
+PRACTICE_TASKS = (("Worksheet: greetings", "Write 5 ways to say hello.", 20, -14, True, 90, "Very good, neat writing."),
+                  ("Colour the picture", "Colour it and name each colour.", 12, -6, True, None, ""),
+                  ("Count to 20 (video)", "Record yourself counting to 20.", 9, -2, False, None, ""),
+                  ("My family poster", "Draw your family and write their names.", 2, 5, False, None, ""))
+
+
+def add_practice_learning(db, today: date) -> dict:
+    """0.12: a syllabus for the first practice course (units, materials, three reported lessons naming a unit), the
+    second practice course's syllabus copied from it (separate afterwards), and tasks in every state: scored, handed
+    in, late, to do. Once only."""
+    out = {"units": 0, "materials": 0, "tasks": 0}
+    courses = [r["id"] for r in db.all(                 # the courses with the most reported lessons first
+        "SELECT s.id FROM students s JOIN users u ON u.id = s.user_id WHERE u.is_practice = 1 ORDER BY "
+        "(SELECT COUNT(*) FROM lessons l WHERE l.student_id = s.id AND l.attendance = 'present') DESC, s.id")]
+    if len(courses) < 2 or db.value(f"SELECT COUNT(*) FROM syllabus_units WHERE course_id IN "
+                                    f"({','.join('?' for _ in courses)})", *courses):
+        return out
+    first, second = courses[0], courses[1]
+    unit_ids = []
+    for pos, (title, note) in enumerate(PRACTICE_UNITS, start=1):
+        unit_ids.append(db.insert("syllabus_units", {"course_id": first, "position": pos, "title": title,
+                                                      "note": note or None, "removed": 0}))
+    for title, url, u in PRACTICE_MATERIALS:
+        db.insert("materials", {"course_id": first, "title": title, "url": url, "unit_id": unit_ids[u], "note": None,
+                                "removed": 0, "created_at": now_utc(), "created_by": "practice"})
+    present = [r["id"] for r in db.all("SELECT id FROM lessons WHERE student_id = ? AND attendance = 'present' "
+                                       "AND status != 'cancelled' ORDER BY day, start_utc", first)]
+    for lid, uid in zip(present, unit_ids[:3]):          # units 1-3 done, 4-6 not yet
+        db.update("lessons", lid, {"unit_id": uid})
+    for pos, (title, note) in enumerate(PRACTICE_UNITS, start=1):           # the copy: a separate list
+        db.insert("syllabus_units", {"course_id": second, "position": pos, "title": title, "note": note or None,
+                                     "removed": 0})
+    for course, picks in ((first, PRACTICE_TASKS), (second, PRACTICE_TASKS[:1] + PRACTICE_TASKS[3:])):
+        for title, details, ago, due, handed, score, comment in picks:
+            given = today - timedelta(days=ago)
+            db.insert("tasks", {"course_id": course, "title": title, "details": details,
+                                "due_date": (today + timedelta(days=due)).isoformat() if due is not None else None,
+                                "unit_id": None, "url": None, "given_on": given.isoformat(), "given_by": "practice",
+                                "done_at": now_utc() if handed else None,
+                                "student_note": "Done (practice)" if handed else None, "work_url": None,
+                                "score": score if course == first else (70 if score is not None else None),
+                                "feedback": comment or None, "scored_at": now_utc() if score is not None else None,
+                                "scored_by": "practice" if score is not None else None, "removed": 0})
+            out["tasks"] += 1
+    out["units"], out["materials"] = 2 * len(PRACTICE_UNITS), len(PRACTICE_MATERIALS)
+    return out
+
+
 def add_practice_extras(db, today: date) -> dict:
     """Lesson reports (topic, homework, notes; one shared), expenses and teaching hours for the practice data, each
     part once (also for practice data made before 0.10). Returns what was added."""
@@ -257,6 +311,7 @@ def add_practice_extras(db, today: date) -> dict:
                 db.insert("teaching_hours", {"tutor_id": tutors[t], "weekday": wd, "start_time": start,
                                              "end_time": end, "tz": "+7", "removed": 0})
                 out["hours"] += 1
+    out.update(add_practice_learning(db, today))          # 0.12
     return out
 
 
@@ -288,6 +343,8 @@ def remove_practice_data(db, user: dict) -> dict:
     db.run(f"DELETE FROM reminders_sent WHERE person_id IN ({ids})")            # 0.9
     db.run(f"DELETE FROM monthly_reports_shared WHERE person_id IN ({ids})")    # 0.11
     db.run("DELETE FROM expenses WHERE is_practice = 1")                       # 0.10: only the practice ones
+    for table in ("tasks", "materials", "syllabus_units"):                   # 0.12: the practice courses' learning
+        db.run(f"DELETE FROM {table} WHERE course_id IN ({courses})")
     db.run(f"DELETE FROM lessons WHERE id IN ({lessons})")
     db.run(f"DELETE FROM slots WHERE student_id IN ({courses})")
     db.run(f"DELETE FROM students WHERE user_id IN ({ids})")

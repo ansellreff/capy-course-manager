@@ -2,6 +2,16 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
+## 0.12 · 28 Nov 2026 · Learning: syllabus, materials, tasks
+- Learning: every student course has its own Learning page (the student's page → Learning) with three tabs: Syllabus, Materials and Tasks.
+- Syllabus: the student's own list of units, in order. Add, edit, remove (Undo) and move them up or down. "Copy from another student" copies their units and materials to save typing; the two lists are separate afterwards. A unit is done once a lesson report names it (new field "Unit taught" in the report); the page shows "3 of 12 units done" and the dates each unit was taught.
+- Materials: links to worksheets, books, videos or websites (Google Drive, YouTube …), optionally per unit. Only links: nothing is stored in the app.
+- Tasks: give a task (what to do, due date, a link); the student hands it in (with a note and a link to their work); you score it from 0 to 100 with a comment. To do, Late, Handed in, Scored; the course's average score.
+- Your Home and the tutors' Home: "Tasks to score". Students: "My learning" in the menu and "Tasks to do" on their Home.
+- The monthly report also shows the units covered that month, each course's syllabus progress, and the month's tasks with their scores and the average.
+- In your Excel (the one updated file, Data page): CAPY LESSON REPORTS has a Unit column and three new parts: SYLLABUS UNITS, SYLLABUS PROGRESS (units done, in total, done %) and TASKS AND SCORES (with the course average), all as formulas.
+- Practice data: a practice syllabus (one copied from the other), materials, and tasks in every state.
+
 ## 0.11 · 28 Nov 2026 · Monthly student report
 - Monthly report: one A4 page per student and month, with your brand (logo and colour as on the salary slip), in English or Indonesian: the courses, attendance (present / absent / excused, sessions), every reported lesson (date, subject, tutor, attendance, topic, homework; the tutor's notes stay inside) and the month's payments (revenue, paid, outstanding; "Show payments" can hide them). Print / save as PDF.
 - Students → Monthly reports: every student with lessons reported in the month, with Open, Share (WhatsApp) and when it was shared; "Not shared yet" shows who is left. Undo after sharing.

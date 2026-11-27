@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{#- The student's learning (milestone 10): each course's syllabus progress, materials and tasks to do. -#}
+{% block title %}{{ t('learning.mine') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('learning.mine') }}</h1><p class="muted">{{ t('learning.mine_intro') }}</p></div></div>
+{% for c in courses %}
+<section class="card" aria-labelledby="c-{{ c.id }}">
+  <div class="card-head"><h2 id="c-{{ c.id }}"><a href="{{ url_for('main.learning', course_id=c.id) }}">{{ c.subject_used or '—' }}{% if c.class_type %} {{ c.class_type }}{% endif %}</a></h2>
+    <span class="muted small">{{ c.tutor_name or '' }}</span></div>
+  <p>{{ t('learning.progress', done=c.prog.done, total=c.prog.total) if c.prog.total else t('learning.no_units') }}{% if c.average is not none %} · {{ t('learning.average', score=c.average) }}{% endif %}</p>
+  {% if c.prog.total %}<meter class="load-bar" min="0" max="{{ c.prog.total }}" value="{{ c.prog.done }}" aria-label="{{ t('learning.progress', done=c.prog.done, total=c.prog.total) }}"></meter>{% endif %}
+  <div class="btn-row">
+    <a class="btn" href="{{ url_for('main.learning', course_id=c.id, tab='syllabus') }}">{{ t('learning.tab.syllabus') }}</a>
+    <a class="btn" href="{{ url_for('main.learning', course_id=c.id, tab='materials') }}">{{ t('learning.tab.materials') }} ({{ c.n_materials }})</a>
+    <a class="btn{% if c.open %} btn-primary{% endif %}" href="{{ url_for('main.learning', course_id=c.id, tab='tasks') }}">{{ t('learning.tasks_to_do', n=c.open|length) }}</a>
+  </div>
+</section>
+{% else %}
+<div class="card empty"><strong>{{ t('learning.no_courses') }}</strong>{{ t('learning.no_courses_text') }}</div>
+{% endfor %}
+{% endblock %}

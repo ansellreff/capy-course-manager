@@ -38,11 +38,11 @@ padding:6px;border-radius:8px}}</style></head><body><div class="r"><div class="o
 
 def main():
     app = create_app({"TESTING": True})
-    with app.app_context():                     # practice data already there: only what is new (0.10)
+    with app.app_context():                     # practice data already there: only what is new (0.10, 0.12)
         db = get_db()
         if db.value("SELECT COUNT(*) FROM users WHERE is_practice = 1"):
             from capy import schedule
-            make_checkpoint(db, "Before adding practice reports, expenses and teaching hours")
+            make_checkpoint(db, "Before adding practice reports, expenses, teaching hours and learning")
             added = add_practice_extras(db, schedule.today_in("+7"))
             db.commit()
             print("Practice data was already there; added:", added)

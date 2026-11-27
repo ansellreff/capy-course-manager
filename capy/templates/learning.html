@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{#- One student course's Learning page (milestone 10): Syllabus (the course's own units, progress from the lesson
+    reports), Materials (links only), Tasks (given, handed in, scored 0-100). mode: 'edit' (admin tutor, the course's
+    tutor) or 'view' (the student). -#}
+{% block title %}{{ t('learning.title') }} · {{ course.student_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>{% if mode == 'edit' %}<a href="{{ url_for('main.student', row_id=course.person_id) }}">← {{ course.student_name }}</a>{% else %}<a href="{{ url_for('main.my_learning') }}">← {{ t('learning.mine') }}</a>{% endif %}
+    <h1>{{ t('learning.title') }} · {{ course.subject_used or '—' }}{% if course.class_type %} {{ course.class_type }}{% endif %}</h1>
+    <p class="muted">{{ course.student_name }}{% if course.tutor_name %} · {{ course.tutor_name }}{% endif %}{% if prog.total %} · {{ t('learning.progress', done=prog.done, total=prog.total) }}{% endif %}</p></div>
+  {% if mode == 'edit' %}<div class="btn-row">
+    {% if tab == 'syllabus' %}<a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='unit', course=course.id) }}">{{ t('learning.add_unit') }}</a>
+    {% elif tab == 'materials' %}<a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='material', course=course.id) }}">{{ t('learning.add_material') }}</a>
+    {% else %}<a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='task', course=course.id) }}">{{ t('learning.add_task') }}</a>{% endif %}
+  </div>{% endif %}
+</div>
+<nav class="chips finance-tabs" aria-label="{{ t('learning.title') }}">
+  {% for x, n in (('syllabus', units|length), ('materials', materials|length), ('tasks', tasks|length)) %}
+  <a class="chip" href="{{ url_for('main.learning', course_id=course.id, tab=x) }}"{% if tab == x %} aria-current="page"{% endif %}>{{ t('learning.tab.' ~ x) }} ({{ n }})</a>
+  {% endfor %}
+</nav>
+
+{% if tab == 'syllabus' %}
+<section class="card" aria-labelledby="syl-title">
+  <div class="card-head"><h2 id="syl-title">{{ t('learning.progress', done=prog.done, total=prog.total) if prog.total else t('learning.tab.syllabus') }}</h2></div>
+  {% if prog.total %}<meter class="load-bar" min="0" max="{{ prog.total }}" value="{{ prog.done }}" aria-label="{{ t('learning.progress', done=prog.done, total=prog.total) }}"></meter>{% endif %}
+  <p class="muted small">{{ t('learning.syllabus_help') }}</p>
+  {% for u in units %}
+  <div class="account-row" id="unit-{{ u.id }}">
+    <div class="account-main"><strong>{{ u.number }}. {{ u.title }}</strong>
+      {% if u.done %}<span class="badge badge-active">{{ t('learning.done') }}</span>{% else %}<span class="badge">{{ t('learning.not_yet') }}</span>{% endif %}
+      {% if u.days %}<div class="small muted">{{ t('learning.taught_on') }} {% for d in u.days %}{{ nice_date(d) }}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+      {% if u.note %}<div class="small muted">{{ u.note }}</div>{% endif %}</div>
+    {% if mode == 'edit' %}<div class="account-actions">
+      {% for way, sign in (('up', '↑'), ('down', '↓')) %}
+      <form method="post" action="{{ url_for('main.unit_move', row_id=u.id, way=way) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-icon" type="submit" aria-label="{{ t('learning.move_' ~ way) }}"{% if (way == 'up' and u.number == 1) or (way == 'down' and u.number == units|length) %} disabled{% endif %}>{{ sign }}</button></form>
+      {% endfor %}
+      <a class="btn" href="{{ url_for('main.edit', entity='unit', row_id=u.id) }}">{{ t('edit.button') }}</a>
+      <form method="post" action="{{ url_for('main.remove_record', entity='unit', row_id=u.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-danger" type="submit" data-confirm="{{ t('learning.remove_unit', name=u.title) }}">{{ t('edit.remove') }}</button></form>
+    </div>{% endif %}
+  </div>
+  {% else %}
+  <div class="empty"><strong>{{ t('learning.no_units') }}</strong>{{ t('learning.no_units_text') if mode == 'edit' else t('learning.no_units_student') }}</div>
+  {% endfor %}
+  {% if mode == 'edit' and copy_choices %}
+  <form method="post" action="{{ url_for('main.learning_copy', course_id=course.id) }}" class="copy-form">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label for="copy-source"><strong>{{ t('learning.copy_title') }}</strong> <span class="help">{{ t('learning.copy_help') }}</span></label>
+    <div class="btn-row">
+      <select id="copy-source" name="source">{% for c in copy_choices %}<option value="{{ c.id }}">{{ c.student_name }} · {{ c.subject or '—' }} {{ c.class_type or '' }} ({{ t('learning.n_units', n=c.n) }})</option>{% endfor %}</select>
+      <button class="btn" type="submit" data-confirm="{{ t('learning.copy_confirm') }}">{{ t('learning.copy_button') }}</button></div>
+  </form>
+  {% endif %}
+</section>
+
+{% elif tab == 'materials' %}
+<section class="card" aria-labelledby="mat-title">
+  <h2 id="mat-title">{{ t('learning.tab.materials') }}</h2>
+  <p class="muted small">{{ t('learning.materials_help') }}</p>
+  {% for m in materials %}
+  <div class="account-row">
+    <div class="account-main"><a href="{{ m.url }}" target="_blank" rel="noopener noreferrer"><strong>{{ m.title }}</strong> ↗</a>
+      {% if m.unit_title %}<span class="badge">{{ m.unit_title }}</span>{% endif %}
+      {% if m.note %}<div class="small muted">{{ m.note }}</div>{% endif %}</div>
+    {% if mode == 'edit' %}<div class="account-actions">
+      <a class="btn" href="{{ url_for('main.edit', entity='material', row_id=m.id) }}">{{ t('edit.button') }}</a>
+      <form method="post" action="{{ url_for('main.remove_record', entity='material', row_id=m.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-danger" type="submit" data-confirm="{{ t('learning.remove_material', name=m.title) }}">{{ t('edit.remove') }}</button></form>
+    </div>{% endif %}
+  </div>
+  {% else %}<div class="empty"><strong>{{ t('learning.no_materials') }}</strong>{{ t('learning.no_materials_text') if mode == 'edit' else '' }}</div>{% endfor %}
+</section>
+
+{% else %}
+<section class="card" aria-labelledby="task-title">
+  <div class="card-head"><h2 id="task-title">{{ t('learning.tab.tasks') }}</h2>
+    {% if average is not none %}<span class="badge badge-active">{{ t('learning.average', score=average) }}</span>{% endif %}</div>
+  {% for k in tasks %}
+  <div class="account-row">
+    <div class="account-main"><strong>{{ k.title }}</strong> <span class="badge badge-task-{{ k.state }}">{{ t('learning.state.' ~ k.state) }}</span>
+      {% if k.score is not none %}<span class="badge badge-active">{{ t('learning.score', score=k.score) }}</span>{% endif %}
+      <div class="small muted">{{ t('learning.given_on', day=nice_date(k.given_on)) }}{% if k.due_date %} · {{ t('learning.due', day=nice_date(k.due_date)) }}{% endif %}{% if k.unit_title %} · {{ k.unit_title }}{% endif %}</div>
+      {% if k.details %}<div class="small pre">{{ k.details }}</div>{% endif %}
+      {% if k.url %}<div class="small"><a href="{{ k.url }}" target="_blank" rel="noopener noreferrer">{{ t('learning.task_link') }} ↗</a></div>{% endif %}
+      {% if k.done_at %}<div class="small">{{ t('learning.handed_in_on', day=local_time(k.done_at)) }}{% if k.work_url %} · <a href="{{ k.work_url }}" target="_blank" rel="noopener noreferrer">{{ t('learning.work_link') }} ↗</a>{% endif %}{% if k.student_note %} · {{ k.student_note }}{% endif %}</div>{% endif %}
+      {% if k.feedback %}<div class="small"><strong>{{ t('field.feedback') }}:</strong> {{ k.feedback }}</div>{% endif %}</div>
+    <div class="account-actions">
+      {% if mode == 'edit' %}
+      <a class="btn{% if k.state == 'handed_in' %} btn-primary{% endif %}" href="{{ url_for('main.edit', entity='task_score', row_id=k.id) }}">{{ t('learning.give_score') if k.score is none else t('learning.change_score') }}</a>
+      <a class="btn" href="{{ url_for('main.edit', entity='task', row_id=k.id) }}">{{ t('edit.button') }}</a>
+      <form method="post" action="{{ url_for('main.remove_record', entity='task', row_id=k.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-danger" type="submit" data-confirm="{{ t('learning.remove_task', name=k.title) }}">{{ t('edit.remove') }}</button></form>
+      {% elif k.score is none %}
+      <a class="btn{% if not k.done_at %} btn-primary{% endif %}" href="{{ url_for('main.edit', entity='task_handin', row_id=k.id) }}">{{ t('learning.hand_in') if not k.done_at else t('learning.change_hand_in') }}</a>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}<div class="empty"><strong>{{ t('learning.no_tasks') }}</strong>{{ t('learning.no_tasks_text') if mode == 'edit' else '' }}</div>{% endfor %}
+</section>
+{% endif %}
+{% endblock %}

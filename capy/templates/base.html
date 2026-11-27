@@ -34,14 +34,7 @@
   <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g></symbol>
 </svg>
 {% if g.user %}
-{%- set items = [('main.home', '/', 'i-home', 'nav.home')] -%}
-{%- if role in ('admin', 'tutor') %}{% set items = items + [('main.schedule', '/schedule', 'i-schedule', 'nav.schedule')] %}{% endif -%}
-{%- if role == 'admin' %}{% set items = items + [('pay.payments_page', '/payments', 'i-pay', 'nav.payments')] %}{% endif -%}
-{%- if role in ('admin', 'tutor') %}{% set items = items + [('main.students', '/students', 'i-students', 'nav.students' if role == 'admin' else 'nav.my_students')] %}{% endif -%}
-{%- if role == 'tutor' %}{% set items = items + [('tutorpay.my_pay', '/my-pay', 'i-wallet', 'nav.my_pay')] %}{% endif -%}
-{%- if role == 'student' %}{% set items = items + [('main.my_lessons', '/my-lessons', 'i-schedule', 'nav.my_lessons'), ('pay.pay', '/pay', 'i-pay', 'nav.pay'), ('main.my_reports', '/my-reports', 'i-chart', 'mreport.mine')] %}{% endif -%}
-{%- if role == 'admin' %}{% set items = items + [('main.tutors', '/tutors', 'i-tutors', 'nav.tutors'), ('tutorpay.month', '/tutor-pay', 'i-wallet', 'nav.tutor_pay'), ('money.overview', '/money', 'i-chart', 'nav.money'), ('main.rates', '/rates', 'i-rates', 'nav.rates'), ('data.page', '/data', 'i-data', 'nav.data'), ('main.settings', '/settings', 'i-settings', 'nav.settings')] %}{% endif -%}
-{%- set extra = [('main.profile', '/profile', 'i-profile', 'nav.profile'), ('main.guide', '/guide', 'i-guide', 'nav.guide'), ('main.whats_new', '/whats-new', 'i-new', 'nav.whats_new')] -%}
+{%- from "_nav.html" import items, extra, phone with context -%}
 <div class="shell">
   <aside class="side">
     {{ brand_link(url_for('main.home')) }}
@@ -79,7 +72,6 @@
         · <a href="https://www.exchangerate-api.com" rel="noopener">{{ t('footer.rates_by') }}</a></span>
     </footer>
   </main>
-  {%- set phone = (items[:4] if role == 'admin' else items) + [('main.profile', '/profile', 'i-more', 'nav.more')] %}
   <nav class="bottom n{{ phone|length }}" aria-label="{{ t('nav.menu') }}">
     {% for ep, path, icon, label in phone %}
     <a href="{{ url_for(ep) }}"{% if (path == '/' and here == '/') or (path != '/' and here.startswith(path)) %} aria-current="page"{% endif %}>

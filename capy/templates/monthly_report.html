@@ -61,13 +61,36 @@
         <tr><td class="center">{{ nice_date(les.day) }}</td>
           <td>{{ les.subject_used or '—' }}{% if les.tutor_name %}<div class="small">{{ les.tutor_name }}</div>{% endif %}</td>
           <td class="center{% if les.attendance != 'present' %} report-absent{% endif %}">{{ rt('attendance.' ~ les.attendance) }}{% if les.attendance == 'present' and (les.sessions or 1) != 1 %} · {{ les.sessions }}×{% endif %}</td>
-          <td>{{ les.topic or '—' }}</td><td>{{ les.homework or '—' }}</td></tr>
+          <td>{{ les.topic or '—' }}{% if les.unit_title %}<div class="small">{{ rt('field.unit_id') }}: {{ les.unit_title }}</div>{% endif %}</td><td>{{ les.homework or '—' }}</td></tr>
       {% else %}
         <tr><td colspan="5" class="center">{{ rt('mreport.no_lessons') }}</td></tr>
       {% endfor %}</tbody>
     </table>
   </div>
 
+  {%- set ln = rep.learning %}
+  {% if ln.progress or ln.covered %}
+  <div class="slip-pair">
+    <div><span class="slip-label">{{ rt('mreport.units_covered') }}</span><span class="slip-value small-value">
+      {% for u in ln.covered %}{{ u.title }}{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</span></div>
+    <div><span class="slip-label">{{ rt('mreport.syllabus') }}</span><span class="slip-value small-value">
+      {% for p in ln.progress %}{{ p.subject or '—' }}: {{ rt('learning.progress', done=p.done, total=p.total) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></div>
+  </div>
+  {% endif %}
+  {% if ln.tasks %}
+  <div class="slip-table-wrap">
+    <table class="slip-table report-table">
+      <thead><tr><th>{{ rt('mreport.col_task') }}</th><th>{{ rt('mreport.col_subject') }}</th><th>{{ rt('mreport.col_due') }}</th><th>{{ rt('mreport.col_handed') }}</th><th>{{ rt('mreport.col_score') }}</th></tr></thead>
+      <tbody>{% for k in ln.tasks %}
+        <tr><td>{{ k.title }}{% if k.feedback %}<div class="small">{{ k.feedback }}</div>{% endif %}</td><td>{{ k.subject_used or '—' }}</td>
+          <td class="center">{{ nice_date(k.due_date) if k.due_date else '—' }}</td>
+          <td class="center">{{ nice_date(k.done_at[:10]) if k.done_at else '—' }}</td>
+          <td class="center"><strong>{{ k.score if k.score is not none else '—' }}</strong></td></tr>
+      {% endfor %}</tbody>
+      {% if ln.average is not none %}<tfoot><tr><td colspan="4">{{ rt('mreport.average') }}</td><td class="center">{{ ln.average }}</td></tr></tfoot>{% endif %}
+    </table>
+  </div>
+  {% endif %}
   {% if show_money %}
   <div class="slip-pair report-money">
     <div><span class="slip-label">{{ rt('fin.line.billed') }}</span><span class="slip-value">{{ fmt(rep.money.billed, 'IDR', lang) }}</span></div>

@@ -658,3 +658,11 @@ table.list.statement-table th:first-child { position: sticky; left: 0; backgroun
   .report .slip-pair { grid-template-columns: 1fr 1fr; }            /* paper is narrower than the phone breakpoint */
   .report-table col.c-day { width: 15%; } .report-table col.c-att { width: 14%; }
 }
+
+/* ---------- learning (0.12): task states, the copy form */
+.badge-task-to_do { background: var(--primary-soft); color: var(--primary); }
+.badge-task-late { background: var(--bad-soft); color: var(--bad); }
+.badge-task-handed_in { background: var(--warn-soft); color: var(--warn); }
+.badge-task-scored { background: var(--ok-soft); color: var(--ok); }
+.copy-form { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.copy-form select { max-width: 100%; }

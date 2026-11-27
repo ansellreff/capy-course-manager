@@ -1020,11 +1020,13 @@ def export(db, source: str, out: str, practice: bool = False) -> dict:
             styles = changed.get("xl/styles.xml", z.read("xl/styles.xml")).decode("utf-8")
             from . import schedule
             d = schedule.today_in("+7")
+            units, tasks = xr.syllabus(db, str(year), practice, rows), xr.task_rows(db, str(year), practice)
             sheet_xml, styles, last = xr.build(rows, str(year), f"{d.day} {d.strftime('%b %Y')}", styles, rgb,
-                                               practice, xr.months(db, rows))
+                                               practice, xr.months(db, rows), units, tasks)
             changed["xl/styles.xml"] = styles.encode("utf-8")
             (changed if part in z.namelist() else added)[part] = sheet_xml.encode("utf-8")
-            report["reports_sheet"] = f"{xr.SHEET}: {len(rows)} lesson reports"
+            report["reports_sheet"] = (f"{xr.SHEET}: {len(rows)} lesson reports, {len(units)} syllabus units, "
+                                       f"{len(tasks)} tasks")
             # CAPY EXPENSES (0.10): the year's expenses as a typed sheet (rows typed in Excel come back on import)
             from . import excel_expenses as xe
             from .expenses import categories, rows as expense_rows
@@ -1493,7 +1495,7 @@ def check_reports_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str, p
     xml = exp.read(part).decode("utf-8")
     cells = {m.group(1): m.group(0) for m in re.finditer(r'<c r="([A-Z]+\d+)"[^>]*?(?:/>|>.*?</c>)', xml, re.S)}
     text = lambda ref: html.unescape(re.sub(r"<[^>]+>", "", cells.get(ref, "")))
-    if [text(f"{c}{xr.HEAD_ROW}") for c in "ABCDEFGHI"] != [n for n, _ in xr.COLS]:
+    if [text(f"{xr.col(i)}{xr.HEAD_ROW}") for i in range(1, len(xr.COLS) + 1)] != [n for n, _ in xr.COLS]:
         return [f"{xr.SHEET}: the header row is not right"]
     want = sorted((day_serial(r["day"]), r["student"] or "") for r in xr.reports(db, year, practice))
     got = []
@@ -1512,6 +1514,34 @@ def check_reports_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str, p
         lines = [r for r in range(title + 2, title + 2 + len(per)) if "COUNTIFS" in cells.get(f"C{r}", "")]
         if len(lines) != len(per) or [text(f"A{r}") for r in lines] != [x["student"] for x in per]:
             return [f"{xr.SHEET}: {len(lines)} student-month lines, the app has {len(per)}"]
+    # 0.12 Learning: every syllabus unit once (formula Taught this year, Done), each course's progress (formulas),
+    # every task of the year once with its score and the course average formula
+    def part_lines(title_text, count, column, needle):
+        title_row = next((int(ref[1:]) for ref in cells if ref.startswith("A") and text(ref) == title_text), None)
+        if not title_row:
+            return None
+        return [r for r in range(title_row + 2, title_row + 2 + count) if needle in cells.get(f"{column}{r}", "")]
+    units = xr.syllabus(db, year, practice)
+    if units:
+        lines = part_lines(xr.UNITS_TITLE, len(units), "H", "IF(")
+        if lines is None:
+            return [f"{xr.SHEET}: the part '{xr.UNITS_TITLE}' is missing"]
+        if [(text(f"A{r}"), text(f"E{r}")) for r in lines] != [(u["student"], u["title"]) for u in units]:
+            return [f"{xr.SHEET}: {len(lines)} syllabus units, the app has {len(units)}"]
+        bad = [u["title"] for r, u in zip(lines, units) if ("<v>Done</v>" in cells[f"H{r}"]) != u["app_done"]]
+        if bad:
+            return [f"{xr.SHEET}: {len(bad)} syllabus units are not done like in the app"]
+        n_courses = len({(u["student"], u["tutor"], u["subject"]) for u in units})
+        lines = part_lines(xr.PROGRESS_TITLE, n_courses, "D", "COUNTIFS")
+        if not lines or len(lines) != n_courses:
+            return [f"{xr.SHEET}: the part '{xr.PROGRESS_TITLE}' does not have one line per course"]
+    tasks = xr.task_rows(db, year, practice)
+    if tasks:
+        lines = part_lines(xr.TASKS_TITLE, len(tasks), "I", "AVERAGEIFS")
+        if lines is None:
+            return [f"{xr.SHEET}: the part '{xr.TASKS_TITLE}' is missing"]
+        if [(text(f"A{r}"), text(f"D{r}")) for r in lines] != [(k["student"] or "", k["title"]) for k in tasks]:
+            return [f"{xr.SHEET}: {len(lines)} tasks, the app has {len(tasks)}"]
     return []
 
 

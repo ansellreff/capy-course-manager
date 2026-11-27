@@ -10,6 +10,7 @@
   <a class="stat stat-link" href="{{ url_for('main.students') }}"><div class="label">{{ t('home.my_students') }}</div><div class="value">{{ students|length }}</div></a>
   {% if load %}<a class="stat stat-link{% if load.level == 'over' %} stat-warn{% endif %}" href="{{ url_for('main.free_slots') }}"><div class="label">{{ t('free.this_week') }}</div>
     <div class="value">{{ t('free.load', hours=num(load.booked), healthy=load.healthy) }}</div></a>{% endif %}
+  {% if n_to_score %}<a class="stat stat-link stat-warn" href="{{ url_for('main.tasks_to_score') }}"><div class="label">{{ t('learning.to_score') }}</div><div class="value">{{ n_to_score }}</div></a>{% endif %}
   {% if my_month %}<a class="stat stat-link" href="{{ url_for('tutorpay.my_pay') }}"><div class="label">{{ t('home.my_pay_month') }}</div>
     <div class="value amount">{% set m = money(my_month.salary) %}{{ m.main }}<span class="other">{{ m.other }}</span></div></a>{% endif %}
 </div>

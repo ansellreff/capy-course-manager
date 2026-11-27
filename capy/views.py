@@ -132,7 +132,9 @@ def home():
             if tid else None
         from .free_slots import tutor_week
         load = tutor_week(db, tid, sched.week_start(sched.today_in(g.tz)), g.tz) if tid else None
+        from .learning import to_score
         return render_template("home_tutor.html", today=today, n_to_report=n_to_report, my_month=mine, load=load,
+                               n_to_score=to_score(db, tid) if tid else 0,
                                students=students_query(db, "s.tutor_id = ? AND s.status != 'stopped'", tid))
     mine = students_query(db, "s.user_id = ? AND s.status != 'stopped'", g.user["id"])
     coming = shown(sched.lessons(db, f"{where} AND l.start_utc >= ? AND l.status = 'scheduled'", *args,
@@ -140,7 +142,8 @@ def home():
     from .payments import payable
     from .pay import my_overdue
     from .reminders import settings as rule_settings
-    return render_template("home_student.html", courses=mine, coming=coming,
+    from .learning import to_do
+    return render_template("home_student.html", courses=mine, coming=coming, n_tasks=to_do(db, g.user["id"]),
                            n_unpaid=len(payable(db, g.user["id"], g.tz)), overdue_days=my_overdue(db),
                            rule=rule_settings(db)["rule"])
 
@@ -477,6 +480,90 @@ def my_reports():
     return render_template("my_reports.html", months=months)
 
 
+# ---------------------------------------------------------------- learning (milestone 10)
+
+@bp.get("/courses/<int:course_id>/learning")
+@login_required()
+def learning(course_id):
+    """One student course's Learning page: Syllabus (units in order, progress), Materials (links), Tasks."""
+    from . import learning as lr
+    db = get_db()
+    mode = lr.access(db, g.user, course_id)
+    if not mode:
+        abort(403 if db.value("SELECT id FROM students WHERE id = ?", course_id) else 404)
+    tab = request.args.get("tab") if request.args.get("tab") in ("syllabus", "materials", "tasks") else "syllabus"
+    course = lr.course_row(db, course_id)
+    course["subject_used"] = lr.subject_of(db, course)
+    today = sched.today_in(g.tz)
+    ks = lr.tasks(db, course_id, today)
+    return render_template("learning.html", course=course, mode=mode, tab=tab, units=lr.units(db, course_id),
+                           prog=lr.progress(db, course_id), materials=lr.materials(db, course_id), tasks=ks,
+                           average=lr.average(ks), copy_choices=lr.copy_choices(db, g.user, course_id)
+                           if mode == "edit" else [])
+
+
+@bp.post("/units/<int:row_id>/move/<way>")
+@login_required("admin", "tutor")
+def unit_move(row_id, way):
+    from . import learning as lr
+    db = get_db()
+    cid = db.value("SELECT course_id FROM syllabus_units WHERE id = ?", row_id)
+    if way not in ("up", "down") or not cid:
+        abort(404)
+    if lr.access(db, g.user, cid) != "edit":
+        abort(403)
+    lr.move(db, row_id, way)
+    return redirect(url_for("main.learning", course_id=cid, tab="syllabus", _anchor=f"unit-{row_id}"))
+
+
+@bp.post("/courses/<int:course_id>/learning/copy")
+@login_required("admin", "tutor")
+def learning_copy(course_id):
+    """Copy another student course's syllabus and materials here (separate afterwards); Undo removes the copies."""
+    from . import learning as lr
+    db = get_db()
+    source = request.form.get("source", "")
+    if lr.access(db, g.user, course_id) != "edit" or not source.isdigit() or \
+            lr.access(db, g.user, int(source)) != "edit":
+        abort(403)
+    log_id = lr.copy_from(db, g.user, int(source), course_id)
+    src = lr.course_row(db, int(source))
+    flash(t("learning.copied", name=src["student_name"]), f"undo:{log_id}")
+    return redirect(url_for("main.learning", course_id=course_id, tab="syllabus"))
+
+
+@bp.get("/tasks/to-score")
+@login_required("admin", "tutor")
+def tasks_to_score():
+    """Tasks handed in and not scored yet (a tutor: their own courses), oldest first: the tutor's Home opens it."""
+    db = get_db()
+    tid = my_tutor_id(db) if g.user["role"] == "tutor" else None
+    mine = " AND s.tutor_id = ?" if tid else ""
+    rows = db.all("SELECT k.*, u.name AS student_name, s.subject, s.class_type FROM tasks k "
+                  "JOIN students s ON s.id = k.course_id JOIN users u ON u.id = s.user_id "
+                  f"WHERE COALESCE(k.removed, 0) = 0 AND k.done_at IS NOT NULL AND k.score IS NULL{mine} "
+                  "ORDER BY k.done_at", *([tid] if tid else []))
+    return render_template("tasks_to_score.html", rows=rows)
+
+
+@bp.get("/my-learning")
+@login_required("student")
+def my_learning():
+    """The student's courses with their syllabus progress, materials and tasks to do."""
+    from . import learning as lr
+    db = get_db()
+    today = sched.today_in(g.tz)
+    courses = []
+    for c in db.all("SELECT s.id FROM students s WHERE s.user_id = ? AND s.status != 'stopped' ORDER BY s.id",
+                    g.user["id"]):
+        row = lr.course_row(db, c["id"])
+        row["subject_used"] = lr.subject_of(db, row)
+        ks = lr.tasks(db, c["id"], today)
+        courses.append({**row, "prog": lr.progress(db, c["id"]), "n_materials": len(lr.materials(db, c["id"])),
+                        "open": [k for k in ks if k["state"] in ("to_do", "late")], "average": lr.average(ks)})
+    return render_template("my_learning.html", courses=courses)
+
+
 def sched_day(les: dict) -> str:
     from .money import nice_date
     return nice_date(sched.local(les["start_utc"], les["tz"] or "+7").date().isoformat())
@@ -671,7 +758,7 @@ def logo_page():
 
 @bp.route("/edit/<entity>/new", methods=["GET", "POST"], defaults={"row_id": None})
 @bp.route("/edit/<entity>/<int:row_id>", methods=["GET", "POST"])
-@login_required("admin", "tutor")
+@login_required()                       # who may change what: each kind of record says so (`allowed`)
 def edit(entity, row_id):
     db = get_db()
     ent = ENTITIES.get(entity) or abort(404)
@@ -699,6 +786,11 @@ def edit(entity, row_id):
     fixed = ent.fixed(is_new) if hasattr(ent, "fixed") else set()
     if request.method == "POST":
         values, errors = read_form(ent, db, request.form)
+        if before:                                     # fixed fields of a saved record keep their value (never
+            for name in fixed:                         # taken from the form, e.g. a task cannot be moved to a
+                if name in before:                     # course its tutor does not teach)
+                    values[name] = before[name]
+                    errors.pop(name, None)
         if hasattr(ent, "on_post"):
             values = ent.on_post(values, request.form)
         if step == "cancel":
@@ -726,10 +818,11 @@ def edit(entity, row_id):
 
 
 @bp.post("/undo/<int:log_id>")
-@login_required("admin", "tutor")
+@login_required()                       # only one's own last change (edit.undo)
 def undo_change(log_id):
     db = get_db()
-    entity = db.value("SELECT entity FROM change_log WHERE id = ?", log_id)
+    row = db.one("SELECT entity, row_id FROM change_log WHERE id = ?", log_id) or {"entity": None, "row_id": None}
+    entity = row["entity"]
     error = undo(db, g.user, log_id)
     flash(t(error) if error else t("undo.done"), "error" if error else "success")
     # Back to the list: after undoing a new record, its own page no longer exists.
@@ -741,6 +834,14 @@ def undo_change(log_id):
         return redirect(url_for("pay.reminders_page"))
     if entity == "monthly_report":
         return redirect(url_for("main.monthly_reports"))
+    if entity == "learning_copy":
+        return redirect(url_for("main.learning", course_id=row["row_id"], tab="syllabus"))
+    if entity in ("unit", "material", "task", "task_handin", "task_score"):
+        table = {"unit": "syllabus_units", "material": "materials"}.get(entity, "tasks")
+        cid = db.value(f"SELECT course_id FROM {table} WHERE id = ?", row["row_id"])
+        if cid:
+            return redirect(url_for("main.learning", course_id=cid,
+                                    tab={"unit": "syllabus", "material": "materials"}.get(entity, "tasks")))
     if entity == "payment":
         return redirect(url_for("pay.payments_page"))
     if entity == "teaching_hours" and g.user["role"] == "tutor":

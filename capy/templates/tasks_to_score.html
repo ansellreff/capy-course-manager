@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{#- Tasks handed in, waiting for a score (milestone 10). -#}
+{% block title %}{{ t('learning.to_score') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('learning.to_score') }}</h1><p class="muted">{{ t('learning.to_score_intro') }}</p></div></div>
+<section class="card">
+  {% for k in rows %}
+  <div class="account-row">
+    <div class="account-main"><strong>{{ k.title }}</strong> · <a href="{{ url_for('main.learning', course_id=k.course_id, tab='tasks') }}">{{ k.student_name }} · {{ k.subject or '—' }}</a>
+      <div class="small muted">{{ t('learning.handed_in_on', day=local_time(k.done_at)) }}{% if k.work_url %} · <a href="{{ k.work_url }}" target="_blank" rel="noopener noreferrer">{{ t('learning.work_link') }} ↗</a>{% endif %}</div></div>
+    <div class="account-actions"><a class="btn btn-primary" href="{{ url_for('main.edit', entity='task_score', row_id=k.id) }}">{{ t('learning.give_score') }}</a></div>
+  </div>
+  {% else %}<div class="empty"><strong>{{ t('learning.none_to_score') }}</strong></div>{% endfor %}
+</section>
+{% endblock %}
