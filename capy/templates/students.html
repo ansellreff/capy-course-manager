@@ -10,6 +10,7 @@
   </div>
   {% endif %}
 </div>
+{% from "_students_tabs.html" import students_tabs with context %}{{ students_tabs('people') }}
 <nav class="chips" aria-label="{{ t('field.status') }}">
   {% for key in ('all', 'active', 'break', 'stopped') %}
   <a class="chip" href="{{ url_for('main.students', status=key, q=q or None) }}"{% if status == key %} aria-current="true"{% endif %}>

@@ -84,5 +84,5 @@ def test_importing_twice_changes_nothing_the_second_time(admin):
     for _ in range(2):
         payload = re.search(rb'name="payload" value="([^"]+)"', preview(admin).data).group(1).decode()
         post(admin, "/data/import/save", {"payload": payload})
-    assert admin.get("/students").data.count(b'href="/students/') == 4
+    assert len(re.findall(rb'href="/students/\d+"', admin.get("/students").data)) == 4
     assert b"0 new" in preview(admin).data

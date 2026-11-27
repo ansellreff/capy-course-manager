@@ -39,7 +39,7 @@
 {%- if role == 'admin' %}{% set items = items + [('pay.payments_page', '/payments', 'i-pay', 'nav.payments')] %}{% endif -%}
 {%- if role in ('admin', 'tutor') %}{% set items = items + [('main.students', '/students', 'i-students', 'nav.students' if role == 'admin' else 'nav.my_students')] %}{% endif -%}
 {%- if role == 'tutor' %}{% set items = items + [('tutorpay.my_pay', '/my-pay', 'i-wallet', 'nav.my_pay')] %}{% endif -%}
-{%- if role == 'student' %}{% set items = items + [('main.my_lessons', '/my-lessons', 'i-schedule', 'nav.my_lessons'), ('pay.pay', '/pay', 'i-pay', 'nav.pay')] %}{% endif -%}
+{%- if role == 'student' %}{% set items = items + [('main.my_lessons', '/my-lessons', 'i-schedule', 'nav.my_lessons'), ('pay.pay', '/pay', 'i-pay', 'nav.pay'), ('main.my_reports', '/my-reports', 'i-chart', 'mreport.mine')] %}{% endif -%}
 {%- if role == 'admin' %}{% set items = items + [('main.tutors', '/tutors', 'i-tutors', 'nav.tutors'), ('tutorpay.month', '/tutor-pay', 'i-wallet', 'nav.tutor_pay'), ('money.overview', '/money', 'i-chart', 'nav.money'), ('main.rates', '/rates', 'i-rates', 'nav.rates'), ('data.page', '/data', 'i-data', 'nav.data'), ('main.settings', '/settings', 'i-settings', 'nav.settings')] %}{% endif -%}
 {%- set extra = [('main.profile', '/profile', 'i-profile', 'nav.profile'), ('main.guide', '/guide', 'i-guide', 'nav.guide'), ('main.whats_new', '/whats-new', 'i-new', 'nav.whats_new')] -%}
 <div class="shell">

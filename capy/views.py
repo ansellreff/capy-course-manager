@@ -367,6 +367,116 @@ def share_report(row_id):
     return redirect(f"https://wa.me/{number}?text={quote(text)}" if number else f"https://wa.me/?text={quote(text)}")
 
 
+# ---------------------------------------------------------------- the monthly student report (milestone 9)
+
+def report_access(db, person_id: int):
+    """Who may open a student's monthly report: the admin tutor (everything), a tutor of that student (only their
+    lessons, no payments), the student (their own). -> tutor id to filter on (None = all) or abort 403."""
+    role = g.user["role"]
+    if role == "admin":
+        return None
+    if role == "student":
+        if g.user["id"] != person_id:
+            abort(403)
+        return None
+    tid = my_tutor_id(db)
+    if not tid or not db.value("SELECT id FROM students WHERE user_id = ? AND tutor_id = ?", person_id, tid):
+        abort(403)
+    return tid
+
+
+def report_month(arg: str | None) -> str:
+    from .tutor_pay_pages import checked_month, this_month
+    return checked_month(arg or this_month())
+
+
+@bp.get("/students/<int:row_id>/report")
+@login_required()
+def monthly_report(row_id):
+    """One student's month (A4, print / PDF), in English or Indonesian; payments can be hidden (?payments=0)."""
+    from .i18n import t_in
+    from .monthly_report import report
+    from .slip_layout import load as slip_layout
+    from .tutor_pay import Rules, month_name
+    from .tutor_pay_pages import this_month
+    db = get_db()
+    tid = report_access(db, row_id)
+    month = report_month(request.args.get("month"))
+    rep = report(db, Rules.from_db(db, g.rate["idr_per_ntd"]), row_id, month, tid)
+    if rep is None:
+        abort(404)
+    person_lang = rep["person"].get("lang") if rep["person"].get("lang") in LANGS else "id"
+    lang = request.args.get("lang") if request.args.get("lang") in LANGS else (
+        g.lang if g.user["role"] != "admin" else person_lang)
+    show_money = rep["money"] is not None and request.args.get("payments") != "0"
+    from .tutor_pay import picker_years
+    years = picker_years({}, month, this_month())
+    return render_template("monthly_report.html", rep=rep, month=month, lang=lang, langs=LANGS, show_money=show_money,
+                           can_share=g.user["role"] != "student", lay=slip_layout(db),
+                           rt=lambda key, **kw: t_in(lang, key, **kw),
+                           label=f"{month_name(month, lang)} {month[:4]}", now=this_month(), years=years,
+                           link=lambda m: url_for("main.monthly_report", row_id=row_id, month=m, lang=lang))
+
+
+@bp.post("/students/<int:row_id>/report/share")
+@login_required("admin", "tutor")
+def monthly_report_share(row_id):
+    """Share the month with the student by WhatsApp (their language: the attendance and where to open the report);
+    marked "shared on" (Undo in the app's message)."""
+    from urllib.parse import quote
+    from .brand import brand
+    from .live import wa_number
+    from .monthly_report import mark_shared, message, report
+    from .tutor_pay import Rules, month_name
+    db = get_db()
+    tid = report_access(db, row_id)
+    month = report_month(request.form.get("month"))
+    rep = report(db, Rules.from_db(db, g.rate["idr_per_ntd"]), row_id, month, tid)
+    if rep is None:
+        abort(404)
+    lang = rep["person"].get("lang") if rep["person"].get("lang") in LANGS else "id"
+    app_url = (brand(db).get("app_url") or "").rstrip("/")
+    link = f"{app_url}{url_for('main.monthly_report', row_id=row_id, month=month)}" if app_url else None
+    text = message(rep, lang, f"{month_name(month, lang)} {month[:4]}", link)
+    log_id = mark_shared(db, g.user, row_id, month)
+    flash(t("mreport.shared_done", name=rep["person"]["name"]), f"undo:{log_id}")
+    number = wa_number(rep["person"].get("phone"))
+    return redirect(f"https://wa.me/{number}?text={quote(text)}" if number else f"https://wa.me/?text={quote(text)}")
+
+
+@bp.get("/students/reports")
+@login_required("admin", "tutor")
+def monthly_reports():
+    """Students → Monthly reports: every student with reported lessons in the month, open / share / shared on."""
+    from .monthly_report import month_list
+    from .tutor_pay import Rules, month_name, picker_years
+    from .tutor_pay_pages import this_month
+    db = get_db()
+    month = report_month(request.args.get("month"))
+    tid = my_tutor_id(db) if g.user["role"] == "tutor" else None
+    rows = month_list(db, Rules.from_db(db, g.rate["idr_per_ntd"]), month, tid)
+    only = request.args.get("show") == "unshared"
+    n_unshared = sum(1 for r in rows if not r["shared"])
+    if only:
+        rows = [r for r in rows if not r["shared"]]
+    return render_template("monthly_reports.html", rows=rows, month=month, only=only, n_unshared=n_unshared,
+                           label=f"{month_name(month, g.lang)} {month[:4]}", now=this_month(),
+                           years=picker_years({}, month, this_month()),
+                           link=lambda m: url_for("main.monthly_reports", month=m, show="unshared" if only else None))
+
+
+@bp.get("/my-reports")
+@login_required("student")
+def my_reports():
+    """The student's own monthly reports, newest first."""
+    from .monthly_report import last_shared, months_of
+    from .tutor_pay import month_name
+    db = get_db()
+    months = [{"month": m, "label": f"{month_name(m, g.lang)} {m[:4]}", "shared": last_shared(db, g.user["id"], m)}
+              for m in months_of(db, g.user["id"])]
+    return render_template("my_reports.html", months=months)
+
+
 def sched_day(les: dict) -> str:
     from .money import nice_date
     return nice_date(sched.local(les["start_utc"], les["tz"] or "+7").date().isoformat())
@@ -629,6 +739,8 @@ def undo_change(log_id):
         return redirect(url_for("main.settings", _anchor="brand"))
     if entity == "reminder":
         return redirect(url_for("pay.reminders_page"))
+    if entity == "monthly_report":
+        return redirect(url_for("main.monthly_reports"))
     if entity == "payment":
         return redirect(url_for("pay.payments_page"))
     if entity == "teaching_hours" and g.user["role"] == "tutor":

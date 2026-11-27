@@ -1,6 +1,6 @@
 # Milestone 8: Running the school (version 0.10)
 
-**Built:** 27 Nov 2026 · **Status:** built and checked on this PC; waiting for the owner's review.
+**Built:** 27 Nov 2026 · **Status:** done (owner, 27 Nov 2026).
 Plan approved by the owner (plan mode, 27 Nov 2026).
 
 ## What was built

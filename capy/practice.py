@@ -204,7 +204,7 @@ PRACTICE_HOURS = [  # (tutor no., weekday, from, until)
 def add_practice_extras(db, today: date) -> dict:
     """Lesson reports (topic, homework, notes; one shared), expenses and teaching hours for the practice data, each
     part once (also for practice data made before 0.10). Returns what was added."""
-    out = {"reports": 0, "expenses": 0, "hours": 0}
+    out = {"reports": 0, "expenses": 0, "hours": 0, "monthly": 0}
     tutors = [r["id"] for r in db.all("SELECT t.id FROM tutors t JOIN users u ON u.id = t.user_id "
                                       "WHERE u.is_practice = 1 ORDER BY t.id")]
     if not tutors:
@@ -241,6 +241,15 @@ def add_practice_extras(db, today: date) -> dict:
                                    "source": "app", "is_practice": 1, "created_at": now_utc(),
                                    "created_by": "practice"})
             out["expenses"] += 1
+    # 0.11: one practice student's monthly report already shared (the others still to share)
+    out["monthly"] = 0
+    andi = db.value("SELECT id FROM users WHERE is_practice = 1 AND name = 'Practice Student Andi'")
+    month = db.value("SELECT MAX(substr(l.day, 1, 7)) FROM lessons l JOIN students st ON st.id = l.student_id "
+                     "WHERE st.user_id = ? AND l.attendance IS NOT NULL", andi) if andi else None
+    if andi and month and not db.value("SELECT COUNT(*) FROM monthly_reports_shared WHERE person_id = ?", andi):
+        db.insert("monthly_reports_shared", {"person_id": andi, "month": month, "shared_at": now_utc(),
+                                             "shared_by": "practice"})
+        out["monthly"] = 1
     if not db.value(f"SELECT COUNT(*) FROM teaching_hours WHERE tutor_id IN ({','.join('?' for _ in tutors)})",
                     *tutors):
         for t, wd, start, end in PRACTICE_HOURS:
@@ -277,6 +286,7 @@ def remove_practice_data(db, user: dict) -> dict:
     db.run(f"DELETE FROM salary_payments WHERE tutor_id IN ({tutors})")
     db.run(f"DELETE FROM teaching_hours WHERE tutor_id IN ({tutors})")          # 0.10
     db.run(f"DELETE FROM reminders_sent WHERE person_id IN ({ids})")            # 0.9
+    db.run(f"DELETE FROM monthly_reports_shared WHERE person_id IN ({ids})")    # 0.11
     db.run("DELETE FROM expenses WHERE is_practice = 1")                       # 0.10: only the practice ones
     db.run(f"DELETE FROM lessons WHERE id IN ({lessons})")
     db.run(f"DELETE FROM slots WHERE student_id IN ({courses})")

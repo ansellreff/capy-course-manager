@@ -98,7 +98,7 @@ def test_one_person_two_courses_two_tutors(admin, client, app):
     add_course(admin, pid, t2, "Group")
     page = admin.get(f"/students/{pid}").data
     assert b"Tutor One" in page and b"Tutor Two" in page
-    assert admin.get("/students").data.count(b'href="/students/') == 1          # one person in the list
+    assert len(re.findall(rb'href="/students/\d+"', admin.get("/students").data)) == 1          # one person in the list
     # the second tutor sees the person, but only their own course
     sign_in_with_code(admin, client, f"/tutors/{t2}", "tutorpass2")
     mine = client.get(f"/students/{pid}").data

@@ -1231,6 +1231,11 @@ def undo(db, user, log_id) -> str | None:
         db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
         db.commit()
         return None
+    if last["entity"] == "monthly_report":          # a monthly report marked as shared: not shared again
+        db.run("DELETE FROM monthly_reports_shared WHERE id = ?", last["row_id"])
+        db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
+        db.commit()
+        return None
     if last["entity"] == "reminder":                # a reminder marked as sent: back on today's list
         db.run("DELETE FROM reminders_sent WHERE id = ?", last["row_id"])
         db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)

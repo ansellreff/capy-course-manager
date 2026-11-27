@@ -74,6 +74,9 @@ CREATE TABLE IF NOT EXISTS expense_categories (id {pk}, name TEXT NOT NULL, remo
 CREATE TABLE IF NOT EXISTS teaching_hours (
   id {pk}, tutor_id INTEGER NOT NULL REFERENCES tutors(id), weekday INTEGER NOT NULL, start_time TEXT NOT NULL,
   end_time TEXT NOT NULL, tz TEXT NOT NULL DEFAULT '+7', removed INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS monthly_reports_shared (
+  id {pk}, person_id INTEGER NOT NULL REFERENCES users(id), month TEXT NOT NULL, shared_at TEXT NOT NULL,
+  shared_by TEXT);
 CREATE TABLE IF NOT EXISTS login_failures (id {pk}, ip TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS login_failures_ip ON login_failures (ip, at);
 CREATE TABLE IF NOT EXISTS images (
@@ -110,7 +113,7 @@ STUDENT_COURSE_COLUMNS = ("id", "user_id", "tutor_id", "class_type", "subject", 
 # Tables in a backup / checkpoint, in an order that respects their links.
 BACKUP_TABLES = ("users", "tutors", "tutor_courses", "course_rates", "students", "slots", "lessons",
                  "payment_accounts", "payments", "payment_lessons", "pay_records", "salary_payments", "images",
-                 "reminders_sent", "expenses", "expense_categories", "teaching_hours", "rates", "change_log")
+                 "reminders_sent", "monthly_reports_shared", "expenses", "expense_categories", "teaching_hours", "rates", "change_log")
 # images: the brand logo (Settings → Brand), kept in the database so it works the same online; old ones stay for undo.
 # pay_records: the rows of a tutor's pay that are not app lessons (milestone 4): bonuses and corrections typed in the
 # app (source 'app'), and the rows of the Excel's tutor areas read by the import (source 'excel': lessons, bonuses,

@@ -35,9 +35,10 @@ PAGES += [("tutor_pay", "/tutor-pay"), ("tutor_month", f"/tutor-pay/1/{MONTH}"),
           ("invite", "/invite/4"), ("offline", "/offline"),
           ("fin_overview", "/money"), ("fin_overview_year", "/money?period=" + MONTH[:4]), ("fin_revenue", "/money/revenue"),
           ("fin_revenue_rows", "/money/revenue?view=rows"), ("fin_receivables", "/money/receivables?scope=all"), ("reminders", "/payments/reminders"),
-          ("fin_expenses", "/money/expenses"), ("fin_cash", "/money/cash"), ("account_edit", "/edit/account/1"), ("expense_form", "/edit/expense/new"), ("free_slots", "/schedule/free"),
+          ("fin_expenses", "/money/expenses"), ("fin_cash", "/money/cash"), ("account_edit", "/edit/account/1"), ("monthly_report", "/students/4/report"), ("monthly_reports", "/students/reports"), ("expense_form", "/edit/expense/new"), ("free_slots", "/schedule/free"),
           ("hours_form", "/edit/teaching_hours/new?tutor=1"), ("settings_form", "/edit/settings/1")]
-STUDENT_PAGES = [("student_home", "/"), ("my_lessons", "/my-lessons"), ("pay", "/pay")]
+STUDENT_PAGES = [("student_home", "/"), ("my_lessons", "/my-lessons"), ("pay", "/pay"), ("my_reports", "/my-reports"),
+                 ("my_report", "/students/4/report")]
 TUTOR_PAGES = [("tutor_home", "/"), ("my_pay", "/my-pay"), ("tutor_own_month", f"/tutor-pay/1/{MONTH}"),
                ("tutor_student", "/students/4"), ("tutor_students", "/students"), ("tutor_free", "/schedule/free"),
                ("tutor_profile", "/profile")]
@@ -181,6 +182,12 @@ def main(out):
                     for name, path in PAGES:
                         page.goto(BASE + path)
                         page.screenshot(path=os.path.join(out, f"{device}_{theme}_{name}.png"), full_page=True)
+                    if device == "pc" and theme == "light":            # the monthly report as it prints (A4)
+                        page.goto(BASE + "/students/4/report?lang=id")
+                        page.emulate_media(media="print")
+                        page.screenshot(path=os.path.join(out, "print_monthly_report_id.png"), full_page=True)
+                        page.pdf(path=os.path.join(out, "print_monthly_report_id.pdf"), format="A4")
+                        page.emulate_media(media="screen")
                     page.goto(BASE + "/tutor-pay")                         # the month chooser, open
                     page.click("details.month-picker > summary")
                     page.screenshot(path=os.path.join(out, f"{device}_{theme}_month_picker.png"), full_page=False)

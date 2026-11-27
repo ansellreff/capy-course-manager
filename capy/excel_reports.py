@@ -16,7 +16,7 @@ def reports(db, year: str, practice: bool = False) -> list[dict]:
     from .money import current_rate
     from .tutor_pay import Rules
     rows = db.all("SELECT l.id, l.day, l.attendance, l.sessions, l.topic, l.homework, l.report_shared_at, "
-                  "l.student_id, l.tutor_id, l.price, u.name AS student, tu.name AS tutor FROM lessons l "
+                  "l.student_id, l.tutor_id, l.price, u.name AS student, u.id AS person_id, tu.name AS tutor FROM lessons l "
                   "JOIN students st ON st.id = l.student_id JOIN users u ON u.id = st.user_id "
                   "LEFT JOIN tutors t ON t.id = l.tutor_id LEFT JOIN users tu ON tu.id = t.user_id "
                   "WHERE l.attendance IS NOT NULL AND l.day LIKE ? " +
@@ -29,8 +29,27 @@ def reports(db, year: str, practice: bool = False) -> list[dict]:
     return rows
 
 
+MONTH_COLS = (("Student", None), ("Month", None), ("Lessons", None), ("Present", None), ("Absent", None),
+              ("Excused", None), ("Sessions", None), ("Report shared on", None))
+MONTH_TITLE = "PER STUDENT PER MONTH (monthly reports)"
+
+
+def months(db, rows: list[dict]) -> list[dict]:
+    """The per student per month part (milestone 9): one line per student and month with a reported lesson, and when
+    that monthly report was shared (monthly_reports_shared). The counts are formulas in the sheet."""
+    out: dict = {}
+    for r in rows:
+        k = (r["person_id"], r["day"][:7])
+        out.setdefault(k, {"person_id": r["person_id"], "student": r["student"] or "", "month": r["day"][:7]})
+    for x in out.values():
+        found = db.value("SELECT MAX(shared_at) FROM monthly_reports_shared WHERE person_id = ? AND month = ?",
+                         x["person_id"], x["month"])
+        x["shared"] = found[:10] if found else None
+    return sorted(out.values(), key=lambda x: (x["student"].casefold(), x["month"]))
+
+
 def build(rows: list[dict], year: str, made: str, styles_xml: str, brand_rgb: tuple[str, str],
-          practice: bool = False) -> tuple[str, str, int]:
+          practice: bool = False, per_month: list[dict] | None = None) -> tuple[str, str, int]:
     """-> (sheet XML, styles XML, last row)."""
     st = Styles(styles_xml)
     dark, soft = brand_rgb
@@ -77,6 +96,38 @@ def build(rows: list[dict], year: str, made: str, styles_xml: str, brand_rgb: tu
         r += 1
         g.text(f"A{r}", "No lesson reported in the app this year yet.", s_note)
         g.merges.append(f"A{r}:{last_col}{r}")
+    # the per student per month part: COUNTIFS / SUMIFS on the lesson rows above (bounded to the rows in use)
+    if rows and per_month:
+        first, end = HEAD_ROW + 1, r
+        rng = lambda c: f"${c}${first}:${c}${end}"
+        s_section = st.get(size=12, bold=True, color=dark, fill=soft, border=None, bottom="medium")
+        s_month = st.get(h="center", v="top", fmt="mmm yyyy")
+        r += 3
+        g.text(f"A{r}", MONTH_TITLE, s_section)
+        for c in range(2, len(COLS) + 1):
+            g.blank(f"{col(c)}{r}", s_section)
+        g.merges.append(f"A{r}:{last_col}{r}")
+        r += 1
+        for i, (name, _w) in enumerate(MONTH_COLS, start=1):
+            g.text(f"{col(i)}{r}", name, s_head)
+        for x in per_month:
+            r += 1
+            y, m = int(x["month"][:4]), int(x["month"][5:7])
+            when = f'{rng("C")},$A{r},{rng("A")},">="&$B{r},{rng("A")},"<"&EDATE($B{r},1)'
+            mine = [z for z in rows if z["person_id"] == x["person_id"] and z["day"].startswith(x["month"])]
+            g.text(f"A{r}", x["student"], s_text)
+            g.formula(f"B{r}", f"DATE({y},{m},1)", serial(f"{x['month']}-01"), s_month)
+            g.formula(f"C{r}", f"COUNTIFS({when})", len(mine), s_count)
+            for c, word in zip("DEF", ("Present", "Absent", "Excused")):
+                key = word.lower()
+                g.formula(f"{c}{r}", f'COUNTIFS({when},{rng("E")},"{word}")',
+                          sum(1 for z in mine if z["attendance"] == key), s_count)
+            g.formula(f"G{r}", f'SUMIFS({rng("F")},{when},{rng("E")},"Present")',
+                      sum((z["sessions"] or 1) for z in mine if z["attendance"] == "present"), s_count)
+            if x["shared"]:
+                g.num(f"H{r}", serial(x["shared"]), s_day)
+            else:
+                g.blank(f"H{r}", s_center)
     last = r
     cols = "".join(f'<col min="{i}" max="{i}" width="{w}" customWidth="1"/>' for i, (_n, w) in enumerate(COLS, 1))
     merges = "".join(f'<mergeCell ref="{m}"/>' for m in g.merges)

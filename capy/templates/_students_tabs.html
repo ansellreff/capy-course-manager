@@ -1,0 +1,7 @@
+{#- The Students pages' own tabs (one place): the people, and the monthly reports (milestone 9). -#}
+{% macro students_tabs(here) -%}
+<nav class="chips finance-tabs" aria-label="{{ t('nav.students') }}">
+  <a class="chip" href="{{ url_for('main.students') }}"{% if here == 'people' %} aria-current="page"{% endif %}>{{ t('mreport.tab_people') if g.user.role == 'admin' else t('nav.my_students') }}</a>
+  <a class="chip" href="{{ url_for('main.monthly_reports') }}"{% if here == 'reports' %} aria-current="page"{% endif %}>{{ t('mreport.tab') }}</a>
+</nav>
+{%- endmacro %}

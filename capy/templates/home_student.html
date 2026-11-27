@@ -21,7 +21,7 @@
     {% include "_reply_buttons.html" %}
   </div>
   {% endfor %}
-  <p><a href="{{ url_for('main.my_lessons') }}">{{ t('home.all_my_lessons') }}</a></p>
+  <p><a href="{{ url_for('main.my_lessons') }}">{{ t('home.all_my_lessons') }}</a> · <a href="{{ url_for('main.my_reports') }}">{{ t('mreport.mine') }}</a></p>
   {% else %}
   <div class="empty"><strong>{{ t('my_lessons.none_title') }}</strong>{{ t('my_lessons.none_text') }}</div>
   {% endif %}

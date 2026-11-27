@@ -20,7 +20,7 @@
     <li><a href="#slip">Slip gaji (dua bahasa)</a></li><li><a href="#mypay">Gaji saya (tutor)</a></li>
     <li><a href="#who">Siapa melihat apa</a></li><li><a href="#brand">Merek: logo, nama, warna</a></li>
     <li><a href="#slip-layout">Tata letak slip gaji</a></li><li><a href="#install">Memasang di ponsel</a></li>
-    <li><a href="#selfcheck">Pemeriksaan otomatis harian</a></li><li><a href="#invite">Mengundang tutor dan siswa</a></li><li><a href="#money">Keuangan</a></li><li><a href="#reminders">Pengingat dan aturan pembayaran</a></li><li><a href="#share">Membagikan laporan les</a></li><li><a href="#expenses">Pengeluaran dan pendapatan bersih</a></li><li><a href="#free">Slot kosong dan beban mingguan</a></li>
+    <li><a href="#selfcheck">Pemeriksaan otomatis harian</a></li><li><a href="#invite">Mengundang tutor dan siswa</a></li><li><a href="#money">Keuangan</a></li><li><a href="#reminders">Pengingat dan aturan pembayaran</a></li><li><a href="#share">Membagikan laporan les</a></li><li><a href="#expenses">Pengeluaran dan pendapatan bersih</a></li><li><a href="#free">Slot kosong dan beban mingguan</a></li><li><a href="#monthly">Laporan bulanan siswa</a></li>
   </ol>
 </div>
 
@@ -52,7 +52,7 @@
     <li>Menambah: <em>Tambah siswa</em> (nama, kontak) → Pratinjau → Simpan; aplikasi lalu membuka <em>Tambah kursus</em>: tutor, mata pelajaran, jenis kelas, harga → Pratinjau → Simpan.</li>
     <li>Mengubah: buka siswa → <em>Ubah siswa</em> (orangnya) atau <em>Ubah kursus</em> (tutor, harga, status).</li>
     <li>Di Excel: siswa dan kursusnya ada di file Excel terbaru (Setup, daftar Students), diunduh di halaman <em>Data</em> (bagian 18).</li></ol>
-  <p><strong>Aturan:</strong> tidak ada yang dihapus: ubah status kursus menjadi <em>Berhenti</em>. Siswa yang semua kursusnya berhenti tidak bisa masuk. Kosongkan <em>mata pelajaran</em> untuk memakai kursus tutor (bila tutor punya satu), <em>harga</em> untuk memakai tarif kursus, dan <em>biaya admin</em> untuk mengikuti aturan di bagian 5.</p>
+  <p><strong>Aturan:</strong> tidak ada yang dihapus: ubah status kursus menjadi <em>Berhenti</em>. Siswa yang semua kursusnya berhenti tidak bisa masuk. Kosongkan <em>mata pelajaran</em> untuk memakai kursus tutor (bila tutor punya satu), <em>harga</em> untuk memakai tarif kursus, dan <em>biaya admin</em> untuk mengikuti aturan di bagian 5. Tab <em>Laporan bulanan</em> di sebelah daftar memuat bulan setiap siswa dalam satu halaman (bagian 36).</p>
   <p><strong>Contoh:</strong> siswa membayar 60.000 per sesi, bukan tarif biasa: ketik 60000 di <em>Harga per sesi</em>.</p>
 </div>
 
@@ -329,7 +329,7 @@
   <h2>33. Membagikan laporan les ke siswa</h2>
   <p><strong>Fungsinya:</strong> mengirim laporan les ke WhatsApp siswa (nomor di halaman siswa): tanggal, mata pelajaran, tutor, kehadiran, topik dan PR.</p>
   <p><strong>Caranya:</strong> buka les yang sudah dilaporkan → <em>Bagikan ke siswa (WhatsApp)</em> → WhatsApp terbuka dengan pesannya, ke nomor di halaman siswa → kirim.</p>
-  <p><strong>Aturan:</strong> tutor les itu dan Anda yang bisa membagikan. Catatan tutor tetap di dalam aplikasi. Les menampilkan "Dibagikan ke siswa" dengan waktunya, supaya tidak terkirim dua kali tanpa sengaja (bisa dibagikan lagi). Setiap les yang dilaporkan juga ada di Excel terbaru, sheet CAPY LESSON REPORTS (tanpa catatan).</p>
+  <p><strong>Aturan:</strong> tutor les itu dan Anda yang bisa membagikan. Catatan tutor tetap di dalam aplikasi. Les menampilkan "Dibagikan ke siswa" dengan waktunya, supaya tidak terkirim dua kali tanpa sengaja (bisa dibagikan lagi). Setiap les yang dilaporkan juga ada di Excel terbaru, sheet CAPY LESSON REPORTS (tanpa catatan). Untuk seluruh bulan sekaligus, pakai laporan bulanan (bagian 36).</p>
   <p><strong>Contoh:</strong> setelah les hari Selasa tutor melaporkannya (topik "Past tense", PR "Halaman 12") lalu menekan <em>Bagikan ke siswa</em>.</p>
 </div>
 
@@ -354,4 +354,16 @@
     <li>Jam sehat: <em>Pengaturan</em> → <em>Ubah data sekolah</em> → <em>Jam sehat per minggu</em> (mulai dari 30).</li></ol>
   <p><strong>Aturan:</strong> waktu kosong = jam mengajar dikurangi les minggu itu, potongan minimal 30 menit; "sampai" sama dengan atau sebelum "dari" berarti lewat tengah malam (mis. 22:00–01:00). Jam tampil dalam zona waktu Anda sendiri (Profil). Beban menghitung les minggu itu yang diajar tutor, juga sebagai pengganti; les yang dibatalkan tidak dihitung. Tidak ada yang diblokir: jadwal mingguan di luar jam mengajar, atau yang membuat tutor melebihi jam sehat, hanya mendapat catatan di pratinjaunya. Tutor hanya melihat kartunya sendiri, dan Beranda-nya menunjukkan minggunya ("Minggu ini: 6 dari 30 jam"). Di Excel terbaru: Setup BB5:BF105 (guru, hari, dari, sampai, zona waktu) dan AC26 (jam sehat); diketik di sana, masuk lagi pada impor berikutnya (untuk setiap guru di daftar itu, jam dari Excel menggantikan jam di aplikasi).</p>
   <p><strong>Contoh:</strong> seorang tutor mengajar Senin 14:00–20:00 dan punya les 16:00–17:00: <em>Slot kosong</em> menunjukkan Senin 14:00–16:00 dan 17:00–20:00, beban 1 dari 30 jam.</p>
+</div>
+
+<div class="card prose" id="monthly">
+  <h2>36. Laporan bulanan siswa</h2>
+  <p><strong>Fungsinya:</strong> satu halaman A4 per siswa dan bulan, dengan merek Anda (logo dan warna seperti di slip gaji), dalam bahasa Inggris atau Indonesia: kursus, kehadiran (hadir / tidak hadir / izin, sesi diajar), setiap les yang dilaporkan (tanggal, mata pelajaran, tutor, kehadiran, topik, PR) dan pembayaran bulan itu (pendapatan, dibayar, belum dibayar).</p>
+  <p><strong>Caranya:</strong></p>
+  <ol><li>Satu siswa: halamannya → <em>Laporan bulanan</em> → pilih bulan (‹ › atau kalender), bahasa, dan matikan <em>Tampilkan pembayaran</em> bila tidak ingin ditampilkan.</li>
+    <li><em>Cetak / simpan PDF</em> → di jendela cetak pilih <em>Simpan sebagai PDF</em> (atau printer), A4.</li>
+    <li><em>Bagikan (WhatsApp)</em>: pesan singkat dalam bahasa siswa (kehadiran bulan itu dan tempat membuka laporan) ke nomor di halaman siswa. Bulan itu ditandai "dibagikan pada"; <em>Batalkan</em> di pesan hijau.</li>
+    <li>Seluruh bulan: <em>Siswa</em> → <em>Laporan bulanan</em>: setiap siswa dengan les yang dilaporkan bulan itu, dengan <em>Buka</em> dan <em>Bagikan</em>; <em>Belum dibagikan</em> menunjukkan siapa yang tersisa.</li></ol>
+  <p><strong>Aturan:</strong> hanya les yang dilaporkan yang dihitung (hadir, tidak hadir, izin; yang dibatalkan tidak). Catatan tutor tetap di aplikasi. Pembayaran memakai kata dan aturan Keuangan. Tutor melihat siswanya sendiri dan hanya les yang ia ajar, tanpa pembayaran. Siswa melihat laporannya sendiri di <em>Laporan bulanan saya</em>. Di Excel terbaru: CAPY LESSON REPORTS, bagian "PER STUDENT PER MONTH" (rumus pada baris les, dan kapan laporan dibagikan).</p>
+  <p><strong>Contoh:</strong> tanggal 1 Des: <em>Siswa</em> → <em>Laporan bulanan</em> → November → <em>Belum dibagikan</em> → <em>Bagikan</em> untuk setiap siswa.</p>
 </div>{% endblock %}

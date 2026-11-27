@@ -6,12 +6,13 @@
     <h1>{{ p.name }} <span class="badge badge-{{ status }}">{{ t('status.' ~ status) }}</span>
       {% if p.is_practice %}<span class="badge badge-accent">{{ t('practice.badge') }}</span>{% endif %}</h1>
     <p class="muted">{{ p.level or '' }}</p></div>
-  {% if g.user.role == 'admin' %}
   <div class="btn-row">
+    <a class="btn" href="{{ url_for('main.monthly_report', row_id=p.id) }}">{{ t('mreport.button') }}</a>
+    {% if g.user.role == 'admin' %}
     <a class="btn" href="{{ url_for('main.edit', entity='student', row_id=p.id) }}">{{ t('student.edit') }}</a>
     <a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='course', student=p.id) }}">{{ t('course.add') }}</a>
+    {% endif %}
   </div>
-  {% endif %}
 </div>
 
 {% for c in courses %}

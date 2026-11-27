@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_month_picker.html" import month_picker with context %}
+{% from "_students_tabs.html" import students_tabs with context %}
+{#- Students → Monthly reports (milestone 9): every student with reported lessons in the month; open, share, shared on.
+    The one place for the whole month. -#}
+{% block title %}{{ t('mreport.tab') }} · {{ label }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ t('nav.students') if g.user.role == 'admin' else t('nav.my_students') }}</h1>
+    <p class="muted">{{ label }} · {{ t('mreport.list_intro') }}</p></div>
+</div>
+{{ students_tabs('reports') }}
+{{ month_picker(month, link, {}, years, now, label) }}
+<nav class="chips" aria-label="{{ t('mreport.filter') }}">
+  <a class="chip" href="{{ url_for('main.monthly_reports', month=month) }}"{% if not only %} aria-current="true"{% endif %}>{{ t('mreport.all_students') }}</a>
+  <a class="chip" href="{{ url_for('main.monthly_reports', month=month, show='unshared') }}"{% if only %} aria-current="true"{% endif %}>{{ t('mreport.not_shared', n=n_unshared) }}</a>
+</nav>
+<section class="card">
+  {% if rows %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('fin.student') }}</th><th class="num">{{ t('mreport.col_lessons') }}</th><th class="num">{{ t('attendance.present') }}</th><th class="num">{{ t('attendance.absent') }}</th><th class="num">{{ t('attendance.excused') }}</th><th>{{ t('mreport.col_shared') }}</th><th><span class="sr-only">{{ t('expenses.actions') }}</span></th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr><th scope="row" data-label="{{ t('fin.student') }}"><a href="{{ url_for('main.monthly_report', row_id=r.id, month=month) }}">{{ r.name }}</a>{% if r.is_practice %} <span class="badge badge-accent">{{ t('practice.badge') }}</span>{% endif %}</th>
+        <td class="num" data-label="{{ t('mreport.col_lessons') }}">{{ r.counts.lessons }}</td>
+        <td class="num" data-label="{{ t('attendance.present') }}">{{ r.counts.present }}</td>
+        <td class="num" data-label="{{ t('attendance.absent') }}">{{ r.counts.absent }}</td>
+        <td class="num" data-label="{{ t('attendance.excused') }}">{{ r.counts.excused }}</td>
+        <td data-label="{{ t('mreport.col_shared') }}">{% if r.shared %}<span class="badge badge-active">{{ local_time(r.shared.shared_at) }}</span>{% else %}<span class="badge">{{ t('mreport.not_yet') }}</span>{% endif %}</td>
+        <td><div class="btn-row nowrap">
+          <a class="btn" href="{{ url_for('main.monthly_report', row_id=r.id, month=month) }}">{{ t('mreport.open') }}</a>
+          <form method="post" action="{{ url_for('main.monthly_report_share', row_id=r.id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="month" value="{{ month }}">
+            <button class="btn{% if not r.shared %} btn-primary{% endif %}" type="submit">{{ t('mreport.share_short') }}</button></form></div></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}
+  <div class="empty"><strong>{{ t('mreport.none_title') }}</strong>{{ t('mreport.none_text') }}</div>
+  {% endif %}
+</section>
+{% endblock %}

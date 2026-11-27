@@ -2,6 +2,14 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
+## 0.11 · 28 Nov 2026 · Monthly student report
+- Monthly report: one A4 page per student and month, with your brand (logo and colour as on the salary slip), in English or Indonesian: the courses, attendance (present / absent / excused, sessions), every reported lesson (date, subject, tutor, attendance, topic, homework; the tutor's notes stay inside) and the month's payments (revenue, paid, outstanding; "Show payments" can hide them). Print / save as PDF.
+- Students → Monthly reports: every student with lessons reported in the month, with Open, Share (WhatsApp) and when it was shared; "Not shared yet" shows who is left. Undo after sharing.
+- On each student's page: Monthly report. A tutor sees their own students and only the lessons they taught, without payments.
+- Students: My monthly reports (in the menu), their own months.
+- In your Excel (the one updated file, Data page): CAPY LESSON REPORTS has a new part "PER STUDENT PER MONTH" (lessons, present, absent, excused, sessions as formulas on the lesson rows, and when the report was shared).
+- Practice data: monthly reports, one already shared.
+
 ## 0.10 · 27 Nov 2026 · Finance (one area, finance terms), operating expenses, free slots and weekly load
 - Money is now Finance: one area with one header (Month | Year and the period, kept when you change tabs) and five tabs: Overview, Revenue, Receivables, Expenses, Cash & accounts. Finance terms throughout: Revenue (was "students paid"), Tutor fees, Gross profit (was "CapyCourse kept"), Operating expenses, Net income, Cash received, Outstanding, Prepaid, Salaries payable; each line shows the RECORDS word it comes from.
 - Overview: four key figures and the income statement (Revenue − Tutor fees = Gross profit − Operating expenses = Net income), for a month or the 12 months of a year; the operating figures and the account balances. Every figure opens the tab that explains it.

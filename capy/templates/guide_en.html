@@ -20,7 +20,7 @@
     <li><a href="#slip">The salary slip (two languages)</a></li><li><a href="#mypay">My pay (tutors)</a></li>
     <li><a href="#who">Who sees what</a></li><li><a href="#brand">Brand: logo, names, colour</a></li>
     <li><a href="#slip-layout">Salary slip layout</a></li><li><a href="#install">Installing on the phone</a></li>
-    <li><a href="#selfcheck">The daily self-check</a></li><li><a href="#invite">Inviting tutors and students</a></li><li><a href="#money">Finance</a></li><li><a href="#reminders">Payment reminders and the payment rule</a></li><li><a href="#share">Sharing a lesson report</a></li><li><a href="#expenses">Expenses and net income</a></li><li><a href="#free">Free slots and weekly load</a></li>
+    <li><a href="#selfcheck">The daily self-check</a></li><li><a href="#invite">Inviting tutors and students</a></li><li><a href="#money">Finance</a></li><li><a href="#reminders">Payment reminders and the payment rule</a></li><li><a href="#share">Sharing a lesson report</a></li><li><a href="#expenses">Expenses and net income</a></li><li><a href="#free">Free slots and weekly load</a></li><li><a href="#monthly">Monthly student report</a></li>
   </ol>
 </div>
 
@@ -52,7 +52,7 @@
     <li>To add one: <em>Add student</em> (name, contact) → Preview → Save; the app then opens <em>Add course</em>: tutor, subject, class type, price → Preview → Save.</li>
     <li>To change one: open the student → <em>Edit student</em> (the person) or <em>Edit course</em> (tutor, prices, status).</li>
     <li>In Excel: the students and their courses are in the updated Excel file (Setup, Students list), downloaded on the <em>Data</em> page (part 18).</li></ol>
-  <p><strong>Rules:</strong> nothing is deleted: set a course's status to <em>Stopped</em>. A student whose courses are all stopped can't sign in. Leave the <em>subject</em> empty to use the tutor's course (when the tutor has one), the <em>price</em> empty to use the course rate, and the <em>admin fee</em> empty to follow the rules in part 5.</p>
+  <p><strong>Rules:</strong> nothing is deleted: set a course's status to <em>Stopped</em>. A student whose courses are all stopped can't sign in. Leave the <em>subject</em> empty to use the tutor's course (when the tutor has one), the <em>price</em> empty to use the course rate, and the <em>admin fee</em> empty to follow the rules in part 5. The tab <em>Monthly reports</em> next to the list holds each student's month on one page (part 36).</p>
   <p><strong>Example:</strong> a student pays 60,000 per session instead of the usual rate: type 60000 in <em>Price per session</em>.</p>
 </div>
 
@@ -329,7 +329,7 @@
   <h2>33. Sharing a lesson report with the student</h2>
   <p><strong>What it does:</strong> sends the report of a lesson to the student's WhatsApp (the number on the student's page): date, subject, tutor, attendance, topic and homework.</p>
   <p><strong>How:</strong> open the reported lesson → <em>Share with student (WhatsApp)</em> → WhatsApp opens with the message, to the phone number on the student's page → send.</p>
-  <p><strong>Rules:</strong> the tutor of that lesson and you can share it. The tutor's notes stay inside the app. The lesson shows "Shared with student" with the time, so it is not sent twice by accident (you can share again). Every reported lesson is also in the updated Excel, sheet CAPY LESSON REPORTS (without the notes).</p>
+  <p><strong>Rules:</strong> the tutor of that lesson and you can share it. The tutor's notes stay inside the app. The lesson shows "Shared with student" with the time, so it is not sent twice by accident (you can share again). Every reported lesson is also in the updated Excel, sheet CAPY LESSON REPORTS (without the notes). For the whole month at once, use the monthly report (part 36).</p>
   <p><strong>Example:</strong> after Tuesday's lesson the tutor reports it (topic "Past tense", homework "Page 12") and taps <em>Share with student</em>.</p>
 </div>
 
@@ -354,4 +354,16 @@
     <li>The healthy hours: <em>Settings</em> → <em>Edit school details</em> → <em>Healthy hours per week</em> (starts at 30).</li></ol>
   <p><strong>Rules:</strong> free times = the teaching hours minus that week's lessons, pieces of at least 30 minutes; "until" at or before "from" means past midnight (e.g. 22:00–01:00). Times show in your own time zone (Profile). The load counts the week's lessons the tutor teaches, also as a substitute; cancelled lessons do not count. Nothing is blocked: a weekly time outside the teaching hours, or one that brings the tutor over the healthy hours, only gets a note in its preview. A tutor sees only their own card, and their Home shows the week ("This week: 6 of 30 hours"). In the updated Excel: Setup BB5:BF105 (teacher, day, from, until, time zone) and AC26 (healthy hours); typed there, they come back with the next import (for each teacher in that list, the Excel's hours replace the app's).</p>
   <p><strong>Example:</strong> a tutor teaches on Monday 14:00–20:00 and has a lesson 16:00–17:00: <em>Free slots</em> shows Monday 14:00–16:00 and 17:00–20:00, load 1 of 30 hours.</p>
+</div>
+
+<div class="card prose" id="monthly">
+  <h2>36. Monthly student report</h2>
+  <p><strong>What it does:</strong> one A4 page per student and month, with your brand (logo and colour as on the salary slip), in English or Indonesian: the courses, attendance (present / absent / excused, sessions taught), every reported lesson (date, subject, tutor, attendance, topic, homework) and the month's payments (revenue, paid, outstanding).</p>
+  <p><strong>How:</strong></p>
+  <ol><li>One student: their page → <em>Monthly report</em> → choose the month (‹ › or the calendar), the language, and switch <em>Show payments</em> off if you do not want them on it.</li>
+    <li><em>Print / save as PDF</em> → in the print window choose <em>Save as PDF</em> (or your printer), A4.</li>
+    <li><em>Share (WhatsApp)</em>: a short message in the student's language (the month's attendance and where to open the report) to the phone on the student's page. The month is marked "shared on"; <em>Undo</em> in the green message.</li>
+    <li>The whole month: <em>Students</em> → <em>Monthly reports</em>: every student with lessons reported that month, with <em>Open</em> and <em>Share</em>; <em>Not shared yet</em> shows who is left.</li></ol>
+  <p><strong>Rules:</strong> only reported lessons count (present, absent, excused; cancelled ones do not). The tutor's notes stay inside the app. Payments use the Finance words and rules. A tutor sees their own students and only the lessons they taught, without payments. A student sees their own reports under <em>My monthly reports</em>. In the updated Excel: CAPY LESSON REPORTS, part "PER STUDENT PER MONTH" (formulas on the lesson rows, and when the report was shared).</p>
+  <p><strong>Example:</strong> on 1 Dec: <em>Students</em> → <em>Monthly reports</em> → November → <em>Not shared yet</em> → <em>Share</em> for each student.</p>
 </div>{% endblock %}

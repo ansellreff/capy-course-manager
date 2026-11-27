@@ -1021,7 +1021,7 @@ def export(db, source: str, out: str, practice: bool = False) -> dict:
             from . import schedule
             d = schedule.today_in("+7")
             sheet_xml, styles, last = xr.build(rows, str(year), f"{d.day} {d.strftime('%b %Y')}", styles, rgb,
-                                               practice)
+                                               practice, xr.months(db, rows))
             changed["xl/styles.xml"] = styles.encode("utf-8")
             (changed if part in z.namelist() else added)[part] = sheet_xml.encode("utf-8")
             report["reports_sheet"] = f"{xr.SHEET}: {len(rows)} lesson reports"
@@ -1503,6 +1503,15 @@ def check_reports_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str, p
         r += 1
     if sorted(got) != want:
         return [f"{xr.SHEET}: {len(got)} lesson reports, the app has {len(want)}"]
+    # the per student per month part (0.11): once per student and month, with its formulas
+    per = xr.months(db, xr.reports(db, year, practice))
+    title = next((int(ref[1:]) for ref in cells if ref.startswith("A") and text(ref) == xr.MONTH_TITLE), None)
+    if per:
+        if not title:
+            return [f"{xr.SHEET}: the part '{xr.MONTH_TITLE}' is missing"]
+        lines = [r for r in range(title + 2, title + 2 + len(per)) if "COUNTIFS" in cells.get(f"C{r}", "")]
+        if len(lines) != len(per) or [text(f"A{r}") for r in lines] != [x["student"] for x in per]:
+            return [f"{xr.SHEET}: {len(lines)} student-month lines, the app has {len(per)}"]
     return []
 
 

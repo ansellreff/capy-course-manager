@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_month_picker.html" import month_picker with context %}
+{#- The monthly student report (milestone 9): one A4 page in the slip's look (brand, logo place and size, colour from
+    the slip layout), in the language chosen (rt = text in that language). Print / save as PDF with the browser. -#}
+{% block title %}{{ rt('mreport.title') }} · {{ rep.person.name }} · {{ label }}{% endblock %}
+{% block content %}
+{%- set c = rep.counts -%}
+<div class="page-head no-print">
+  <div>{% if g.user.role == 'student' %}<a href="{{ url_for('main.my_reports') }}">← {{ t('mreport.mine') }}</a>
+    {% else %}<a href="{{ url_for('main.student', row_id=rep.person.id) }}">← {{ rep.person.name }}</a>
+      · <a href="{{ url_for('main.monthly_reports', month=month) }}">{{ t('mreport.tab') }}</a>{% endif %}
+    <h1>{{ t('mreport.title') }}</h1>
+    <p class="muted">{{ t('mreport.intro') }}</p></div>
+  <div class="btn-row">
+    <button class="btn btn-primary" type="button" data-print>{{ t('slip.print') }}</button>
+    {% if can_share %}
+    <form method="post" action="{{ url_for('main.monthly_report_share', row_id=rep.person.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="month" value="{{ month }}">
+      <button class="btn" type="submit">{{ t('mreport.share_again') if rep.shared else t('mreport.share') }}</button></form>
+    {% endif %}
+  </div>
+</div>
+<div class="report-controls no-print">
+  {{ month_picker(month, link, {}, years, now, label, this_label=t('tutorpay.this_month')) }}
+  <nav class="chips" aria-label="{{ t('slip.language') }}">
+    {% for code, name in langs.items() %}<a class="chip" href="{{ url_for('main.monthly_report', row_id=rep.person.id, month=month, lang=code, payments='0' if rep.money is not none and not show_money else none) }}"{% if lang == code %} aria-current="true"{% endif %}>{{ name }}</a>{% endfor %}
+    {% if rep.money is not none %}
+    <a class="chip" href="{{ url_for('main.monthly_report', row_id=rep.person.id, month=month, lang=lang, payments=none if not show_money else '0') }}"{% if show_money %} aria-current="true"{% endif %}>{{ t('mreport.show_payments') }}</a>
+    {% endif %}
+  </nav>
+  {% if rep.shared %}<p class="muted small">{{ t('mreport.shared_on', day=local_time(rep.shared.shared_at), who=rep.shared.shared_by) }}</p>{% endif %}
+</div>
+
+<article class="slip report{% if lay.color %} slip-brand{% endif %}">
+  <header class="slip-head logo-{{ lay.logo }} logo-{{ lay.logo_size }}">
+    <div class="slip-head-text">
+      <div class="slip-title">{{ rt('mreport.title') }}</div>
+      <div class="slip-school">{{ brand.school_name }}</div>
+      {% if brand.tagline %}<div class="slip-tagline">{{ brand.tagline }}</div>{% endif %}
+      {% if brand.contact_line %}<div class="slip-contact">{{ brand.contact_line }}</div>{% endif %}
+    </div>
+    {% if brand.logo and lay.logo != 'off' %}<img class="slip-logo" src="{{ url_for('main.brand_logo', image_id=brand.logo.id) }}" alt="{{ brand.school_name }}">{% endif %}
+  </header>
+
+  <div class="slip-pair">
+    <div><span class="slip-label">{{ rt('mreport.student') }}</span><span class="slip-value"><strong>{{ rep.person.name }}</strong>{% if rep.person.level %} · {{ rep.person.level }}{% endif %}</span></div>
+    <div><span class="slip-label">{{ rt('mreport.period') }}</span><span class="slip-value">{{ label }}</span></div>
+  </div>
+  <div class="slip-pair">
+    <div><span class="slip-label">{{ rt('mreport.courses') }}</span><span class="slip-value small-value">
+      {% for co in rep.courses %}{{ co.subject or '—' }}{% if co.class_type %} {{ co.class_type }}{% endif %}{% if co.tutor_name %} · {{ co.tutor_name }}{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</span></div>
+    <div><span class="slip-label">{{ rt('mreport.attendance') }}</span><span class="slip-value small-value">
+      {{ rt('mreport.counts', present=c.present, absent=c.absent, excused=c.excused) }}<br>{{ rt('mreport.sessions', n=num(c.sessions)) }}</span></div>
+  </div>
+
+  <div class="slip-table-wrap">
+    <table class="slip-table report-table">
+      <colgroup><col class="c-day"><col class="c-subject"><col class="c-att"><col class="c-topic"><col class="c-hw"></colgroup>
+      <thead><tr><th>{{ rt('mreport.col_day') }}</th><th>{{ rt('mreport.col_subject') }}</th><th>{{ rt('mreport.col_attendance') }}</th><th>{{ rt('mreport.col_topic') }}</th><th>{{ rt('mreport.col_homework') }}</th></tr></thead>
+      <tbody>{% for les in rep.lessons %}
+        <tr><td class="center">{{ nice_date(les.day) }}</td>
+          <td>{{ les.subject_used or '—' }}{% if les.tutor_name %}<div class="small">{{ les.tutor_name }}</div>{% endif %}</td>
+          <td class="center{% if les.attendance != 'present' %} report-absent{% endif %}">{{ rt('attendance.' ~ les.attendance) }}{% if les.attendance == 'present' and (les.sessions or 1) != 1 %} · {{ les.sessions }}×{% endif %}</td>
+          <td>{{ les.topic or '—' }}</td><td>{{ les.homework or '—' }}</td></tr>
+      {% else %}
+        <tr><td colspan="5" class="center">{{ rt('mreport.no_lessons') }}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+
+  {% if show_money %}
+  <div class="slip-pair report-money">
+    <div><span class="slip-label">{{ rt('fin.line.billed') }}</span><span class="slip-value">{{ fmt(rep.money.billed, 'IDR', lang) }}</span></div>
+    <div class="report-money-right">
+      <span class="slip-label">{{ rt('fin.paid') }}</span><span class="slip-value">{{ fmt(rep.money.paid, 'IDR', lang) }}</span>
+      <span class="slip-label">{{ rt('fin.line.owed') }}</span><span class="slip-value{% if rep.money.owed > 0 %} slip-status-unpaid{% endif %}"><strong>{{ fmt(rep.money.owed, 'IDR', lang) }}</strong></span></div>
+  </div>
+  {% endif %}
+  <p class="slip-footer">{{ rt('mreport.footer', school=brand.school_name) }}</p>
+</article>
+{% endblock %}

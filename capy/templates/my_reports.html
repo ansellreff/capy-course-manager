@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{#- A student's own monthly reports (milestone 9), newest first. -#}
+{% block title %}{{ t('mreport.mine') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('mreport.mine') }}</h1><p class="muted">{{ t('mreport.mine_intro') }}</p></div></div>
+<section class="card">
+  {% if months %}
+  <ul class="plain-list">{% for m in months %}
+    <li><a href="{{ url_for('main.monthly_report', row_id=g.user.id, month=m.month) }}"><strong>{{ m.label }}</strong></a>
+      {% if m.shared %}<span class="muted small">{{ t('mreport.sent_to_you', day=local_time(m.shared.shared_at)) }}</span>{% endif %}</li>
+  {% endfor %}</ul>
+  {% else %}<div class="empty"><strong>{{ t('mreport.none_title') }}</strong>{{ t('mreport.mine_none') }}</div>{% endif %}
+</section>
+{% endblock %}
