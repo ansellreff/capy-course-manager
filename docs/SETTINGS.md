@@ -26,3 +26,6 @@
 | CRON_SECRET | Vercel → Settings → Environment Variables (once online) | Lets Vercel's daily timer run the self-check | none |
 | Payment rule, after (days) | Settings → Payment settings (Excel Setup AC23, AC24) | When lessons are still owed: keep teaching / warn / pause lessons, after 3 / 7 / 14 / 30 days | Warn, 7 days |
 | Payment reminders | Settings → Payment settings (Excel Setup AC25) | Which reminders are on: 3 days before, on the day, 3 / 7 / 14 days late | all on |
+| Healthy hours per week | Settings → School details (Excel Setup AC26) | The weekly load's limit for every tutor (Free slots, notes on a weekly time) | 30 |
+| Expense categories | Settings → Expense categories (a list; Excel CAPY EXPENSES column J) | The choices for an expense | Rent, Internet & phone, Teaching materials, Marketing, Transport, Bank fees, Other |
+| Teaching hours | Tutor page / the tutor's Profile (Excel Setup BB5:BF105) | When each tutor can teach: free slots come from them | none |

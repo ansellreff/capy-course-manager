@@ -11,7 +11,7 @@ One at a time; after each one the owner reviews before the next starts.
 | 5 | [Ready for real use](M05_GOING_LIVE.md): safer sign-in, install to the home screen, daily self-check, invitations; going online on hold (owner) | 0.7 (1.0 when online) | Local part done (owner, 27 Nov 2026); going online on hold |
 | 6 | [Money overview](M06_MONEY.md): this month, year, per student, who still owes, per account; sheet CAPY BILLED MONEY in the Excel; checked against RECORDS 114–117 | 0.8 | Done (owner reviews, 27 Nov 2026) |
 | 7 | [Messages by WhatsApp](M07_MESSAGES.md): payment reminders (3 days before / on the day / 3, 7, 14 days late) and a payment rule (keep teaching / warn / pause lessons); share a lesson report with the student; CAPY LESSON REPORTS in the Excel | 0.9 | Built, waiting for review |
-| 8 | Running the school: operating expenses and net income (a new typed block in the Excel copy); free slots and each tutor's weekly load | 0.10 | Planned |
+| 8 | [Running the school](M08_RUNNING_THE_SCHOOL.md): operating expenses and net income (typed sheet CAPY EXPENSES, CAPY BILLED MONEY part 8); teaching hours, free slots and each tutor's weekly load (Setup BB:BF, AC26) | 0.10 | Built, waiting for review |
 | 9 | Students: monthly student report (print / PDF, shared with the student); public sign-up form for new students | 0.11 | Planned |
 | 10 | Learning: materials, tasks and a syllabus per course | 0.12 | Planned |
 | 11 | Google: Google sign-in, Google Calendar (after going online) | — | Planned |

@@ -50,6 +50,9 @@ TEXTS = {
     "overdue": "Students over the payment rule's days: {n}", "days_late": "{n} days late",
     "stages": {"before": "3 days before", "day": "On the day", "late3": "3 days late", "late7": "7 days late",
                "late14": "14 days late", "manual": "Reminded now"},
+    "s_expenses": "8 · EXPENSES AND NET INCOME (sheet CAPY EXPENSES)",
+    "kept_again": "CapyCourse kept IDR (line above)", "expenses": "Expenses IDR", "net_income": "Net income IDR",
+    "per_category": "Expenses per category IDR", "no_expenses": "No expense typed this year yet.",
     "months": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
     "lines": {"billed": "Students paid IDR (billed)", "pay": "Teachers' pay IDR (bonuses included)",
               "bonus": "of which bonuses IDR", "kept": "CapyCourse kept IDR (admin fees minus bonuses)",
@@ -230,8 +233,11 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
     table = numbers["year_money"]["table"]
     months = numbers["year_money"]["months"]
     lines = list(MONTH_LINES) + ["received", "owed"]
+    kept_row = None
     for key in lines:
         r += 1
+        if key == "kept":
+            kept_row = r
         bold = key == "kept"
         g.text(f"A{r}", tx["lines"][key], s_label_b if bold else s_label)
         style = s_count if key in COUNTS else (s_money_b if bold else s_money)
@@ -388,6 +394,54 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
         r += 1
         g.text(f"A{r}", x["name"], s_label)
         g.text(f"B{r}", tx["days_late"].format(n=x["days"]), s_label)
+
+    # 8. expenses and net income (0.10): formulas on the typed sheet CAPY EXPENSES (Amount IDR in G, date in A)
+    ex = numbers.get("expenses")
+    if ex is not None:
+        from .excel_expenses import ref as xref
+        r += 2
+        band(r, tx["s_expenses"], s_section, 22)
+        r += 1
+        g.text(f"A{r}", tx["line"], s_head_l)
+        for m in range(1, 13):
+            g.text(f"{col(m + 1)}{r}", tx["months"][m - 1], s_head)
+        g.text(f"N{r}", tx["total"], s_head)
+        r += 1
+        k_row, e_row = r, r + 1
+        g.text(f"A{r}", tx["kept_again"], s_label)
+        for m in range(1, 13):
+            c = col(m + 1)
+            g.formula(f"{c}{r}", f"{c}{kept_row}", table[months[m - 1]]["kept"], s_money)
+        g.formula(f"N{r}", f"SUM(B{r}:M{r})", sum(table[mm]["kept"] for mm in months), s_money_b)
+        r += 1
+        g.text(f"A{r}", tx["expenses"], s_label)
+        for m in range(1, 13):
+            d = month_date(m)
+            g.formula(f"{col(m + 1)}{r}", f'SUMIFS({xref("G")},{xref("A")},">="&{d},{xref("A")},"<"&EDATE({d},1))',
+                      ex["spent"][months[m - 1]], s_money)
+        g.formula(f"N{r}", f"SUM(B{r}:M{r})", ex["total"], s_money_b)
+        r += 1
+        g.text(f"A{r}", tx["net_income"], s_tot_l)
+        for m in range(1, 13):
+            c = col(m + 1)
+            g.formula(f"{c}{r}", f"{c}{k_row}-{c}{e_row}", ex["net"][months[m - 1]], s_tot_m)
+        g.formula(f"N{r}", f"SUM(B{r}:M{r})", ex["net_total"], s_tot_m)
+        r += 2
+        g.text(f"A{r}", tx["per_category"], s_head_l)
+        for m in range(1, 13):
+            g.text(f"{col(m + 1)}{r}", tx["months"][m - 1], s_head)
+        g.text(f"N{r}", tx["total"], s_head)
+        if not ex["categories"]:
+            r += 1
+            g.text(f"A{r}", tx["no_expenses"], s_app)
+        for name, c in ex["categories"]:
+            r += 1
+            g.text(f"A{r}", name, s_label)
+            for m in range(1, 13):
+                d = month_date(m)
+                g.formula(f"{col(m + 1)}{r}", f'SUMIFS({xref("G")},{xref("B")},$A{r},{xref("A")},">="&{d},'
+                                              f'{xref("A")},"<"&EDATE({d},1))', c[months[m - 1]], s_money)
+            g.formula(f"N{r}", f"SUM(B{r}:M{r})", c["total"], s_money_b)
     last = r
 
     widths = {1: 54, 14: 16}                      # column A: the longest line name fits

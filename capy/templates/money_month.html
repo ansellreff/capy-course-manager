@@ -29,6 +29,8 @@
       <dt>{{ t('money.line.pay') }}</dt><dd class="amount">{{ fmt(mm.pay, 'IDR', g.lang) }}</dd>
       <dt>{{ t('money.line.bonus') }}</dt><dd class="amount">{{ fmt(mm.bonus, 'IDR', g.lang) }}</dd>
       <dt><strong>{{ t('money.line.kept') }}</strong></dt><dd class="amount"><strong>{{ fmt(mm.kept, 'IDR', g.lang) }}</strong></dd>
+      <dt><a href="{{ url_for('money.expenses', month=month) }}">{{ t('money.line.expenses') }}</a></dt><dd class="amount">{{ fmt(ex.total, 'IDR', g.lang) }}</dd>
+      <dt><strong>{{ t('money.line.net') }}</strong></dt><dd class="amount{% if ex.net < 0 %} warn-text{% endif %}"><strong>{{ fmt(ex.net, 'IDR', g.lang) }}</strong></dd>
       <dt>{{ t('money.line.sessions') }}</dt><dd>{{ num(mm.sessions) }}</dd>
       <dt>{{ t('money.line.tutors') }}</dt><dd>{{ mm.tutors }}</dd>
       <dt>{{ t('money.line.students') }}</dt><dd>{{ mm.students }}</dd>

@@ -34,10 +34,13 @@ PAGES += [("tutor_pay", "/tutor-pay"), ("tutor_month", f"/tutor-pay/1/{MONTH}"),
           ("brand_form", "/edit/brand/1"), ("logo", "/settings/logo"), ("slip_designer", "/edit/slip_layout/1"),
           ("invite", "/invite/4"), ("offline", "/offline"),
           ("money", "/money"), ("money_year", "/money/year"), ("money_students", "/money/students?month=" + MONTH),
-          ("money_owing", "/money/owing"), ("reminders", "/payments/reminders")]
+          ("money_owing", "/money/owing"), ("reminders", "/payments/reminders"),
+          ("expenses", "/money/expenses"), ("expense_form", "/edit/expense/new"), ("free_slots", "/schedule/free"),
+          ("hours_form", "/edit/teaching_hours/new?tutor=1"), ("settings_form", "/edit/settings/1")]
 STUDENT_PAGES = [("student_home", "/"), ("my_lessons", "/my-lessons"), ("pay", "/pay")]
 TUTOR_PAGES = [("tutor_home", "/"), ("my_pay", "/my-pay"), ("tutor_own_month", f"/tutor-pay/1/{MONTH}"),
-               ("tutor_student", "/students/4"), ("tutor_students", "/students")]
+               ("tutor_student", "/students/4"), ("tutor_students", "/students"), ("tutor_free", "/schedule/free"),
+               ("tutor_profile", "/profile")]
 
 
 def make_png(width: int, height: int) -> bytes:
@@ -134,6 +137,20 @@ def seed(app):
         im.save(buf, "PNG")
         db.set_setting("logo_id", add_logo(db, buf.getvalue(), "Test Owner"))
         db.set_setting("tagline", "English and Mandarin lessons (made-up)")
+        # 0.10: made-up expenses and teaching hours
+        from capy.expenses import ensure_categories
+        ensure_categories(db)
+        for what, cat, amount, acc in (("Room rent (made-up)", "Rent", 1500000, "Capycourse IDR (test account 1)"),
+                                       ("Printer paper (made-up)", "Teaching materials", 75000, None),
+                                       ("Books from Taiwan (made-up)", "Teaching materials", 800,
+                                        "Capycourse NTD (test account 2)")):
+            db.insert("expenses", {"day": today, "category": cat, "what": what, "amount": amount, "paid_from": acc,
+                                   "removed": 0, "source": "app", "created_by": "Test Owner"})
+        for tid, wd, a, b, tz in ((1, 0, "14:00", "20:00", "+7"), (1, 3, "13:00", "19:00", "+7"),
+                                  (1, 5, "09:00", "12:00", "+7"), (2, 1, "17:00", "21:00", "+8"),
+                                  (2, 4, "08:00", "12:00", "+8")):
+            db.insert("teaching_hours", {"tutor_id": tid, "weekday": wd, "start_time": a, "end_time": b, "tz": tz,
+                                         "removed": 0})
         db.commit()
 
 

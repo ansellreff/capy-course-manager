@@ -1,0 +1,48 @@
+# Milestone 8: Running the school (version 0.10)
+
+**Built:** 27 Nov 2026 · **Status:** built and checked on this PC; waiting for the owner's review.
+Plan approved by the owner (plan mode, 27 Nov 2026).
+
+## What was built
+
+- **Expenses** (Money → Expenses, admin only; `capy/expenses.py`, entity `Expense`):
+  - the month's list (date, category, what for, amount, paid from, note), per category, total;
+  - Add / Edit / Remove (hidden, Undo); month picker;
+  - an NTD account means the amount is in NTD (shown with its rupiah);
+  - categories: Settings → Expense categories (list: add, edit, remove; a new name follows its expenses); starting
+    list Rent, Internet & phone, Teaching materials, Marketing, Transport, Bank fees, Other.
+- **Net income** = CapyCourse kept (RECORDS rule) − expenses: on This month, Year (with expenses per category) and
+  Expenses; red below 0.
+- **Teaching hours** (entity `TeachingHours`, `capy/free_slots.py`): on the tutor page (admin) and the tutor's own
+  Profile (one shared part `_teaching_hours.html`); day, from, until (past midnight allowed), time zone.
+- **Free slots** (Schedule → Free slots, `/schedule/free`): per tutor the load ("24 of 30 hours", meter green /
+  orange / red) and the free times still ahead (teaching hours − that week's lessons, ≥ 30 minutes); week picker,
+  subject filter; a tutor sees only their own card; the tutor's Home shows this week's hours.
+- **Healthy hours per week** (Settings → School details, 30 to start, 1–80).
+- **Notes on a weekly time** (preview, never a stop): outside the tutor's teaching hours; over the healthy hours.
+- **The one Excel copy:**
+  - new typed sheet **CAPY EXPENSES** (`capy/excel_expenses.py`): blue typed columns A:F, grey Amount IDR (formula,
+    NTD × Setup AC16) and Entered by ("App · … · expense #id"); dropdowns for category (list in J) and account
+    (Setup AV6:AV25); 500 rows; rows typed in Excel come into the app on import, never twice;
+  - **CAPY BILLED MONEY part 8**: kept, expenses, net income per month and expenses per category (formulas);
+  - Setup **BB5:BF105** teaching hours (teacher, day, from, until, time zone) and **AC26** healthy hours, read back on
+    import (for each teacher in the block the Excel's hours replace the app's);
+  - the check covers all of it (`check_expenses_sheet`, part 8 lines, the hours block, AC26).
+
+## How to check it (acceptance checklist)
+
+- [ ] Money → Expenses → Add expense → Save; Edit; Remove; Undo. This month shows Expenses and Net income.
+- [ ] Settings → Expense categories: rename one; its expenses follow.
+- [ ] A tutor's page → Teaching hours → Add; Schedule → Free slots shows the free times and the load.
+- [ ] A student's weekly time outside those hours: the preview shows a note.
+- [ ] Data → Download updated Excel: sheet CAPY EXPENSES, CAPY BILLED MONEY part 8, Setup BB:BF and AC26.
+
+## What was checked
+
+- 105 automatic tests pass (10 new: add / edit / remove / undo with net income; NTD account; admin only; categories;
+  the Excel copy with CAPY EXPENSES, part 8, AC26, a copy of a copy, an expense typed in Excel imported once; free
+  times minus lessons, past midnight, another time zone, a substitute, a cancelled lesson; over the healthy hours
+  and the slot notes; a tutor's own hours and card only; same start and end refused; hours to the Excel and back).
+- The owner's workbook: `update_excel.bat` CHECK OK; Money / Expenses / Year / Free slots with the real data in
+  ≤ 0.09 s.
+- CAPY EXPENSES and CAPY BILLED MONEY drawn from a made-up copy and looked at; screenshots PC / phone, light / dark.

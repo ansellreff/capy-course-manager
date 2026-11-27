@@ -21,7 +21,8 @@ STATUSES = ("active", "break", "stopped")
 class Field:
     # small fixed choices are shown as chips (tap one) instead of a dropdown: UI pattern U3 (REFERENCE_STUDY §6)
     CHIPS = {"price_currency", "currency", "status", "class_type", "minutes", "weekday", "tz", "attendance",
-             "sessions", "pay_status", "brand_color", "slip_logo", "slip_logo_size", "payment_rule", "rule_days"}
+             "sessions", "pay_status", "brand_color", "slip_logo", "slip_logo_size", "payment_rule", "rule_days",
+             "category"}
 
     def __init__(self, name, kind="text", required=False, options=None, currency_field=None, help=None, cast=None,
                  secret=False):
@@ -300,17 +301,25 @@ class Rate:
 class Settings:
     """School details (Excel Setup AC6-AC10, AC18): one record, id 1. The school's name is part of the Brand."""
     key, list_endpoint = "settings", "main.settings"
-    NAMES = ("admin_fee_default", "start_date", "slip_footer", "slip_footer_en", "signed_by")
+    NAMES = ("admin_fee_default", "start_date", "slip_footer", "slip_footer_en", "signed_by", "healthy_hours")
     DEFAULTS = {"school_name": "Capy Course", "admin_fee_default": 5000,
                 "slip_footer": "Terima kasih telah mengajar bersama Capy Course!",
                 "slip_footer_en": "Thank you for teaching with Capy Course!", "noshow_hours": 0,
-                "app_name": "Capy Course", "brand_color": "blue"}
-    NUMBERS = ("admin_fee_default", "noshow_hours")
+                "app_name": "Capy Course", "brand_color": "blue", "healthy_hours": 30}
+    NUMBERS = ("admin_fee_default", "noshow_hours", "healthy_hours")
 
     def fields(self, db):
         return [Field("admin_fee_default", "money", required=True, help="help.admin_fee_default"),
                 Field("start_date", "date"), Field("slip_footer", help="help.slip_footer"),
-                Field("slip_footer_en", help="help.slip_footer_en"), Field("signed_by")]
+                Field("slip_footer_en", help="help.slip_footer_en"), Field("signed_by"),
+                # 0.10: the weekly load's limit, one number for every tutor (Excel Setup AC26)
+                Field("healthy_hours", "number", required=True, help="help.healthy_hours")]
+
+    def check(self, db, v) -> dict:
+        h = v.get("healthy_hours")
+        if "healthy_hours" in v and not (isinstance(h, int) and 1 <= h <= 80):
+            return {"healthy_hours": "form.hours_range"}
+        return {}
 
     def all_values(self, db) -> dict:
         """Every school setting, also the name (Brand): what the slip and the Excel copy read."""
@@ -536,6 +545,19 @@ class Slot:
         db.run(f"DELETE FROM lessons WHERE slot_id = ? AND {schedule.UNTOUCHED}", row_id)
         db.run("UPDATE lessons SET slot_id = NULL WHERE slot_id = ?", row_id)
         db.run("DELETE FROM slots WHERE id = ?", row_id)
+
+    review_template = "_slot_review.html"
+
+    def review(self, db, values, row_id=None) -> dict | None:
+        """0.10: a note (never a stop) when the time is outside the tutor's teaching hours or over the healthy
+        hours per week."""
+        from .free_slots import slot_notes
+        sid, day, start = values.get("student_id"), values.get("weekday"), values.get("start_time")
+        if not (sid and str(sid).isdigit() and day is not None and start and values.get("minutes")):
+            return None
+        tid = db.value("SELECT tutor_id FROM students WHERE id = ?", int(sid))
+        notes = slot_notes(db, tid, int(day), start, int(values["minutes"]), values.get("tz") or "+7", row_id)
+        return {"notes": notes} if notes else None
 
     def title(self, v):
         return f"{t('day.' + str(v.get('weekday')))} {v.get('start_time') or ''}"
@@ -936,6 +958,192 @@ class LessonPay:
         return url_for("main.lesson", row_id=row_id)
 
 
+# ---------------------------------------------------------------- running the school (milestone 8, version 0.10)
+
+def category_options(db):
+    from .expenses import categories
+    return [(c["name"], c["name"]) for c in categories(db)]
+
+
+class Expense:
+    """An operating expense (Money → Expenses; Excel sheet CAPY EXPENSES): day, category, what for, amount, paid
+    from (an NTD account: the amount is in NTD), note. Removing one hides it (Undo brings it back)."""
+    key, list_endpoint = "expense", "money.expenses"
+    REMOVE_TABLE = "expenses"
+    review_template = "_expense_review.html"
+
+    def fields(self, db):
+        return [Field("day", "date", required=True), Field("category", "select", required=True,
+                                                            options=category_options),
+                Field("what", required=True, help="help.expense_what"),
+                Field("amount", "money", required=True, help="help.expense_amount"),
+                Field("paid_from", "select", options=account_names, help="help.expense_paid_from"),
+                Field("note", "textarea")]
+
+    def load(self, db, row_id):
+        r = db.one("SELECT * FROM expenses WHERE id = ? AND COALESCE(removed, 0) = 0", row_id)
+        return {f.name: r.get(f.name) for f in self.fields(db)} if r else None
+
+    def blank(self, db):
+        from flask import g, request
+        return {"day": day_in_month(request.args.get("month")) if request.args.get("month")
+                else schedule.today_in(getattr(g, "tz", "+7")).isoformat()}
+
+    def check(self, db, v) -> dict:
+        return {"amount": "form.amount_positive"} if (v.get("amount") or 0) <= 0 else {}
+
+    def review(self, db, values, row_id=None) -> dict | None:
+        """An NTD account: the amount is in NTD, shown with its rupiah."""
+        from flask import g
+        from .expenses import account_currency, currency_of, idr
+        if not values.get("amount"):
+            return None
+        cur = account_currency(db)
+        if currency_of(values, cur) != "NTD":
+            return None
+        return {"ntd": values["amount"], "idr": idr(values, cur, g.rate["idr_per_ntd"])}
+
+    def save(self, db, row_id, v):
+        from flask import g
+        if row_id is None:
+            return db.insert("expenses", {**v, "removed": 0, "source": "app", "created_at": now_utc(),
+                                          "created_by": g.user["name"]})
+        db.update("expenses", row_id, dict(v))
+        return row_id
+
+    def undo_new(self, db, row_id):
+        db.run("DELETE FROM expenses WHERE id = ? AND source = 'app'", row_id)
+        db.run("UPDATE expenses SET removed = 1 WHERE id = ?", row_id)      # one that came from the Excel
+
+    def title(self, v):
+        return f"{t('entity.expense').capitalize()} · {v.get('what') or ''}"
+
+    def back(self, db, row_id, v):
+        return url_for("money.expenses", month=(v.get("day") or "")[:7] or None)
+
+
+class ExpenseCategory:
+    """One expense category (Settings → Expense categories). Renaming it renames it on its expenses too."""
+    key, list_endpoint = "expense_category", "main.settings"
+    REMOVE_TABLE = "expense_categories"
+
+    def fields(self, db):
+        return [Field("name", required=True, help="help.category_name")]
+
+    def load(self, db, row_id):
+        r = db.one("SELECT name FROM expense_categories WHERE id = ? AND COALESCE(removed, 0) = 0", row_id)
+        return dict(r) if r else None
+
+    def blank(self, db):
+        return {}
+
+    def check(self, db, v) -> dict:
+        from flask import request
+        same = db.value("SELECT id FROM expense_categories WHERE lower(name) = ? AND COALESCE(removed, 0) = 0",
+                        (v.get("name") or "").lower())
+        return {"name": "form.category_exists"} if same and str(same) != request.form.get("row_id", "") else {}
+
+    def save(self, db, row_id, v):
+        if row_id is None:
+            return db.insert("expense_categories", {"name": v["name"], "removed": 0})
+        old = db.value("SELECT name FROM expense_categories WHERE id = ?", row_id)
+        db.update("expense_categories", row_id, {"name": v["name"]})
+        if old and old != v["name"]:
+            db.run("UPDATE expenses SET category = ? WHERE category = ?", v["name"], old)
+        return row_id
+
+    def undo_new(self, db, row_id):
+        db.run("DELETE FROM expense_categories WHERE id = ?", row_id)
+
+    def title(self, v):
+        return v.get("name") or ""
+
+    def back(self, db, row_id, v):
+        return url_for("main.settings", _anchor="categories")
+
+
+def end_time_check(v) -> dict:
+    return {"end_time": "form.same_times"} if v.get("start_time") and v.get("start_time") == v.get("end_time") \
+        else {}
+
+
+class TeachingHours:
+    """The times a tutor can teach (day, from, to, time zone); 'to' at or before 'from' = past midnight. The admin
+    tutor sets them for everyone, a tutor their own (tutor page / Profile). Free slots and the weekly load come from
+    them (free_slots)."""
+    key, list_endpoint = "teaching_hours", "main.free_slots"
+    REMOVE_TABLE = "teaching_hours"
+
+    def fields(self, db):
+        return [Field("tutor_id", "select", required=True, options=tutor_options),
+                Field("weekday", "select", required=True, options=weekday_options, cast=int),
+                Field("start_time", "time", required=True, help="help.hours_from"),
+                Field("end_time", "time", required=True, help="help.hours_to"),
+                Field("tz", "select", required=True, options=tz_options)]
+
+    def load(self, db, row_id):
+        r = db.one("SELECT * FROM teaching_hours WHERE id = ? AND COALESCE(removed, 0) = 0", row_id)
+        return {f.name: _as_text_ids(r, "tutor_id").get(f.name) for f in self.fields(db)} if r else None
+
+    def blank(self, db):
+        from flask import g, request
+        tid = str(my_tutor_id(db, g.user)) if g.user["role"] == "tutor" else request.args.get("tutor")
+        tz = db.value("SELECT u.tz FROM tutors t JOIN users u ON u.id = t.user_id WHERE t.id = ?",
+                      int(tid)) if tid and tid.isdigit() else None
+        return {"tutor_id": tid, "tz": tz or g.tz}
+
+    def fixed(self, is_new) -> set:
+        from flask import g
+        return {"tutor_id"} if g.user["role"] == "tutor" else set()
+
+    def allowed(self, db, user, row_id) -> bool:
+        if user["role"] == "admin":
+            return True
+        if user["role"] != "tutor":
+            return False
+        if row_id is None:
+            return True
+        return db.value("SELECT tutor_id FROM teaching_hours WHERE id = ?", row_id) == my_tutor_id(db, user)
+
+    def check(self, db, v) -> dict:
+        from flask import g
+        if g.user["role"] == "tutor" and str(v.get("tutor_id")) != str(my_tutor_id(db, g.user)):
+            return {"tutor_id": "form.not_a_choice"}             # a tutor sets only their own hours
+        return end_time_check(v)
+
+    def save(self, db, row_id, v):
+        values = {**v, "tutor_id": int(v["tutor_id"])}
+        if row_id is None:
+            return db.insert("teaching_hours", {**values, "removed": 0})
+        db.update("teaching_hours", row_id, values)
+        return row_id
+
+    def undo_new(self, db, row_id):
+        db.run("DELETE FROM teaching_hours WHERE id = ?", row_id)
+
+    def title(self, v):
+        return f"{t('day.' + str(v.get('weekday')))} {v.get('start_time') or ''}–{v.get('end_time') or ''}"
+
+    def back(self, db, row_id, v):
+        from flask import g
+        if g.user["role"] == "tutor":
+            return url_for("main.profile", _anchor="hours")
+        tid = v.get("tutor_id") or (db.value("SELECT tutor_id FROM teaching_hours WHERE id = ?", row_id)
+                                    if row_id else None)
+        return url_for("main.tutor", row_id=int(tid), _anchor="hours") if tid else url_for("main.free_slots")
+
+
+def remove(db, user, entity, row_id) -> int:
+    """Remove one record of a kind that hides instead of deleting (expense, category, teaching hours): logged, so
+    the message offers Undo. Returns the change_log id."""
+    db.run(f"UPDATE {entity.REMOVE_TABLE} SET removed = 1 WHERE id = ?", row_id)
+    log_id = db.insert("change_log", {"at": now_utc(), "user_id": user["id"], "who": user["name"],
+                                      "entity": entity.key, "row_id": row_id, "action": "remove",
+                                      "before": json.dumps({"removed": 0}), "after": json.dumps({"removed": 1})})
+    db.commit()
+    return log_id
+
+
 # where to go after saving / cancelling, for the first four kinds
 Tutor.back = lambda self, db, row_id, v: url_for("main.tutor", row_id=row_id) if row_id else url_for("main.tutors")
 Student.back = lambda self, db, row_id, v: (url_for("main.student", row_id=row_id) if row_id
@@ -945,7 +1153,7 @@ Settings.back = lambda self, db, row_id, v: url_for("main.settings")
 
 ENTITIES = {e.key: e for e in (Tutor(), Student(), Course(), Rate(), Settings(), PaySettings(), Brand(), SlipLayout(),
                                Slot(), Lesson(), Report(), LessonPay(), Account(), Bonus(), Correction(),
-                               SalaryPayment())}
+                               SalaryPayment(), Expense(), ExpenseCategory(), TeachingHours())}
 ONE_RECORD = ("settings", "pay_settings", "brand", "slip_layout")      # always id 1: "change", never "new"
 
 
@@ -1029,6 +1237,11 @@ def undo(db, user, log_id) -> str | None:
         return None
     if last["entity"] == "account_state":           # an account removed / restored: put its state back
         db.update("payment_accounts", last["row_id"], json.loads(last["before"]))
+        db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
+        db.commit()
+        return None
+    if last["action"] == "remove" and hasattr(ENTITIES.get(last["entity"]), "REMOVE_TABLE"):    # back again
+        db.run(f"UPDATE {ENTITIES[last['entity']].REMOVE_TABLE} SET removed = 0 WHERE id = ?", last["row_id"])
         db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
         db.commit()
         return None

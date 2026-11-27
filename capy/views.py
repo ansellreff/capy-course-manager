@@ -130,7 +130,9 @@ def home():
         rules = Rules.from_db(db, g.rate["idr_per_ntd"])
         mine = summary(items(db, rules, month, tid).get(tid, []), salary_payments(db, month, tid).get(tid, [])) \
             if tid else None
-        return render_template("home_tutor.html", today=today, n_to_report=n_to_report, my_month=mine,
+        from .free_slots import tutor_week
+        load = tutor_week(db, tid, sched.week_start(sched.today_in(g.tz)), g.tz) if tid else None
+        return render_template("home_tutor.html", today=today, n_to_report=n_to_report, my_month=mine, load=load,
                                students=students_query(db, "s.tutor_id = ? AND s.status != 'stopped'", tid))
     mine = students_query(db, "s.user_id = ? AND s.status != 'stopped'", g.user["id"])
     coming = shown(sched.lessons(db, f"{where} AND l.start_utc >= ? AND l.status = 'scheduled'", *args,
@@ -158,7 +160,8 @@ def tutor(row_id):
     found = tutors_query(db, "t.id = ?", row_id)
     if not found:
         abort(404)
-    return render_template("tutor.html", tutor=found[0],
+    from .free_slots import hours_of
+    return render_template("tutor.html", tutor=found[0], hours=hours_of(db, row_id),
                            students=students_query(db, "s.tutor_id = ?", row_id))
 
 
@@ -444,6 +447,57 @@ def account_active(row_id, action):
     return redirect(url_for("main.settings", _anchor="accounts"))
 
 
+@bp.post("/remove/<entity>/<int:row_id>")
+@login_required("admin", "tutor")
+def remove_record(entity, row_id):
+    """Remove one expense, expense category or teaching hours (hidden, not deleted): the message offers Undo."""
+    from .edit import remove
+    db = get_db()
+    ent = ENTITIES.get(entity)
+    if not hasattr(ent, "REMOVE_TABLE"):
+        abort(404)
+    if not allowed(ent, db, g.user, row_id):
+        abort(403)
+    before = ent.load(db, row_id) or abort(404)
+    log_id = remove(db, g.user, ent, row_id)
+    flash(t("edit.removed", what=ent.title(before)), f"undo:{log_id}")
+    return redirect(ent.back(db, row_id, before))
+
+
+@bp.get("/schedule/free")
+@login_required("admin", "tutor")
+def free_slots():
+    """Free slots and the weekly load (milestone 8): one card per tutor (a tutor: only their own), a week picker and,
+    for the admin tutor, a subject filter (to place a new student)."""
+    from datetime import date, timedelta
+    from .free_slots import healthy_hours, tutor_week
+    db = get_db()
+    sched.keep_ahead(db, g.tz)
+    try:
+        picked = date.fromisoformat(request.args.get("week", ""))
+    except ValueError:
+        picked = sched.today_in(g.tz)
+    monday = sched.week_start(picked)
+    subject = request.args.get("subject", "")[:60]
+    if g.user["role"] == "admin":
+        people = tutors_query(db, "u.active = 1")
+        if subject:
+            people = [p for p in people if subject in (p["courses"] or [])]
+    else:
+        people = tutors_query(db, "t.id = ?", my_tutor_id(db))
+    healthy = healthy_hours(db)
+    cards = [{"tutor": p, **tutor_week(db, p["id"], monday, g.tz, healthy)} for p in people]
+    today = sched.today_in(g.tz)
+    subjects = sorted({c for p in tutors_query(db, "u.active = 1") for c in (p["courses"] or [])}) \
+        if g.user["role"] == "admin" else []
+    return render_template("free_slots.html", cards=cards, monday=monday, today=today, healthy=healthy,
+                           subject=subject, subjects=subjects,
+                           prev=(monday - timedelta(days=7)).isoformat(), next=(monday + timedelta(days=7)).isoformat(),
+                           link=lambda m: url_for("main.free_slots", week=f"{m}-01", subject=subject or None),
+                           years=list(range(min(today.year, monday.year) - 1, max(today.year, monday.year) + 2)),
+                           is_this_week=monday == sched.week_start(today))
+
+
 @bp.get("/settings")
 @login_required("admin")
 def settings():
@@ -452,8 +506,10 @@ def settings():
     from .mail import configured
     from .selfcheck import last
     from .slip_layout import load as slip_layout
+    from .expenses import categories
     rows = all_accounts(db, active_only=False)
     return render_template("settings.html", s=ENTITIES["settings"].load(db), ps=ENTITIES["pay_settings"].load(db),
+                           categories=categories(db),
                            b=ENTITIES["brand"].load(db), lay=slip_layout(db), check=last(db),
                            mail_ready=configured(), active=[a for a in rows if a["active"]],
                            removed=[a for a in rows if not a["active"]],
@@ -575,6 +631,10 @@ def undo_change(log_id):
         return redirect(url_for("pay.reminders_page"))
     if entity == "payment":
         return redirect(url_for("pay.payments_page"))
+    if entity == "teaching_hours" and g.user["role"] == "tutor":
+        return redirect(url_for("main.profile", _anchor="hours"))
+    if entity == "expense_category":
+        return redirect(url_for("main.settings", _anchor="categories"))
     return redirect(url_for(ENTITIES[entity].list_endpoint) if entity in ENTITIES else url_for("main.home"))
 
 
@@ -607,7 +667,9 @@ def profile():
             db.commit()
             flash(t("password.changed"), "success")
         return redirect(url_for("main.profile"))
-    return render_template("profile.html", langs=LANGS)
+    from .free_slots import hours_of
+    tid = my_tutor_id(db) if g.user["role"] == "tutor" else None
+    return render_template("profile.html", langs=LANGS, hours=hours_of(db, tid) if tid else None, tutor_id=tid)
 
 
 @bp.get("/lang/<code>")

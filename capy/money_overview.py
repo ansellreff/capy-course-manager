@@ -278,7 +278,10 @@ def sheet_numbers(db, rules, year: str, today: date, rate: float) -> dict:
         s.update(count=s["count"] + 1, stage=r["stage"], last=r["sent_at"][:10])
     late = overdue(db, rules, today)
     names = {r["id"]: r["name"] for r in db.all("SELECT id, name FROM users WHERE role = 'student'")}
-    return {"year": year, "made": f"{today.day} {today.strftime('%b %Y')}", "year_money": year_money(db, rules, year, True),
+    ym = year_money(db, rules, year, True)
+    from .expenses import year_view                      # 0.10: part 8, expenses and net income
+    ex = year_view(db, year, rate, {mm: ym["table"][mm]["kept"] for mm in ym["months"]})
+    return {"year": year, "made": f"{today.day} {today.strftime('%b %Y')}", "year_money": ym, "expenses": ex,
             "received": received, "owed": owed, "students": per_student(db, rules, year, True),
             "accounts": accounts, "owing": owing_list, "ahead": sum(p["value"] for p in ahead),
             "ahead_n": len(ahead), "noshow": noshow or 0,

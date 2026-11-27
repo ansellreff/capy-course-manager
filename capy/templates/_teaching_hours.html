@@ -1,0 +1,22 @@
+{#- A tutor's teaching hours (milestone 8): a list with add / edit / remove. One part for the tutor page (admin tutor)
+    and the tutor's own Profile. Needs: hours, tutor_id. -#}
+<section class="card" id="hours" aria-labelledby="hours-title">
+  <div class="card-head"><h2 id="hours-title">{{ t('hours.title') }}</h2>
+    <a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='teaching_hours', tutor=tutor_id) }}">{{ t('hours.add') }}</a></div>
+  <p class="muted small">{{ t('hours.intro') }}</p>
+  {% for h in hours %}
+  <div class="account-row">
+    <div class="account-main"><strong>{{ t('day.' ~ h.weekday) }}</strong> {{ h.start_time }}–{{ h.end_time }}{% if h.end_time <= h.start_time %} <span class="muted small">{{ t('hours.next_day') }}</span>{% endif %}
+      <span class="badge">{{ t('tz.' ~ h.tz) }}</span></div>
+    <div class="account-actions">
+      <a class="btn" href="{{ url_for('main.edit', entity='teaching_hours', row_id=h.id) }}">{{ t('edit.button') }}</a>
+      <form method="post" action="{{ url_for('main.remove_record', entity='teaching_hours', row_id=h.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-danger" type="submit" data-confirm="{{ t('hours.remove_confirm', day=t('day.' ~ h.weekday)) }}">{{ t('edit.remove') }}</button></form>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty"><strong>{{ t('hours.none_title') }}</strong>{{ t('hours.none_text') }}</div>
+  {% endfor %}
+  <p class="small"><a href="{{ url_for('main.free_slots') }}">{{ t('free.see') }}</a></p>
+</section>

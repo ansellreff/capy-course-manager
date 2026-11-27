@@ -7,6 +7,7 @@ from flask import Blueprint, abort, g, render_template, request, url_for
 
 from .auth import login_required
 from .db import get_db
+from .expenses import month_view, year_view
 from .money_overview import month_money, owing, per_account, per_student, today_of, year_money
 from .tutor_pay import Rules, month_marks, month_name, picker_years, tutor_months
 from .tutor_pay_pages import checked_month, label, this_month
@@ -32,7 +33,9 @@ def month():
     m = checked_month(request.args.get("month"))
     r = rules(db)
     marks = month_marks(tutor_months(db, r))
-    return render_template("money_month.html", month=m, label=label(m), mm=month_money(db, r, m, today_of(g.tz)),
+    mm = month_money(db, r, m, today_of(g.tz))
+    return render_template("money_month.html", month=m, label=label(m), mm=mm,
+                           ex=month_view(db, m, g.rate["idr_per_ntd"], mm["kept"]),
                            accounts=per_account(db, r, m[:4]), now=this_month(), marks=marks,
                            years=picker_years(marks, m, this_month()), link=lambda x: url_for("money.month", month=x))
 
@@ -45,8 +48,25 @@ def year():
     r = rules(db)
     marks = month_marks(tutor_months(db, r))
     years = [str(x) for x in picker_years(marks, this_month(), f"{y}-01")]
-    return render_template("money_year.html", year=y, ym=year_money(db, r, y), accounts=per_account(db, r, y),
+    ym = year_money(db, r, y)
+    ex = year_view(db, y, g.rate["idr_per_ntd"], {mm: ym["table"][mm]["kept"] for mm in ym["months"]})
+    return render_template("money_year.html", year=y, ym=ym, ex=ex, accounts=per_account(db, r, y),
                            years=years, month_label=lambda mm: month_name(mm, g.lang)[:3])
+
+
+@bp.get("/money/expenses")
+@login_required("admin")
+def expenses():
+    """Operating expenses of a month (milestone 8): the list, per category, the total and the net income."""
+    db = get_db()
+    m = checked_month(request.args.get("month"))
+    r = rules(db)
+    marks = month_marks(tutor_months(db, r))
+    kept = month_money(db, r, m, today_of(g.tz))["kept"]
+    return render_template("money_expenses.html", month=m, label=label(m), kept=kept,
+                           ex=month_view(db, m, g.rate["idr_per_ntd"], kept), now=this_month(), marks=marks,
+                           years=picker_years(marks, m, this_month()),
+                           link=lambda x: url_for("money.expenses", month=x))
 
 
 @bp.get("/money/students")

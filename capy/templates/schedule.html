@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_month_picker.html" import month_picker with context %}
+{% from "_schedule_tabs.html" import schedule_tabs with context %}
 {% block title %}{{ t('nav.schedule') }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -10,6 +11,7 @@
     {% if g.user.role == 'admin' %}<a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='lesson') }}">{{ t('lesson.add') }}</a>{% endif %}
   </div>
 </div>
+{{ schedule_tabs('week', week=None if is_this_week else monday.isoformat()) }}
 <div class="week-nav">
   {{ month_picker(monday.isoformat()[:7], link, {}, years, today.isoformat()[:7], t('schedule.week_short', day=nice_date(monday.isoformat())),
                   this_label=t('schedule.this_week'), this_url=url_for('main.schedule', tutor=tutor or None),

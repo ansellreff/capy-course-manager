@@ -1,0 +1,2 @@
+{#- Next to a weekly time's form / preview (0.10): notes, never a stop. -#}
+{% for key, values in review.notes %}<p class="notice">{{ t(key, **values) }} <a href="{{ url_for('main.free_slots') }}">{{ t('free.title') }}</a></p>{% endfor %}

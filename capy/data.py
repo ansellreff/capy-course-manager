@@ -112,6 +112,8 @@ def import_save():
           "success")
     if n.get("pay_rows") or n.get("salary"):
         flash(t("import.done_pay", rows=n["pay_rows"], salary=n["salary"]), "success")
+    if n.get("expenses") or n.get("hours"):
+        flash(t("import.done_school", expenses=n["expenses"], hours=n["hours"]), "success")
     return redirect(url_for("main.students"))
 
 

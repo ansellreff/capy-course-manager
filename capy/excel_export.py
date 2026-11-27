@@ -277,13 +277,55 @@ def app_data(db) -> dict:
         "LEFT JOIN users cu ON cu.id = ct.user_id "
         "WHERE l.attendance = 'present' AND l.status != 'cancelled' AND l.tutor_id IS NOT NULL "
         f"AND {REAL.format('u')} AND {REAL.format('tu')} ORDER BY l.start_utc")
+    hours = db.all("SELECT h.*, u.name AS tutor_name FROM teaching_hours h JOIN tutors t ON t.id = h.tutor_id "
+                   f"JOIN users u ON u.id = t.user_id WHERE COALESCE(h.removed, 0) = 0 AND {REAL.format('u')} "
+                   "ORDER BY u.name, h.weekday, h.start_time, h.id")
     return {"tutors": tutors, "pairs": pairs, "courses": courses, "rates": rates, "settings": settings,
+            "hours": hours,
             "lessons": lessons, "accounts": accounts, "pay_records": pay_records, "salary": salary,
             "layout": layout(lay_values), "logo": logo}
 
 
 ACCOUNT_COLS = ("AV", "AW", "AX", "AY", "AZ")             # Setup: the payment accounts block (typed)
 ACCOUNT_HEAD = ("Payment account (as in BANK ACCOUNT)", "Bank", "Account number", "Account holder", "Currency")
+# 0.10: Setup BB5:BF105, the tutors' teaching hours (typed; free slots and the weekly load come from them)
+HOURS_COLS = ("BB", "BC", "BD", "BE", "BF")
+HOURS_HEAD = ("Teacher (teaching hours)", "Day", "From", "Until", "Time zone")
+HOURS_FIRST, HOURS_LAST = 6, 105
+DAY_WORDS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+TZ_WORDS = {"+7": "GMT+7", "+8": "GMT+8"}
+EXPENSES_SHEET = "CAPY EXPENSES"
+
+
+def hours_cells(h: dict) -> tuple:
+    return (h["tutor_name"], DAY_WORDS[h["weekday"]], h["start_time"], h["end_time"], TZ_WORDS.get(h["tz"], "GMT+7"))
+
+
+def hours_from_cells(v: list) -> tuple | None:
+    """A typed row of BB:BF -> (teacher, weekday, from, until, tz), or None when it is not a full row. Times may be
+    Excel times (a fraction of a day, or a time) or text like 14:00."""
+    from datetime import time as dtime
+    from .schedule import parse_time
+    teacher, day = norm(v[0]), norm(v[1]).casefold()
+    wd = next((i for i, w in enumerate(DAY_WORDS) if w.casefold().startswith(day[:3])), None) if day else None
+
+    def hhmm(x):
+        if isinstance(x, dtime):
+            return f"{x.hour:02d}:{x.minute:02d}"
+        if isinstance(x, datetime):
+            return f"{x.hour:02d}:{x.minute:02d}"
+        if isinstance(x, (int, float)) and not isinstance(x, bool) and 0 <= x < 1:
+            m = round(x * 24 * 60)
+            return f"{m // 60 % 24:02d}:{m % 60:02d}"
+        try:
+            return parse_time(str(x)) if x not in (None, "") else None
+        except ValueError:
+            return None
+    start, end = hhmm(v[2]), hhmm(v[3])
+    if not (teacher and wd is not None and start and end):
+        return None
+    tz = "+8" if "8" in norm(v[4]) else "+7"
+    return teacher, wd, start, end, tz
 
 
 def account_cells(a: dict) -> dict:
@@ -483,9 +525,11 @@ def read_typed(path: str) -> dict:
         students = grid(6, 505, 16, 23)                 # P..W
         rates = grid(6, 25, 37, 40)                     # AK..AN
         pairs = grid(6, 255, 43, 44)                    # AQ..AR
-        settings = {r: v[0] for r, v in grid(6, 25, 29, 29).items()}        # AC6..AC25
+        settings = {r: v[0] for r, v in grid(6, 26, 29, 29).items()}        # AC6..AC26
         accounts = grid(6, 25, 48, 52)                                      # AV..AZ (payment accounts)
         account_head = grid(5, 5, 48, 52)[5]
+        hours = grid(HOURS_FIRST, HOURS_LAST, 54, 58)                       # BB..BF (teaching hours, 0.10)
+        hours_head = grid(5, 5, 54, 58)[5]
         lw = wb[LESSONS]
         areas, used, app_ids, pay_ids = [], [0] * AREAS, {}, {}
         for i, row in enumerate(lw.iter_rows(min_row=1, max_row=LAST, min_col=2, max_col=1 + AREAS * AREA_WIDTH,
@@ -520,8 +564,13 @@ def read_typed(path: str) -> dict:
                 if m:
                     salary_ids.setdefault(int(m.group(1)), []).append(
                         {"row": i, **{c: norm(v) for c, v in zip(SALARY_COLS, r[:6])}})
-        labels = grid(18, 25, 28, 30)                                       # AB18:AD25 (the app's settings)
+        labels = grid(18, 26, 28, 30)                                       # AB18:AD26 (the app's settings)
+        expenses = []
+        if EXPENSES_SHEET in wb.sheetnames:                                 # CAPY EXPENSES (0.10)
+            from .excel_expenses import typed_rows
+            expenses = typed_rows(wb[EXPENSES_SHEET])
         return {"teachers": teachers, "students": students, "rates": rates, "pairs": pairs, "settings": settings,
+                "hours": hours, "hours_head": hours_head, "expenses": expenses,
                 "accounts": accounts, "account_head": account_head, "areas": areas, "used": used, "app_ids": app_ids,
                 "pay_ids": pay_ids, "salary_used": salary_used, "salary_ids": salary_ids,
                 "months": months if len([m for m in months if m]) == 12 else list(MONTHS), "labels": labels}
@@ -531,7 +580,7 @@ def read_typed(path: str) -> dict:
 
 SETTING_CELLS = {6: "admin_fee_default", 7: "start_date", 8: "school_name", 9: "slip_footer", 10: "signed_by",
                  18: "slip_footer_en", 19: "slip_title_id", 20: "slip_title_en", 21: "tagline", 22: "contact_line",
-                 23: "payment_rule_text", 24: "rule_days", 25: "reminder_stages_text"}
+                 23: "payment_rule_text", 24: "rule_days", 25: "reminder_stages_text", 26: "healthy_hours"}
 # 0.9: the payment rule and the reminder stages, in words (typed in the Excel too; the import reads them back)
 RULE_WORDS = {"keep": "Keep teaching", "warn": "Warn", "pause": "Pause lessons"}
 STAGE_WORDS = {"before": "3 days before", "day": "On the day", "late3": "3 days late", "late7": "7 days late",
@@ -558,7 +607,8 @@ NEW_SETTINGS = {18: ("Slip footer (English)", "Bottom line of the slip when SLIP
                 22: ("Contact line", "Address / phone / website under the school name on the slip (when shown)"),
                 23: ("Payment rule", "When lessons are still owed: Keep teaching / Warn / Pause lessons"),
                 24: ("Payment rule after (days)", "Days after the lesson before the payment rule applies"),
-                25: ("Payment reminders", "Stages on: 3 days before, On the day, 3 days late, 7 days late, 14 days late")}
+                25: ("Payment reminders", "Stages on: 3 days before, On the day, 3 days late, 7 days late, 14 days late"),
+                26: ("Healthy hours per week", "The most lesson hours a tutor should teach in a week (free slots)")}
 
 
 def setting_value(key: str, value):
@@ -687,6 +737,28 @@ def export(db, source: str, out: str) -> dict:
                 if wanted is not None and not same(col, cur["accounts"][r][i], wanted):
                     setup.set(f"{col}{r}", str(wanted), style=cell_style)    # text: leading zeros stay
                     report["account_cells"] += 1
+        # Teaching hours BB5:BF105 (0.10, a new typed block next to the accounts): the app's hours, every row
+        report["hours_cells"] = 0
+        if [norm(v) for v in cur["hours_head"]] != list(HOURS_HEAD):
+            head_style, hours_style = setup.style_of("AQ5"), setup.style_of("AQ6")
+            for c, text in zip(HOURS_COLS, HOURS_HEAD):
+                setup.set(f"{c}5", text, style=head_style)
+        else:
+            hours_style = None
+        in_excel = {hours_from_cells(v) for v in cur["hours"].values()} - {None}
+        in_app = {(h["tutor_name"], h["weekday"], h["start_time"], h["end_time"], h["tz"]) for h in app["hours"]}
+        if {(x[0].casefold(),) + x[1:] for x in in_excel} - {(x[0].casefold(),) + x[1:] for x in in_app}:
+            report["warnings"].append("teaching hours: the Excel has hours the app does not have; import this file "
+                                      "first (Data → Import), else they are not in the new copy")
+        wanted_rows = [hours_cells(h) for h in app["hours"]][:HOURS_LAST - HOURS_FIRST + 1]
+        if len(app["hours"]) > len(wanted_rows):
+            report["warnings"].append("teaching hours: more than 100 rows; the rest is not in Setup BB6:BF105")
+        for i, r in enumerate(range(HOURS_FIRST, HOURS_LAST + 1)):
+            want = wanted_rows[i] if i < len(wanted_rows) else (None,) * 5
+            for j, c in enumerate(HOURS_COLS):
+                if norm(cur["hours"][r][j]) != norm(want[j]):
+                    setup.set(f"{c}{r}", want[j], style=hours_style)
+                    report["hours_cells"] += 1
         # E1: "Break" in the students' Active dropdown (U6:U505)
         setup.tail = re.sub(r'(<dataValidation [^>]*sqref="U6:U505"[^>]*>\s*<formula1>)"Yes,No"(</formula1>)',
                             r'\1"Yes,No,Break"\2', setup.tail, count=1)        # the dropdowns follow the cells
@@ -834,6 +906,24 @@ def export(db, source: str, out: str) -> dict:
             changed["xl/styles.xml"] = styles.encode("utf-8")
             (changed if part in z.namelist() else added)[part] = sheet_xml.encode("utf-8")
             report["reports_sheet"] = f"{xr.SHEET}: {len(rows)} lesson reports"
+            # CAPY EXPENSES (0.10): the year's expenses as a typed sheet (rows typed in Excel come back on import)
+            from . import excel_expenses as xe
+            from .expenses import categories, rows as expense_rows
+            from .money import current_rate
+            waiting = [e for e in cur["expenses"] if not e["app_id"]]
+            if waiting:
+                report["warnings"].append(f"{xe.SHEET}: {len(waiting)} expenses typed in this Excel are not in the "
+                                          "app yet; import this file first (Data → Import), else they are not in "
+                                          "the new copy")
+            part, workbook_xml, rels_xml, types_xml = xm.place(set(z.namelist()) | set(added), workbook_xml,
+                                                               rels_xml, types_xml, paths.get(xe.SHEET), xe.SHEET)
+            items = expense_rows(db, str(year), current_rate(db, fetch=False)["idr_per_ntd"])
+            styles = changed.get("xl/styles.xml", z.read("xl/styles.xml")).decode("utf-8")
+            sheet_xml, styles, _used = xe.build(items, [c["name"] for c in categories(db)], str(year),
+                                                f"{d.day} {d.strftime('%b %Y')}", styles, rgb)
+            changed["xl/styles.xml"] = styles.encode("utf-8")
+            (changed if part in z.namelist() else added)[part] = sheet_xml.encode("utf-8")
+            report["expenses_sheet"] = f"{xe.SHEET}: {len(items)} expenses"
 
         # write the copy: changed sheets replaced, the calculation chain dropped, everything else byte for byte
         changed.update({paths[SETUP]: setup.xml().encode("utf-8"), paths[LESSONS]: lessons_xml.xml().encode("utf-8")})
@@ -994,13 +1084,15 @@ def verify(db, export_path: str, source_path: str) -> list[str]:
         from .excel_reports import SHEET as REPORTS_SHEET
         money_part = sheet_paths(exp).get(MONEY_SHEET)
         reports_part = sheet_paths(exp).get(REPORTS_SHEET)
+        expenses_part = sheet_paths(exp).get(EXPENSES_SHEET)
+        app_parts = (money_part, reports_part, expenses_part)
         allowed.add("xl/styles.xml")                     # the app's sheets bring their own styles (0.8, 0.9)
-        allowed |= {p for p in (money_part, reports_part) if p}
+        allowed |= {p for p in app_parts if p}
         if exp.testzip() is not None:
             problems.append("the copy is damaged (zip check)")
         src_names, exp_names = set(src.namelist()), set(exp.namelist())
         allowed |= {n for n in src_names if n.startswith(APP_LOGO)}          # an earlier copy's app logo
-        if {n for n in exp_names - src_names if not n.startswith(APP_LOGO) and n not in (money_part, reports_part)}:
+        if {n for n in exp_names - src_names if not n.startswith(APP_LOGO) and n not in app_parts}:
             problems.append(f"unexpected parts in the copy: {len(exp_names - src_names)}")
         if "xl/calcChain.xml" in exp_names:
             problems.append("the calculation chain is still there")
@@ -1036,6 +1128,7 @@ def verify(db, export_path: str, source_path: str) -> list[str]:
             problems += check_money_sheet(exp, money_part, money_numbers(db, year_now))
         if year_now:
             problems += check_reports_sheet(exp, reports_part, db, str(year_now))
+            problems += check_expenses_sheet(exp, expenses_part, db, str(year_now))
         setup_xml = exp.read(paths[SETUP]).decode("utf-8")
         if '"Yes,No"' in re.findall(r'<dataValidation [^>]*sqref="U6:U505"[^>]*>\s*<formula1>([^<]*)', setup_xml)[:1]:
             problems.append("students' Active dropdown has no Break (E1)")
@@ -1085,6 +1178,12 @@ def verify(db, export_path: str, source_path: str) -> list[str]:
         if r is None or not all(w is None or same(c, cur["accounts"][r][i], w)
                                 for i, (c, w) in enumerate(account_cells(a).items())):
             problems.append(f"a payment account differs in Setup AV:AZ (row {r})")
+    if [norm(v) for v in cur["hours_head"]] != list(HOURS_HEAD):             # teaching hours BB:BF (0.10)
+        problems.append("Setup BB5:BF5: the teaching hours header is missing")
+    got = [hours_from_cells(v) for v in cur["hours"].values()]
+    want = [(h["tutor_name"], h["weekday"], h["start_time"], h["end_time"], h["tz"]) for h in app["hours"]]
+    if [x for x in got if x] != want[:HOURS_LAST - HOURS_FIRST + 1]:
+        problems.append(f"Setup BB6:BF105: {len([x for x in got if x])} teaching hours rows, the app has {len(want)}")
     for les in app["lessons"]:
         found = cur["app_ids"].get(les["id"], [])
         if len(found) != 1:
@@ -1226,6 +1325,18 @@ def check_money_sheet(exp: zipfile.ZipFile, part: str | None, numbers: dict) -> 
         r = rows.get(xm.TEXTS["lines"][key])
         if not r or "<f" not in cells.get(f"B{r}", ""):
             problems.append(f"{xm.SHEET}: the line '{xm.TEXTS['lines'][key]}' has no formula")
+    ex = numbers.get("expenses")                        # part 8 (0.10): expenses and net income, formulas
+    if ex is not None:
+        for key, values in (("expenses", ex["spent"]), ("net_income", ex["net"])):
+            r = rows.get(xm.TEXTS[key])
+            if not r:
+                problems.append(f"{xm.SHEET}: the line '{xm.TEXTS[key]}' is missing")
+                continue
+            for m in range(12):
+                cell = cells.get(f"{xm.col(m + 2)}{r}", "")
+                v = re.search(r"<v>([^<]*)</v>", cell)
+                if "<f>" not in cell or abs(float(v.group(1) if v else 0) - values[months[m]]) > 1:
+                    problems.append(f"{xm.SHEET} {xm.col(m + 2)}{r}: differs from the app")
     names = {p["name"] for p in numbers["students"]}
     band = rows.get(xm.TEXTS["s_student"].format(year=numbers["year"]))
     start = band + 1 if band else None                  # the header row under the "PER STUDENT" band
@@ -1259,6 +1370,50 @@ def check_reports_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str) -
     if sorted(got) != want:
         return [f"{xr.SHEET}: {len(got)} lesson reports, the app has {len(want)}"]
     return []
+
+
+def check_expenses_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str) -> list[str]:
+    """CAPY EXPENSES in the copy: once in the workbook, the header, every expense of the year once (its App mark,
+    date and amount), the dropdowns for category and account, the Amount IDR formula on every row."""
+    import html
+    from . import excel_expenses as xe
+    from .excel_money import serial as day_serial
+    from .expenses import rows as expense_rows
+    from .money import current_rate
+    if not part or part not in exp.namelist():
+        return [f"{xe.SHEET}: the sheet is missing"]
+    if exp.read("xl/workbook.xml").decode("utf-8").count(f'name="{xe.SHEET}"') != 1:
+        return [f"{xe.SHEET}: not exactly once in the workbook"]
+    xml = exp.read(part).decode("utf-8")
+    cells = {m.group(1): m.group(0) for m in re.finditer(r'<c r="([A-Z]+\d+)"[^>]*?(?:/>|>.*?</c>)', xml, re.S)}
+    text = lambda ref: html.unescape(re.sub(r"<f>.*?</f>|<[^>]+>", "", cells.get(ref, "")))
+    value = lambda ref: (re.search(r"<v>([^<]*)</v>", cells.get(ref, "")) or [None, ""])[1]
+    problems = []
+    if [text(f"{xe.col(i)}{xe.HEAD_ROW}") for i in range(1, len(xe.COLS) + 1)] != [n for n, _ in xe.COLS]:
+        problems.append(f"{xe.SHEET}: the header row is not right")
+    want = {e["id"]: e for e in expense_rows(db, year, current_rate(db, fetch=False)["idr_per_ntd"])}
+    found: dict[int, list] = {}
+    for r in range(xe.FIRST, xe.LAST + 1):
+        m = re.search(rf"{xe.MARK}(\d+)", text(f"H{r}"))
+        if m:
+            found.setdefault(int(m.group(1)), []).append(r)
+        if "<f>" not in cells.get(f"G{r}", ""):
+            problems.append(f"{xe.SHEET} G{r}: no Amount IDR formula")
+            break
+    for eid, e in want.items():
+        rows = found.get(eid, [])
+        if len(rows) != 1:
+            problems.append(f"{xe.SHEET}: app expense #{eid} is there {len(rows)} times (must be once)")
+            continue
+        r = rows[0]
+        if value(f"A{r}") != str(day_serial(e["day"])) or value(f"D{r}") != str(e["amount"]) \
+                or text(f"B{r}") != e["category"]:
+            problems.append(f"{xe.SHEET} row {r}: app expense #{eid} differs")
+    if set(found) - set(want):
+        problems.append(f"{xe.SHEET}: {len(set(found) - set(want))} expenses the app does not have")
+    if f'sqref="B{xe.FIRST}:B{xe.LAST}"' not in xml or f'sqref="E{xe.FIRST}:E{xe.LAST}"' not in xml:
+        problems.append(f"{xe.SHEET}: the category / account dropdowns are missing")
+    return problems
 
 
 def check_slip_parts(exp: zipfile.ZipFile, sheet_path: str, slip_xml: str, app: dict) -> list[str]:

@@ -1,0 +1,7 @@
+{#- The Schedule pages' own tabs (one place): the week, free slots and weekly load (milestone 8). -#}
+{% macro schedule_tabs(here, week=None) -%}
+<nav class="chips" aria-label="{{ t('nav.schedule') }}">
+  <a class="chip" href="{{ url_for('main.schedule', week=week) }}"{% if here == 'week' %} aria-current="true"{% endif %}>{{ t('schedule.tab_week') }}</a>
+  <a class="chip" href="{{ url_for('main.free_slots', week=week) }}"{% if here == 'free' %} aria-current="true"{% endif %}>{{ t('free.title') }}</a>
+</nav>
+{%- endmacro %}

@@ -45,7 +45,28 @@
     <dt>{{ t('field.slip_footer') }}</dt><dd>{{ s.slip_footer or '—' }}</dd>
     <dt>{{ t('field.slip_footer_en') }}</dt><dd>{{ s.slip_footer_en or '—' }}</dd>
     <dt>{{ t('field.signed_by') }}</dt><dd>{{ s.signed_by or '—' }}</dd>
+    <dt>{{ t('field.healthy_hours') }}</dt><dd>{{ t('free.hours_n', n=s.healthy_hours) }}</dd>
   </dl>
+</section>
+
+{#- Expense categories (milestone 8): a list with add / edit / remove -#}
+<section class="card" id="categories" aria-labelledby="categories-title">
+  <div class="card-head"><h2 id="categories-title">{{ t('expenses.categories_title') }}</h2>
+    <a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='expense_category') }}">{{ t('expenses.add_category') }}</a></div>
+  <p class="muted small">{{ t('expenses.categories_intro') }}</p>
+  {% for c in categories %}
+  <div class="account-row">
+    <div class="account-main"><strong>{{ c.name }}</strong></div>
+    <div class="account-actions">
+      <a class="btn" href="{{ url_for('main.edit', entity='expense_category', row_id=c.id) }}">{{ t('edit.button') }}</a>
+      <form method="post" action="{{ url_for('main.remove_record', entity='expense_category', row_id=c.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-danger" type="submit" data-confirm="{{ t('expenses.remove_category_confirm', name=c.name) }}">{{ t('edit.remove') }}</button></form>
+    </div>
+  </div>
+  {% else %}
+  <div class="empty"><strong>{{ t('expenses.no_categories_title') }}</strong>{{ t('expenses.no_categories') }}</div>
+  {% endfor %}
 </section>
 
 {#- Part 2: payment settings -#}

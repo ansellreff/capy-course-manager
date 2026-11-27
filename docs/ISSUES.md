@@ -57,3 +57,7 @@
 | 53 | Sharing a report opens WhatsApp after a form: the page's safety rules allowed forms only to the app | WhatsApp's two addresses added to form-action | `capy/__init__.py` (safety headers) |
 | 54 | CAPY LESSON REPORTS first showed an empty subject (a course without its own subject) | The subject by the CapyCourse rule (the tutor's subject), like the rest of the app | `capy/excel_reports.py` |
 | 55 | A parent's name field and "parent" texts (share with parent, milestone 9 "for parents") were built, though the owner had said student and parents share one account | Removed: form, page, practice data, texts, guide, Excel column "Shared with student"; a test checks no page asks for a parent | `capy/edit.py` `Student`, `docs/DECISIONS.md` |
+| 56 | CAPY BILLED MONEY part 4's column 'Net IDR' turned into 'Net income IDR' (a new text used the same name) | The new text has its own name; a test checks part 4's header | `capy/excel_money.py` TEXTS, `tests/test_expenses.py` |
+| 57 | Free slots showed free times on days already past in the current week | Only free times still ahead (from the next :00 / :30) | `capy/free_slots.py` `tutor_week` |
+| 58 | The settings form test failed after the new required field (healthy hours) | The test sends it | `tests/test_payments.py` |
+| 59 | The new forms showed a raw text key as their title, and the change log had no name for a bonus, a correction or a salary payment (since 0.5) | The texts added; a new test checks every kind of record's titles, log name and field labels in both languages | `tests/test_texts.py` |

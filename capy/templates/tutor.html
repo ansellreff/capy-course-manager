@@ -33,6 +33,7 @@
     <a class="btn" href="{{ url_for('live.invite', user_id=tutor.user_id) }}">{{ t('invite.button') }}</a>
   </div>
 </div>
+{% set tutor_id = tutor.id %}{% include "_teaching_hours.html" %}
 <div class="card">
   <h2>{{ t('tutor.students_title', n=students|length) }}</h2>
   {% if students %}{% include "_students_table.html" %}

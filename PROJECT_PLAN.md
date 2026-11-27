@@ -5,7 +5,7 @@ month chooser, salary payment only after the month's review, brand settings, sli
 designer, also in the Excel copy), run on this PC with the owner's real data imported (18 tutors, 163 students, 217
 courses, the 2026 tutors' pay: 2,635 rows, 74 salary payments). Milestone 4 done (owner, 27 Nov 2026).
 Milestone 5: the local part built (version 0.7: safer sign-in, phone install, daily self-check, invitations), done (owner, 27 Nov 2026); going online and GitHub are on hold (owner). Milestone 6 (Money overview, 0.8)
-done; milestone 7 (WhatsApp messages, 0.9) built, waiting for the owner's review; milestones 7–11 planned (`docs/milestones/MILESTONES.md`). Every build ends with
+done; milestone 7 (WhatsApp messages, 0.9) and milestone 8 (expenses and net income, free slots and weekly load, 0.10) built, waiting for the owner's review; milestones 9–11 planned (`docs/milestones/MILESTONES.md`). Every build ends with
 `update_excel.bat` (the updated Excel copy + its check). GitHub and Vercel come at the end (owner, 26 Nov 2026:
 build locally first; no commits or pushes until then). Brief approved 25 Nov 2026 (`docs/BRIEF.md`).
 
@@ -13,7 +13,7 @@ build locally first; no commits or pushes until then). Brief approved 25 Nov 202
 
 A web app with the same kind of features as damping.asia (studied in `docs/studies/REFERENCE_STUDY.md`), built for Capy
 Course with the CapyCourse Excel rules (`docs/studies/CAPYCOURSE_EXCEL_STUDY.md`). Three roles: admin tutor (owner),
-tutor, student/parent. English / Indonesian, IDR / NTD, GMT+7 / GMT+8. Online on Vercel (free plan) with a Neon
+tutor, student (one student account, also used by the parents). English / Indonesian, IDR / NTD, GMT+7 / GMT+8. Online on Vercel (free plan) with a Neon
 database (free plan); later joined with the Financial Plan Automation control panel.
 
 ## Milestones

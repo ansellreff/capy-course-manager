@@ -98,7 +98,7 @@ def read_workbook(file) -> dict:
             if _text(r[0]) and _text(r[1]):
                 rates.append({"subject": _text(r[0]), "class_type": _text(r[1]), "price": _amount(r[2]),
                               "admin_fee": _amount(r[3])})
-        cell = {row: r[0] for row, r in zip(range(6, 26), _rows(ws, 6, 25, 29, 29))}   # AC6:AC25
+        cell = {row: r[0] for row, r in zip(range(6, 27), _rows(ws, 6, 26, 29, 29))}   # AC6:AC26
         settings = {"admin_fee_default": _amount(cell.get(6)), "start_date": _day(cell.get(7)),
                     "school_name": _text(cell.get(8)) or None, "slip_footer": _text(cell.get(9)) or None,
                     "signed_by": _text(cell.get(10)) or None, "slip_footer_en": _text(cell.get(18)) or None,
@@ -111,6 +111,16 @@ def read_workbook(file) -> dict:
         days = _amount(cell.get(24))
         settings["rule_days"] = days if days in (3, 7, 14, 30) else None
         settings.update(stages_from_words(cell.get(25)) or {})
+        # 0.10: healthy hours per week (AC26), the teaching hours (Setup BB6:BF105), the typed sheet CAPY EXPENSES
+        hours_n = _amount(cell.get(26))
+        settings["healthy_hours"] = hours_n if hours_n and 1 <= hours_n <= 80 else None
+        from .excel_export import EXPENSES_SHEET, HOURS_FIRST, HOURS_LAST, hours_from_cells
+        hours = [h for h in (hours_from_cells(list(r)) for r in _rows(ws, HOURS_FIRST, HOURS_LAST, 54, 58)) if h]
+        expenses = []
+        if EXPENSES_SHEET in wb.sheetnames:
+            from .excel_expenses import typed_rows
+            expenses = [e for e in typed_rows(wb[EXPENSES_SHEET]) if not e["app_id"] and e["day"] and e["what"]
+                        and e["amount"]]
         ntd_account = _text(cell.get(17))
         year = _amount(cell.get(11))
         rate = cell.get(16) if isinstance(cell.get(16), (int, float)) and not isinstance(cell.get(16), bool) else None
@@ -142,6 +152,7 @@ def read_workbook(file) -> dict:
             money = _money_summary(wb[RECORDS])
         return {"tutors": tutors, "students": students, "rates": rates, "settings": settings, "accounts": accounts,
                 "problems": problems, "pay_rows": pay_rows, "salary": salary, "year": year, "rate": rate,
+                "hours": hours, "expenses": expenses,
                 "ntd_account": ntd_account, "summary": summary, "money_summary": money, "logo": slip_logo(file)}
     finally:
         wb.close()
@@ -347,6 +358,7 @@ def plan(db, data: dict) -> dict:
     for kind in ("tutors", "students", "rates"):
         out[f"n_{kind}"] = {a: sum(x["action"] == a for x in out[kind]) for a in ("new", "update", "same")}
     out["pay"] = pay_plan(db, data)
+    out["school"] = school_plan(db, data)
     out["pay_check"] = check_pay(data)
     out["money_check"] = check_money(data)
     return out
@@ -469,6 +481,67 @@ def apply_pay(db, data: dict, tutor_id: dict) -> dict:
     return {"rows": n, "salary": m}
 
 
+def _expense_key(e: dict) -> tuple:
+    return (e["day"], (e["category"] or "").casefold(), (e["what"] or "").casefold(), e["amount"],
+            (e["paid_from"] or "").casefold())
+
+
+def _hours_by_tutor(rows) -> dict:
+    out: dict[str, set] = {}
+    for teacher, wd, start, end, tz in rows:
+        out.setdefault(teacher.casefold(), set()).add((wd, start, end, tz))
+    return out
+
+
+def school_plan(db, data: dict) -> dict:
+    """0.10: the teaching hours (per tutor in the Excel's block: the Excel's set replaces the app's) and the
+    expenses typed in CAPY EXPENSES (new ones only; one already in the app is not added twice)."""
+    have = {_expense_key(e) for e in db.all("SELECT * FROM expenses WHERE COALESCE(removed, 0) = 0")}
+    new = [e for e in data.get("expenses", []) if _expense_key(e) not in have]
+    app_hours: dict[str, set] = {}
+    for h in db.all("SELECT h.*, u.name FROM teaching_hours h JOIN tutors t ON t.id = h.tutor_id "
+                    "JOIN users u ON u.id = t.user_id WHERE COALESCE(h.removed, 0) = 0"):
+        app_hours.setdefault(h["name"].casefold(), set()).add((h["weekday"], h["start_time"], h["end_time"], h["tz"]))
+    changed = [t for t, rows in _hours_by_tutor(data.get("hours", [])).items() if app_hours.get(t, set()) != rows]
+    return {"expenses_new": len(new), "expenses_same": len(data.get("expenses", [])) - len(new),
+            "hours_tutors": len(changed)}
+
+
+def apply_school(db, data: dict, tutor_id: dict) -> dict:
+    from .db import now_utc
+    from .expenses import categories
+    have = {_expense_key(e) for e in db.all("SELECT * FROM expenses WHERE COALESCE(removed, 0) = 0")}
+    known = {c["name"].casefold() for c in categories(db)}
+    n = 0
+    for e in data.get("expenses", []):
+        if _expense_key(e) in have:
+            continue
+        if e["category"].casefold() not in known:                  # a category typed in Excel joins the list
+            db.insert("expense_categories", {"name": e["category"], "removed": 0})
+            known.add(e["category"].casefold())
+        db.insert("expenses", {"day": e["day"], "category": e["category"], "what": e["what"], "amount": e["amount"],
+                               "paid_from": e["paid_from"], "note": e["note"], "removed": 0, "source": "excel",
+                               "excel_year": int(e["day"][:4]), "excel_row": e["row"], "created_at": now_utc(),
+                               "created_by": "import"})
+        have.add(_expense_key(e))
+        n += 1
+    m = 0
+    for teacher, rows in _hours_by_tutor(data.get("hours", [])).items():
+        tid = tutor_id.get(teacher)
+        if not tid:
+            continue
+        current = {(h["weekday"], h["start_time"], h["end_time"], h["tz"]): h["id"] for h in db.all(
+            "SELECT * FROM teaching_hours WHERE tutor_id = ? AND COALESCE(removed, 0) = 0", tid)}
+        for key, hid in current.items():
+            if key not in rows:
+                db.run("UPDATE teaching_hours SET removed = 1 WHERE id = ?", hid)
+        for wd, start, end, tz in sorted(rows - set(current)):
+            db.insert("teaching_hours", {"tutor_id": tid, "weekday": wd, "start_time": start, "end_time": end, "tz": tz,
+                                         "removed": 0})
+            m += 1
+    return {"expenses": n, "hours": m}
+
+
 def apply(db, data: dict, user: dict) -> dict:
     """Write the import (after the preview). A checkpoint is made by the caller first."""
     from .auth import new_code
@@ -531,8 +604,10 @@ def apply(db, data: dict, user: dict) -> dict:
     known = {r["name"].casefold(): r["id"] for r in db.all("SELECT t.id, u.name FROM tutors t "
                                                            "JOIN users u ON u.id = t.user_id")}
     paid = apply_pay(db, data, known)
+    school = apply_school(db, data, known)
     counts = {"tutors": len(data["tutors"]), "students": len(touched), "courses": len(data["students"]),
-              "rates": len(data["rates"]), "pay_rows": paid["rows"], "salary": paid["salary"]}
+              "rates": len(data["rates"]), "pay_rows": paid["rows"], "salary": paid["salary"],
+              "expenses": school["expenses"], "hours": school["hours"]}
     db.insert("change_log", {"at": now_utc(), "user_id": user["id"], "who": user["name"], "entity": "import",
                              "action": "import", "after": str(counts)})
     db.commit()

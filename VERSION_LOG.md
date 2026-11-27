@@ -2,6 +2,14 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
+## 0.10 · 27 Nov 2026 · Expenses and net income, free slots and each tutor's weekly load
+- Money → Expenses (only for you): what Capy Course spends, per month, with a category (Rent, Internet & phone, Teaching materials, Marketing, Transport, Bank fees, Other; change the list in Settings → Expense categories), what for, the amount and the account it was paid from. Add, edit, remove, and Undo.
+- Net income = what CapyCourse kept from the lessons − the expenses, on This month, Year and Expenses (red when below 0). An expense paid from the NTD account is counted in rupiah.
+- Teaching hours: on each tutor's page (and in a tutor's own Profile) the days and times they can teach, e.g. Monday 14:00–20:00.
+- Schedule → Free slots: per tutor the free times of the week and the load ("24 of 30 hours", green / orange / red), a week picker and a subject filter for placing a new student. Tutors see their own card, and their Home shows this week's hours.
+- Settings → School details: healthy hours per week (30 to start). A weekly time outside the tutor's teaching hours, or over the healthy hours, gets a note in its preview (it can still be saved).
+- In your Excel (the one updated file, Data page): a new typed sheet CAPY EXPENSES (you can type expenses there too and import the file), CAPY BILLED MONEY part 8 (kept, expenses and net income per month, per category, as formulas), Setup BB5:BF105 the teaching hours and AC26 the healthy hours.
+
 ## 0.9 · 27 Nov 2026 · Payment reminders, the payment rule, sharing lesson reports
 - Payments → Reminders: today's payment reminders in one list, one card per student: 3 days before and on the day for a coming lesson not paid, and 3, 7 and 14 days late for a lesson that took place and is still owed. Send each with WhatsApp (a ready message in their language) or copy it, then Mark as sent (Undo works). Students who owe with nothing due today can be reminded now. Nothing is sent by itself.
 - The payment rule (Settings → Payment settings): when lessons are still owed for more than 3 / 7 / 14 / 30 days: keep teaching, warn (a notice for the student, a badge for the tutor, a count on your Home) or pause lessons (their coming lessons show "Paused · payment overdue" until they pay; nothing is deleted).
