@@ -28,20 +28,22 @@ def test_an_expense_is_added_changed_removed_and_comes_back_with_undo(admin, app
     tid, pid, cid, lid = a_lesson(admin)                        # kept this month: Rp 5,000
     month = today()[:7]
     r = add(admin, "expense", expense())
-    assert r.headers["Location"].endswith(f"/money/expenses?month={month}")
-    page = admin.get(f"/money/expenses?month={month}").data.decode()
+    assert r.headers["Location"].endswith(f"/money/expenses?period={month}")
+    page = admin.get(f"/money/expenses?period={month}").data.decode()
     assert "Room rent" in page and "Rp 100,000" in page and "Rp -95,000" in page       # net = 5,000 - 100,000
-    month_page = admin.get(f"/money?month={month}").data.decode()
-    assert numbers(month_page, "Expenses</a>") == "Rp 100,000" and numbers(month_page, "Net income") == "Rp -95,000"
-    assert "Net income" in admin.get(f"/money/year?year={month[:4]}").data.decode()
+    month_page = admin.get(f"/money?period={month}").data.decode()
+    assert numbers(month_page, "Operating expenses") == "Rp 100,000" and numbers(month_page, "Net income") == "Rp -95,000"
+    year = admin.get(f"/money?period={month[:4]}").data.decode()
+    assert "Net income" in year and "Operating expenses" in year
+    assert "Room rent" in admin.get(f"/money/expenses?period={month[:4]}").data.decode()     # the year too
     eid = expense_id(app, "Room rent")
     add(admin, "expense", expense(amount="150000"), row_id=eid)
-    assert "Rp 150,000" in admin.get(f"/money/expenses?month={month}").data.decode()
+    assert "Rp 150,000" in admin.get(f"/money/expenses?period={month}").data.decode()
     r = post(admin, f"/remove/expense/{eid}", follow_redirects=True)
     assert b"Room rent" in r.data and b"removed" in r.data and b"No expenses this month." in r.data
     log_id = int(re.search(rb"/undo/(\d+)", r.data).group(1))
     post(admin, f"/undo/{log_id}")
-    assert "Room rent" in admin.get(f"/money/expenses?month={month}").data.decode()
+    assert "Room rent" in admin.get(f"/money/expenses?period={month}").data.decode()
 
 
 def test_an_expense_paid_from_an_ntd_account_counts_in_rupiah(admin, app):
@@ -104,8 +106,9 @@ def test_expenses_and_net_income_reach_the_one_excel_copy_and_come_back(admin, a
     assert any("B5:B504" in str(v.sqref) for v in ex.data_validations.dataValidation)
     money = wb["CAPY BILLED MONEY"]
     labels = [money.cell(i, 1).value for i in range(1, money.max_row + 1)]
-    assert "8 · EXPENSES AND NET INCOME (sheet CAPY EXPENSES)" in labels and "Net income IDR" in labels
-    net_row = labels.index("Net income IDR") + 1
+    assert "6 · OPERATING EXPENSES BY CATEGORY (CAPY EXPENSES)" in labels
+    net_row = labels.index("Net income IDR (gross profit − operating expenses)") + 1
+    assert "Teaching materials" in labels                               # part 6, per category
     assert str(money.cell(net_row, 2).value).startswith("=")         # a formula: kept − expenses
     account_head = labels.index("Account") + 1                        # part 4 keeps its own words
     assert money.cell(account_head, 4).value == "Net IDR"
@@ -129,7 +132,7 @@ def test_expenses_and_net_income_reach_the_one_excel_copy_and_come_back(admin, a
     out = BytesIO()
     typed.save(out)                                                 # a made-up test copy only
     page = import_bytes(admin, out.getvalue())
-    assert b"Expenses" in page.data
+    assert b"Operating expenses" in page.data
     import_bytes(admin, out.getvalue())
     with app.app_context():
         db = get_db()

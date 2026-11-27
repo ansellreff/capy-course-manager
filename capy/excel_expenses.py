@@ -50,8 +50,8 @@ def build(items: list[dict], categories: list[str], year: str, made: str, styles
     s_auto = st.get(v="top", color="595959", fill="F2F2F2")
     g = Grid()
     last_col = col(len(COLS))
-    g.text("A1", f"CAPY EXPENSES · {year}", s_title)
-    g.text("A2", (f"Made by Capy Course Manager on {made}. Blue columns: you type (date, category, what for, amount in "
+    g.text("A1", f"CAPY EXPENSES · {year} · OPERATING EXPENSES", s_title)
+    g.text("A2", (f"Made by Capy Course Manager on {made}. The operating expenses (CAPY BILLED MONEY: net income = gross profit − operating expenses). Blue columns: you type (date, category, what for, amount in "
                   "the account's currency, paid from, note). Grey: automatic (Amount IDR; Entered by). A row you add "
                   "here comes into the app when you import this file on the Data page. Categories: column J."), s_note)
     for r in (1, 2):

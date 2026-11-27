@@ -1019,7 +1019,7 @@ class Expense:
         return f"{t('entity.expense').capitalize()} · {v.get('what') or ''}"
 
     def back(self, db, row_id, v):
-        return url_for("money.expenses", month=(v.get("day") or "")[:7] or None)
+        return url_for("money.expenses", period=(v.get("day") or "")[:7] or None)
 
 
 class ExpenseCategory:

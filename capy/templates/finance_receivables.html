@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_finance_head.html" import finance_head with context %}
+{#- Finance → Receivables: what students still owe (lessons that took place from the start date, not paid), with the
+    age of each lesson. Reminders are sent from one place: Payments → Reminders. -#}
+{% block title %}{{ t('fin.tab.receivables') }} · {{ per.label }}{% endblock %}
+{% block content %}
+{% call finance_head(t('fin.intro.receivables')) %}<a class="btn btn-primary" href="{{ url_for('pay.reminders_page') }}">{{ t('fin.send_reminders') }}</a>{% endcall %}
+
+<nav class="chips" aria-label="{{ t('fin.scope') }}">
+  <a class="chip" href="{{ scope_link('period') }}"{% if scope == 'period' %} aria-current="true"{% endif %}>{{ t('fin.scope_period', period=per.label) }}</a>
+  <a class="chip" href="{{ scope_link('all') }}"{% if scope == 'all' %} aria-current="true"{% endif %}>{{ t('fin.scope_all') }}</a>
+</nav>
+
+<div class="grid kpi-grid">
+  <div class="stat{% if rec.total > 0 %} stat-warn{% endif %}"><div class="label">{{ t('fin.line.owed') }}</div><div class="value amount">{% set x = money(rec.total) %}{{ x.main }}<span class="other">{{ x.other }}</span></div>
+    <div class="muted small">{{ t('fin.n_students', n=rec.people|length) }}</div></div>
+  {% for b in ('0_7', '8_30', '31') %}
+  <div class="stat{% if b == '31' and rec.buckets[b] %} stat-warn{% endif %}"><div class="label">{{ t('fin.age.' ~ b) }}</div><div class="value amount">{{ fmt(rec.buckets[b], 'IDR', g.lang) }}</div></div>
+  {% endfor %}
+</div>
+
+{% for p in rec.people %}
+<section class="card" aria-labelledby="p-{{ loop.index }}">
+  <div class="card-head"><h2 id="p-{{ loop.index }}">{% if p.person_id %}<a href="{{ url_for('main.student', row_id=p.person_id) }}">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}
+    <span class="badge badge-age-{{ '31' if p.oldest > 30 else ('8_30' if p.oldest > 7 else '0_7') }}">{{ t('fin.days_old', n=p.oldest) }}</span></h2>
+    <span class="amount"><strong>{{ fmt(p.amount, 'IDR', g.lang) }}</strong></span></div>
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('fin.lesson_day') }}</th><th>{{ t('field.subject') }}</th><th>{{ t('field.tutor_id') }}</th><th class="num">{{ t('fin.age_col') }}</th><th class="num">{{ t('fin.amount') }}</th></tr></thead>
+    <tbody>{% for x in p.lessons %}
+      <tr><td data-label="{{ t('fin.lesson_day') }}">{% if x.source == 'lesson' %}<a href="{{ url_for('main.lesson', row_id=x.id) }}">{{ nice_date(x.day) }}</a>{% else %}{{ nice_date(x.day) }}{% endif %}{% if x.kind and x.kind != 'Lesson' %} <span class="badge">{{ t('kind.' ~ x.kind) }}</span>{% endif %}</td>
+        <td data-label="{{ t('field.subject') }}">{{ x.subject or '—' }}</td><td data-label="{{ t('field.tutor_id') }}">{{ x.tutor or '—' }}</td>
+        <td class="num" data-label="{{ t('fin.age_col') }}">{{ t('fin.days', n=x.age) }}</td>
+        <td class="num" data-label="{{ t('fin.amount') }}">{{ fmt(x.value, 'IDR', g.lang) }}</td></tr>
+    {% endfor %}</tbody></table></div>
+</section>
+{% else %}
+<div class="card empty"><strong>{{ t('fin.no_receivables') }}</strong>{{ t('fin.no_receivables_text') }}</div>
+{% endfor %}
+<p class="muted small">{{ t('fin.owed_rule') }}</p>
+{% endblock %}

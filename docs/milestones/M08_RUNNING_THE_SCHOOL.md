@@ -39,11 +39,23 @@ Plan approved by the owner (plan mode, 27 Nov 2026).
   corrections with Received ✓; 580 of 580 formula cells equal to the app with the same NTD rate.
 - Practice data: lesson reports, expenses (marked `is_practice`, never in the Excel) and teaching hours.
 
+## The Finance redesign (owner's second look, 27 Nov 2026)
+
+- Money became **Finance**: one header (Month | Year, the period shared by every tab) and the tabs Overview, Revenue,
+  Receivables, Expenses, Cash & accounts (`capy/money_pages.py`, `_finance_head.html`, `finance_*.html`); old
+  addresses redirect.
+- Finance terms everywhere (app, guide, CAPY BILLED MONEY); every line names its RECORDS word. The word map for the
+  later move into the Financial Management file: `docs/FINANCE_TERMS.md`.
+- CAPY BILLED MONEY in the Overview's order: 1 income statement (with operating expenses and net income), 2 by subject,
+  3 by student, 4 cash by account, 5 receivables (with age), 6 operating expenses by category, 7 from the app.
+- Checked: 109 tests; `update_excel.bat` CHECK OK; the owner's copy in the installed Excel 567 of 567 formula cells
+  equal to the app (same NTD rate); every tab ≤ 0.10 s with the real data; screenshots PC / phone, light / dark.
+
 ## How to check it (acceptance checklist)
 
-- [ ] Money → This month → tap CapyCourse kept: the sum, per tutor, every row.
-- [ ] Money → Expenses: the practice expenses with their badge; the note above.
-- [ ] Money → Expenses → Add expense → Save; Edit; Remove; Undo. This month shows Expenses and Net income.
+- [ ] Finance → Overview → tap Gross profit: Revenue tab, by tutor, every transaction; switch Month | Year.
+- [ ] Finance → Expenses: the practice expenses with their badge; Receivables by age; Cash & accounts.
+- [ ] Finance → Expenses → Add expense → Save; Edit; Remove; Undo. This month shows Expenses and Net income.
 - [ ] Settings → Expense categories: rename one; its expenses follow.
 - [ ] A tutor's page → Teaching hours → Add; Schedule → Free slots shows the free times and the load.
 - [ ] A student's weekly time outside those hours: the preview shows a note.

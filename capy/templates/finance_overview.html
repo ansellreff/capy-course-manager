@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_finance_head.html" import finance_head, statement_line with context %}
+{#- Finance → Overview: the key figures, the income statement and cash. Every figure opens the tab that explains it. -#}
+{% block title %}{{ t('nav.money') }} · {{ per.label }}{% endblock %}
+{% block content %}
+{{ finance_head(t('fin.intro.overview')) }}
+{% if pm.before_start %}<p class="notice">{{ t('fin.before_start') }}</p>{% endif %}
+{% if pm.practice_billed or ex.practice %}<p class="notice">{{ t('fin.practice_included', amount=fmt(pm.practice_billed + ex.practice, 'IDR', g.lang)) }} <a href="{{ url_for('data.page') }}">{{ t('nav.data') }}</a></p>{% endif %}
+{%- set net = (ex_year.net_total if ex_year else ex.net) %}
+
+{#- the key figures -#}
+<div class="grid kpi-grid">
+  {% for key, value, href, warn in (('billed', pm.billed, tab_link('revenue'), false), ('received', pm.received, tab_link('cash'), false),
+                                      ('owed', pm.owed, tab_link('receivables'), pm.owed > 0), ('net', net, tab_link('overview') ~ '#statement', net < 0)) %}
+  <a class="stat stat-link{% if warn %} stat-warn{% endif %}" href="{{ href }}">
+    <div class="label">{{ t('fin.line.' ~ key) }}</div>
+    <div class="value amount">{% set x = money(value) %}{{ x.main }}<span class="other">{{ x.other }}</span></div>
+    {% if key == 'owed' %}<div class="muted small">{{ t('fin.n_lessons', n=pm.owed_n) }}</div>{% elif key == 'net' %}<div class="muted small">{{ t('fin.net_short') }}</div>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+
+{% if per.kind == 'month' %}
+<div class="grid-2">
+  {#- the income statement of the month -#}
+  <section class="card" id="statement" aria-labelledby="st-title">
+    <div class="card-head"><h2 id="st-title">{{ t('fin.statement') }}</h2><a class="small" href="{{ tab_link('revenue') }}">{{ t('fin.details') }}</a></div>
+    <div class="statement">
+      {{ statement_line('billed', pm.billed, tab_link('revenue')) }}
+      {{ statement_line('pay', pm.pay, tab_link('revenue'), sign='−') }}
+      {% if pm.bonus %}{{ statement_line('bonus', pm.bonus, sub=true) }}{% endif %}
+      {{ statement_line('kept', pm.kept, tab_link('revenue'), sign='=', strong=true) }}
+      {{ statement_line('expenses', ex.total, tab_link('expenses'), sign='−') }}
+      {{ statement_line('net', ex.net, sign='=', strong=true, warn=ex.net < 0) }}
+    </div>
+    <p class="muted small">{{ t('fin.statement_help') }}</p>
+  </section>
+  {#- the operating figures -#}
+  <section class="card" aria-labelledby="ops-title">
+    <h2 id="ops-title">{{ t('fin.operations') }}</h2>
+    <dl class="facts money-lines">
+      <dt><a href="{{ tab_link('revenue') }}">{{ t('fin.line.sessions') }}</a></dt><dd>{{ num(pm.sessions) }}</dd>
+      <dt><a href="{{ url_for('money.revenue', period=per.value, view='tutor') }}">{{ t('fin.line.tutors') }}</a></dt><dd>{{ pm.tutors }}</dd>
+      <dt><a href="{{ url_for('money.revenue', period=per.value, view='student') }}">{{ t('fin.line.students') }}</a></dt><dd>{{ pm.students }}</dd>
+      <dt><a href="{{ url_for('tutorpay.month', month=per.month) }}">{{ t('fin.line.salaries_paid') }}</a></dt><dd class="amount">{{ fmt(pm.salaries_paid, 'IDR', g.lang) }}</dd>
+      <dt><a href="{{ url_for('tutorpay.month', month=per.month) }}">{{ t('fin.line.still_to_pay') }}</a></dt><dd class="amount">{{ fmt(pm.still_to_pay, 'IDR', g.lang) }}</dd>
+      <dt><a href="{{ tab_link('cash') }}">{{ t('fin.line.ahead') }}</a></dt><dd class="amount">{{ fmt(pm.ahead, 'IDR', g.lang) }} <span class="muted small">{{ t('fin.n_lessons', n=pm.ahead_n) }}</span></dd>
+      <dt><a href="{{ tab_link('cash') }}">{{ t('fin.line.noshow') }}</a></dt><dd>{{ t('fin.n_lessons', n=pm.noshow) }}</dd>
+    </dl>
+  </section>
+</div>
+{% else %}
+{#- the income statement of the year: 12 months side by side, each cell opens its month -#}
+<section class="card" id="statement" aria-labelledby="st-title">
+  <div class="card-head"><h2 id="st-title">{{ t('fin.statement_year', year=per.year) }}</h2></div>
+  <p class="muted small">{{ t('fin.statement_help') }} {{ t('fin.scroll_hint') }}</p>
+  <div class="table-wrap"><table class="list wide-table statement-table">
+    <thead><tr><th>{{ t('fin.line_head') }}</th>{% for mm in ym.months %}<th class="num"><a href="{{ url_for('money.overview', period=mm) }}">{{ month_label(mm) }}</a></th>{% endfor %}<th class="num">{{ t('fin.total') }}</th></tr></thead>
+    <tbody>
+      {% for key, sign in (('billed', ''), ('pay', '−'), ('bonus', ''), ('kept', '='), ('expenses', '−'), ('net', '=')) %}
+      <tr class="{% if key in ('kept', 'net') %}total-row{% endif %}{% if key == 'bonus' %} st-sub{% endif %}"><th scope="row">{{ sign }} {{ t('fin.line.' ~ key) }}</th>
+        {% for mm in ym.months %}{% set v = ex_year.spent[mm] if key == 'expenses' else (ex_year.net[mm] if key == 'net' else ym.table[mm][key]) %}
+        <td class="num{% if v < 0 %} warn-text{% endif %}">{% if v %}<a class="num-link" href="{{ url_for('money.expenses' if key == 'expenses' else ('money.overview' if key == 'net' else 'money.revenue'), period=mm) }}">{{ fmt(v, 'IDR', g.lang) }}</a>{% endif %}</td>{% endfor %}
+        {% set tot = ex_year.total if key == 'expenses' else (ex_year.net_total if key == 'net' else ym.total[key]) %}
+        <td class="num{% if tot < 0 %} warn-text{% endif %}"><strong>{{ fmt(tot, 'IDR', g.lang) }}</strong></td></tr>
+      {% endfor %}
+      <tr class="section-row"><th scope="row" colspan="14">{{ t('fin.operations') }}</th></tr>
+      {% for key in ('sessions', 'tutors', 'students', 'salaries_paid', 'still_to_pay') %}
+      <tr><th scope="row">{{ t('fin.line.' ~ key) }}</th>
+        {% for mm in ym.months %}{% set v = ym.table[mm][key] %}<td class="num">{% if v %}<a class="num-link" href="{{ url_for('tutorpay.month', month=mm) if key in ('salaries_paid', 'still_to_pay') else url_for('money.revenue', period=mm, view='student' if key == 'students' else 'tutor') }}">{% if key in ('sessions', 'tutors', 'students') %}{{ num(v) }}{% else %}{{ fmt(v, 'IDR', g.lang) }}{% endif %}</a>{% endif %}</td>{% endfor %}
+        {% set v = ym.total[key] %}<td class="num"><strong>{% if key in ('sessions', 'tutors', 'students') %}{{ num(v) }}{% else %}{{ fmt(v, 'IDR', g.lang) }}{% endif %}</strong></td></tr>
+      {% endfor %}
+    </tbody></table></div>
+</section>
+{% endif %}
+
+{#- cash by account (from the start date), short; the details on Cash & accounts -#}
+<section class="card" aria-labelledby="acc-title">
+  <div class="card-head"><h2 id="acc-title">{{ t('fin.balances', year=per.year) }}</h2><a class="small" href="{{ tab_link('cash') }}">{{ t('fin.details') }}</a></div>
+  {% if accounts %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('fin.account') }}</th><th class="num">{{ t('fin.acc.in') }}</th><th class="num">{{ t('fin.acc.out') }}</th><th class="num">{{ t('fin.line.expenses') }}</th><th class="num">{{ t('fin.acc.balance') }}</th></tr></thead>
+    <tbody>{% for a in accounts %}
+      <tr><td data-label="{{ t('fin.account') }}">{{ a.account or t('fin.no_account') }}</td>
+        <td class="num" data-label="{{ t('fin.acc.in') }}">{{ fmt(a['in'], 'IDR', g.lang) }}</td>
+        <td class="num" data-label="{{ t('fin.acc.out') }}">{{ fmt(a.out, 'IDR', g.lang) }}</td>
+        <td class="num" data-label="{{ t('fin.line.expenses') }}">{{ fmt(a.spent, 'IDR', g.lang) }}</td>
+        <td class="num{% if a.left < 0 %} warn-text{% endif %}" data-label="{{ t('fin.acc.balance') }}"><strong>{{ fmt(a.left, 'IDR', g.lang) }}</strong></td></tr>
+    {% endfor %}</tbody></table></div>
+  {% else %}<p class="muted">{{ t('fin.no_accounts') }}</p>{% endif %}
+</section>
+{% endblock %}

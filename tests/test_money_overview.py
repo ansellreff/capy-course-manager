@@ -19,68 +19,98 @@ def a_plain_lesson(admin, cid, day):
 
 
 def numbers(page: str, label: str) -> str:
-    """The text right after a line's label on the month page."""
-    return re.search(re.escape(label) + r"(?:</a>|</strong>)*</dt><dd[^>]*>(?:<strong>)?([^<]+)", page).group(1)
+    """The amount shown with a figure's name on a Finance page: an income statement line, a key figure or a line of
+    the operating figures."""
+    for pattern in (r"(?:</a>)?\s*(?:<span class=\"st-src\">[^<]*</span>)?\s*</div>\s*<div class=\"st-amount[^\"]*\">([^<]+)",
+                    r"</div>\s*<div class=\"value[^\"]*\">([^<]+)",
+                    r"(?:</a>|</strong>)*</dt><dd[^>]*>(?:<strong>)?([^<]+)"):
+        m = re.search(">" + re.escape(label) + pattern, page)
+        if m:
+            return m.group(1).strip()
+    raise AssertionError(f"{label} not on the page")
 
 
-def test_billed_kept_owed_received_and_paid_in_advance(admin, app):
+def test_revenue_gross_profit_outstanding_cash_and_prepaid(admin, app):
     tid, pid, cid, lid = a_lesson(admin)                       # one lesson today, Present: Rp 45,000
     month = today()[:7]
-    page = admin.get(f"/money?month={month}").data.decode()
-    assert numbers(page, "Students paid (billed)") == "Rp 45,000"
-    assert numbers(page, "CapyCourse kept") == "Rp 5,000"       # 45,000 - teacher's pay 40,000
-    assert "Rp 45,000" in numbers(page, "Still owed")
-    owing = admin.get("/money/owing").data.decode()
+    page = admin.get(f"/money?period={month}").data.decode()
+    assert numbers(page, "Revenue") == "Rp 45,000"
+    assert numbers(page, "Gross profit") == "Rp 5,000"          # 45,000 - tutor fee 40,000
+    assert numbers(page, "Outstanding") == "Rp 45,000"
+    owing = admin.get(f"/money/receivables?period={month}").data.decode()
     assert "Student A" in owing and "Rp 45,000" in owing and "/payments/reminders" in owing
     assert "wa.me" not in owing                                 # reminders are sent from one place only
     add(admin, "lesson_pay", {"pay_status": "paid", "pay_note": ""}, row_id=lid)          # paid by hand
-    page = admin.get(f"/money?month={month}").data.decode()
-    assert numbers(page, "Received") == "Rp 45,000" and "Rp 0" in numbers(page, "Still owed")
-    assert "Nobody owes anything" in admin.get("/money/owing").data.decode()
+    page = admin.get(f"/money?period={month}").data.decode()
+    assert numbers(page, "Cash received") == "Rp 45,000" and numbers(page, "Outstanding") == "Rp 0"
+    assert "Nothing outstanding" in admin.get("/money/receivables?scope=all").data.decode()
     future = (date.fromisoformat(today()) + timedelta(days=40)).isoformat()
     fid = a_plain_lesson(admin, cid, future)
-    add(admin, "lesson_pay", {"pay_status": "paid", "pay_note": ""}, row_id=fid)          # paid in advance
-    page = admin.get(f"/money?month={month}").data.decode()
-    assert numbers(page, "Students paid (billed)") == "Rp 45,000"                          # not billed yet
-    assert "Rp 45,000" in numbers(page, "Paid in advance (lessons still to come)")
-    assert numbers(page, "Received") == "Rp 90,000"
+    add(admin, "lesson_pay", {"pay_status": "paid", "pay_note": ""}, row_id=fid)          # prepaid
+    page = admin.get(f"/money?period={month}").data.decode()
+    assert numbers(page, "Revenue") == "Rp 45,000"                                         # not revenue yet
+    assert numbers(page, "Prepaid") == "Rp 45,000"
+    assert numbers(page, "Cash received") == "Rp 90,000"
+    cash = admin.get(f"/money/cash?period={month}").data.decode()
+    assert "Payments received" in cash and f"/lessons/{fid}" in cash                      # the prepaid lesson
     add(admin, "bonus", {"tutor_id": str(tid), "day": today(), "pay": "100000", "note": "Bonus"})
-    page = admin.get(f"/money?month={month}").data.decode()
-    assert numbers(page, "CapyCourse kept") == "Rp -95,000"     # a bonus counts minus (RECORDS Q)
+    page = admin.get(f"/money?period={month}").data.decode()
+    assert numbers(page, "Gross profit") == "Rp -95,000"        # a bonus counts minus (RECORDS Q)
 
 
 def test_a_correction_lowers_what_the_student_owes(admin, app):
     tid, pid, cid, lid = a_lesson(admin)                       # owes Rp 45,000
     add(admin, "correction", {"tutor_id": str(tid), "day": today(), "student_id": str(cid), "sessions": "-1",
                               "pay": "", "note": "Counted once too often"})
-    page = admin.get(f"/money?month={today()[:7]}").data.decode()
-    assert numbers(page, "Students paid (billed)") == "Rp 0"
-    assert "Rp 0" in numbers(page, "Still owed")                # never more owed than billed
-    assert "Nobody owes anything" in admin.get("/money/owing").data.decode()
+    page = admin.get(f"/money?period={today()[:7]}").data.decode()
+    assert numbers(page, "Revenue") == "Rp 0"
+    assert numbers(page, "Outstanding") == "Rp 0"               # never more owed than billed
+    assert "Nothing outstanding" in admin.get("/money/receivables?scope=all").data.decode()
 
 
-def test_a_no_show_is_not_billed(admin, app):
+def test_a_no_show_is_not_revenue(admin, app):
     tid, pid, cid, lid = a_lesson(admin)
     yesterday = (date.fromisoformat(today()) - timedelta(days=1)).isoformat()
     a_plain_lesson(admin, cid, yesterday)                      # took place? not reported, not paid: a no show
-    month = yesterday[:7]
-    page = admin.get(f"/money?month={month}").data.decode()
-    assert numbers(page, "No show · not paid") == "1 lesson(s)"
-    assert numbers(admin.get(f"/money?month={today()[:7]}").data.decode(), "Students paid (billed)") == "Rp 45,000"
+    page = admin.get(f"/money?period={yesterday[:7]}").data.decode()
+    assert numbers(page, "Unpaid no-shows") == "1 lesson(s)"
+    assert numbers(admin.get(f"/money?period={today()[:7]}").data.decode(), "Revenue") == "Rp 45,000"
 
 
-def test_year_and_per_student_pages(admin, app):
-    a_lesson(admin)
+def test_one_period_for_every_tab_the_year_and_the_old_addresses(admin, app):
+    tid, pid, cid, lid = a_lesson(admin)
     month, year = today()[:7], today()[:4]
-    assert admin.get(f"/money/year?year={year}").status_code == 200
-    students = admin.get(f"/money/students?month={month}").data.decode()
+    page = admin.get(f"/money/revenue?period={month}").data.decode()
+    for tab in ("/money?", "/money/revenue?", "/money/receivables?", "/money/expenses?", "/money/cash?"):
+        assert f'href="{tab}period={month}"' in page, tab                   # the period stays between tabs
+    assert f'href="/money/revenue?period={year}' in page                    # the Month | Year switch
+    yp = admin.get(f"/money?period={year}").data.decode()
+    assert f"Income statement {year}" in yp and f"/money/revenue?period={month}" in yp   # a month's cell opens it
+    students = admin.get(f"/money/revenue?period={year}&view=student").data.decode()
     assert "Student A" in students and "Rp 45,000" in students
-    for url in (f"/money?month={month}", f"/money/year?year={year}", f"/money/students?month={month}",
-                "/money/owing", "/students"):                           # the Excel download: only on Data
+    rows = admin.get(f"/money/revenue?period={month}&view=rows").data.decode()
+    assert f"/lessons/{lid}" in rows and f"/tutor-pay/{tid}/{month}" in admin.get(f"/money/revenue?period={month}").data.decode()
+    for old, new in ((f"/money/year?year={year}", f"/money?period={year}"),
+                     (f"/money/students?month={month}", f"/money/revenue?period={month}&view=student"),
+                     ("/money/owing", "/money/receivables?scope=all"),
+                     (f"/money/details?month={month}", f"/money/revenue?period={month}")):
+        assert admin.get(old).headers["Location"].endswith(new), old
+    assert admin.get("/money?period=nonsense").status_code == 404
+    for url in (f"/money?period={month}", f"/money?period={year}", f"/money/revenue?period={month}",
+                "/money/receivables", "/money/cash", "/money/expenses", "/students"):   # Excel: only on Data
         page = admin.get(url).data.decode()
         assert "/data/excel" not in page and ".csv" not in page and "/money/export" not in page, url
     assert 'action="/data/excel"' in admin.get("/data/").data.decode()
     assert admin.get("/students.csv").status_code == 404
+
+
+def test_receivables_by_age(admin, app):
+    tid, pid, cid, lid = a_lesson(admin)                       # today: 0 days
+    old = (date.fromisoformat(today()) - timedelta(days=40)).isoformat()
+    oid = a_plain_lesson(admin, cid, old)
+    add(admin, "report", {"attendance": "present", "sessions": "1", "topic": "x"}, row_id=oid)
+    page = admin.get("/money/receivables?scope=all").data.decode()
+    assert "Over 30 days" in page and "oldest: 40 day(s)" in page and "badge-age-31" in page
 
 
 def billed_sheet(copy_bytes):
@@ -103,10 +133,16 @@ def test_the_money_is_one_formatted_sheet_in_the_updated_excel(admin, app, tmp_p
     wb_names = load_workbook(BytesIO(r.data)).sheetnames
     assert wb_names.count("CAPY BILLED MONEY") == 1 and len([n for n in wb_names if "MONEY" in n]) == 1
     rows = {ws[f"A{i}"].value: i for i in range(1, ws.max_row + 1)}
-    billed = rows["Students paid IDR (billed)"]
+    billed = rows["Revenue IDR (RECORDS: Students paid)"]
     assert ws[f"K{billed}"].value == "='CAPYCOURSE RECORDS'!AQ114"           # October: from RECORDS, live
     assert values[f"K{billed}"].value == 60000                               # the app's number to start with
-    assert "SUMIFS" in str(ws[f"K{rows['Received IDR (lessons taken place, by the day received)']}"].value)
+    assert "SUMIFS" in str(ws[f"K{rows['Cash received IDR (RECORDS: Received, by the day received)']}"].value)
+    gross, opex, net = (rows["Gross profit IDR (RECORDS: CapyCourse keeps)"],
+                        rows["Operating expenses IDR (CAPY EXPENSES)"],
+                        rows["Net income IDR (gross profit − operating expenses)"])
+    assert gross < opex < net < rows["Operating figures"] < rows["Sessions"]          # the income statement first
+    assert ws[f"K{net}"].value == f"=K{gross}-K{opex}"
+    assert rows["1 · INCOME STATEMENT PER MONTH (RECORDS rows 114-122, CAPY EXPENSES)"] == 4
     assert ws[f"N{billed}"].value == f"=SUM(B{billed}:M{billed})"
     assert ws["A1"].value.startswith("CAPY BILLED MONEY") and ws["A1"].font.b and ws["A1"].fill.fill_type == "solid"
     assert ws[f"K{billed}"].number_format.startswith('"Rp "') and ws[f"A{billed}"].border.left.style == "thin"
@@ -140,25 +176,11 @@ def test_the_import_checks_the_money_against_the_excel(admin):
 def test_only_the_admin_tutor_sees_the_money(admin, client):
     tid, pid, *_ = a_lesson(admin)
     sign_in_with_code(admin, client, f"/tutors/{tid}", "tutorpass1")
-    for url in ("/money", "/money/year", "/money/students", "/money/owing", "/data/"):
+    for url in ("/money", "/money/revenue", "/money/receivables", "/money/expenses", "/money/cash", "/money/year",
+                "/data/"):
         assert client.get(url).status_code == 403, url
     assert post(client, "/data/excel").status_code == 403              # the Excel file: the admin tutor only
 
-
-def test_every_number_opens_how_it_adds_up(admin, client):
-    """Owner, 27 Nov 2026: tapping CapyCourse kept (and every other number) shows where it comes from."""
-    tid, pid, cid, lid = a_lesson(admin)                       # Rp 45,000 billed, Rp 40,000 pay, Rp 5,000 kept
-    month = today()[:7]
-    page = admin.get(f"/money?month={month}").data.decode()
-    assert f'href="/money/details?month={month}#kept"' in page and f"/money/details?month={month}#received" in page
-    d = admin.get(f"/money/details?month={month}").data.decode()
-    assert "How the month adds up" in d and "= CapyCourse kept" in d
-    assert "Rp 45,000" in d and "Rp 40,000" in d and "Rp 5,000" in d          # billed − pay = kept
-    assert f"/tutor-pay/{tid}/{month}" in d and f"/lessons/{lid}" in d       # the tutor's month, the lesson itself
-    year = admin.get(f"/money/year?year={month[:4]}").data.decode()
-    assert f"/money/details?month={month}#kept" in year
-    sign_in_with_code(admin, client, f"/tutors/{tid}", "tutorpass1")
-    assert client.get("/money/details").status_code == 403
 
 def test_a_correction_with_received_counts_as_received_like_the_excel(admin):
     """Checked in Excel itself (27 Nov 2026): RECORDS counts Received ✓ on a correction of a student as received
@@ -167,6 +189,6 @@ def test_a_correction_with_received_counts_as_received_like_the_excel(admin):
     import_bytes(admin, changed_workbook(**{"CAPYCOURSE LESSONS!B7": 46301, "CAPYCOURSE LESSONS!C7": "Ayu",
                                             "CAPYCOURSE LESSONS!D7": "Correction", "CAPYCOURSE LESSONS!E7": 1,
                                             "CAPYCOURSE LESSONS!M7": "✓"}))
-    page = admin.get("/money?month=2026-10").data.decode()
-    assert numbers(page, "Received</a>") == "Rp 60,000"           # the correction with ✓
-    assert "Rp 60,000" in numbers(page, "Still owed</a>")         # the lesson without ✓
+    page = admin.get("/money?period=2026-10").data.decode()
+    assert numbers(page, "Cash received") == "Rp 60,000"         # the correction with ✓
+    assert numbers(page, "Outstanding") == "Rp 60,000"           # the lesson without ✓

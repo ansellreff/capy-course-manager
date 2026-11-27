@@ -130,7 +130,8 @@ def test_reminders_reports_and_the_rule_reach_the_one_excel_copy(admin, app, tmp
     assert "3 days late" in setup["AC25"].value
     money = wb["CAPY BILLED MONEY"]
     labels = [money.cell(i, 1).value for i in range(1, money.max_row + 1)]
-    assert any(str(x).startswith("7 · PAYMENT REMINDERS SENT") for x in labels) and "Ayu" in labels
+    assert "Payment reminders sent and the payment rule" in labels and "Ayu" in labels
+    assert any(str(x).startswith("7 · FROM THE APP") for x in labels)
     with app.app_context():                                     # the check, and a copy of a copy
         db = get_db()
         src_dir = os.path.join(app.config["EXCEL_DIR"], "source")

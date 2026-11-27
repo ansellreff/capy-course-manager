@@ -33,9 +33,9 @@ PAGES += [("tutor_pay", "/tutor-pay"), ("tutor_month", f"/tutor-pay/1/{MONTH}"),
           ("salary_form", f"/edit/salary/new?tutor=1&month={MONTH}"), ("correction_form", "/edit/correction/new?tutor=1"),
           ("brand_form", "/edit/brand/1"), ("logo", "/settings/logo"), ("slip_designer", "/edit/slip_layout/1"),
           ("invite", "/invite/4"), ("offline", "/offline"),
-          ("money", "/money"), ("money_year", "/money/year"), ("money_students", "/money/students?month=" + MONTH),
-          ("money_owing", "/money/owing"), ("reminders", "/payments/reminders"),
-          ("expenses", "/money/expenses"), ("money_details", "/money/details"), ("expense_form", "/edit/expense/new"), ("free_slots", "/schedule/free"),
+          ("fin_overview", "/money"), ("fin_overview_year", "/money?period=" + MONTH[:4]), ("fin_revenue", "/money/revenue"),
+          ("fin_revenue_rows", "/money/revenue?view=rows"), ("fin_receivables", "/money/receivables?scope=all"), ("reminders", "/payments/reminders"),
+          ("fin_expenses", "/money/expenses"), ("fin_cash", "/money/cash"), ("expense_form", "/edit/expense/new"), ("free_slots", "/schedule/free"),
           ("hours_form", "/edit/teaching_hours/new?tutor=1"), ("settings_form", "/edit/settings/1")]
 STUDENT_PAGES = [("student_home", "/"), ("my_lessons", "/my-lessons"), ("pay", "/pay")]
 TUTOR_PAGES = [("tutor_home", "/"), ("my_pay", "/my-pay"), ("tutor_own_month", f"/tutor-pay/1/{MONTH}"),

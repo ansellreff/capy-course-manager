@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_finance_head.html" import finance_head, statement_line with context %}
+{#- Finance → Expenses: the operating expenses of a month or a year, per category; gross profit − operating expenses =
+    net income. In Excel: the typed sheet CAPY EXPENSES of the one updated Excel file (Data page only). -#}
+{% block title %}{{ t('fin.tab.expenses') }} · {{ per.label }}{% endblock %}
+{% block content %}
+{% call finance_head(t('fin.intro.expenses')) %}<a class="btn btn-primary btn-add" href="{{ url_for('main.edit', entity='expense', month=per.month) }}">{{ t('expenses.add') }}</a>{% endcall %}
+{% if ex.practice %}<p class="notice">{{ t('expenses.practice_included', amount=fmt(ex.practice, 'IDR', g.lang)) }} <a href="{{ url_for('data.page') }}">{{ t('nav.data') }}</a></p>{% endif %}
+
+<div class="grid-2">
+  <section class="card" aria-labelledby="net-title">
+    <h2 id="net-title">{{ t('fin.net_title') }}</h2>
+    <div class="statement">
+      {{ statement_line('kept', kept, tab_link('revenue')) }}
+      {{ statement_line('expenses', ex.total, sign='−') }}
+      {{ statement_line('net', ex.net, tab_link('overview') ~ '#statement', sign='=', strong=true, warn=ex.net < 0) }}
+    </div>
+  </section>
+  <section class="card" aria-labelledby="cat-title">
+    <div class="card-head"><h2 id="cat-title">{{ t('expenses.per_category') }}</h2><a class="small" href="{{ url_for('main.settings', _anchor='categories') }}">{{ t('expenses.edit_categories') }}</a></div>
+    {% if ex.by_category %}
+    <dl class="facts money-lines">
+      {% for name, value in ex.by_category %}<dt>{{ name }}</dt><dd class="amount">{{ fmt(value, 'IDR', g.lang) }}</dd>{% endfor %}
+      <dt><strong>{{ t('fin.total') }}</strong></dt><dd class="amount"><strong>{{ fmt(ex.total, 'IDR', g.lang) }}</strong></dd>
+    </dl>
+    {% else %}<p class="muted">{{ t('expenses.none_title') }}</p>{% endif %}
+  </section>
+</div>
+
+<section class="card" aria-labelledby="ex-title">
+  <h2 id="ex-title">{{ t('fin.expenses_list', n=ex['items']|length) }}</h2>
+  {% if ex['items'] %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('field.day') }}</th><th>{{ t('field.category') }}</th><th>{{ t('field.what') }}</th><th class="num">{{ t('field.amount') }}</th><th>{{ t('field.paid_from') }}</th><th><span class="sr-only">{{ t('expenses.actions') }}</span></th></tr></thead>
+    <tbody>{% for e in ex['items'] %}
+      <tr><td data-label="{{ t('field.day') }}">{{ nice_date(e.day) }}</td>
+        <td data-label="{{ t('field.category') }}"><span class="badge">{{ e.category }}</span></td>
+        <td data-label="{{ t('field.what') }}">{{ e.what }}{% if e.is_practice %} <span class="badge badge-accent">{{ t('practice.badge') }}</span>{% endif %}{% if e.note %}<div class="muted small">{{ e.note }}</div>{% endif %}</td>
+        <td class="num" data-label="{{ t('field.amount') }}">{{ fmt(e.amount, e.currency, g.lang) }}{% if e.currency != 'IDR' %}<div class="muted small">{{ fmt(e.idr, 'IDR', g.lang) }}</div>{% endif %}</td>
+        <td data-label="{{ t('field.paid_from') }}">{{ e.paid_from or t('fin.cash') }}</td>
+        <td><div class="btn-row nowrap">
+          <a class="btn" href="{{ url_for('main.edit', entity='expense', row_id=e.id) }}">{{ t('edit.button') }}</a>
+          <form method="post" action="{{ url_for('main.remove_record', entity='expense', row_id=e.id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-danger" type="submit" data-confirm="{{ t('expenses.remove_confirm', what=e.what) }}">{{ t('edit.remove') }}</button></form></div></td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr class="total-row"><th scope="row" colspan="3">{{ t('fin.total') }}</th><td class="num"><strong>{{ fmt(ex.total, 'IDR', g.lang) }}</strong></td><td colspan="2"></td></tr></tfoot>
+  </table></div>
+  {% else %}
+  <div class="empty"><strong>{{ t('expenses.none_title') }}</strong>{{ t('expenses.none_text') }}</div>
+  {% endif %}
+</section>
+<p class="muted small">{{ t('expenses.excel_note') }}</p>
+{% endblock %}

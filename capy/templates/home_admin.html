@@ -77,7 +77,7 @@
 <nav class="tiles" aria-label="{{ t('home.quick_access') }}">
   {% for ep, icon, label in [('main.schedule', 'i-schedule', 'nav.schedule'), ('pay.payments_page', 'i-pay', 'nav.payments'),
        ('main.students', 'i-students', 'nav.students'), ('main.tutors', 'i-tutors', 'nav.tutors'),
-       ('tutorpay.month', 'i-wallet', 'nav.tutor_pay'), ('money.month', 'i-chart', 'nav.money'),
+       ('tutorpay.month', 'i-wallet', 'nav.tutor_pay'), ('money.overview', 'i-chart', 'nav.money'),
        ('main.rates', 'i-rates', 'nav.rates'), ('main.accounts', 'i-pay', 'accounts.title'),
        ('data.page', 'i-data', 'nav.data'), ('main.settings', 'i-settings', 'nav.settings'), ('main.guide', 'i-guide', 'nav.guide')] %}
   <a class="tile" href="{{ url_for(ep) }}"><span class="tile-icon"><svg class="icon" aria-hidden="true"><use href="#{{ icon }}"/></svg></span>{{ t(label) }}</a>

@@ -598,3 +598,44 @@ table.wide-table tr.total-row td, table.wide-table tr.total-row th { border-top:
 meter.load-bar { display: block; width: 100%; height: 14px; margin: 8px 0 4px; }
 .free-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 0; }
 .chip-static { min-height: 32px; padding: 0 12px; cursor: default; }
+/* ---------- Finance area (0.10 review): tab bar, Month | Year switch, income statement */
+.finance-tabs { gap: 0; border-bottom: 1px solid var(--line); margin-bottom: 16px; flex-wrap: nowrap; overflow-x: auto;
+  scrollbar-width: thin; }
+.finance-tabs .chip { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none;
+  color: var(--muted); font-weight: 600; white-space: nowrap; padding: 0 14px; }
+.finance-tabs .chip:hover { color: var(--text); }
+.finance-tabs .chip[aria-current="page"] { color: var(--primary); border-bottom-color: var(--primary); background: none; }
+.period-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+.period-bar .period-nav { margin-bottom: 0; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
+.segmented a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 16px; color: var(--muted);
+  font-weight: 600; text-decoration: none; }
+.segmented a + a { border-left: 1px solid var(--line); }
+.segmented a[aria-current="true"] { background: var(--primary-soft); color: var(--primary); }
+.period-label { font-weight: 700; cursor: default; }
+.kpi-grid { margin-bottom: var(--gap); }
+.statement { display: grid; gap: 2px; margin: 4px 0 10px; }
+.st-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 2px;
+  border-bottom: 1px solid var(--line); }
+.st-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.st-sign { display: inline-block; width: 1.1em; color: var(--muted); font-weight: 700; }
+.st-src { width: 100%; padding-left: 1.6em; color: var(--muted); font-size: .78rem; }
+.st-line.st-sub { padding-left: 1.6em; color: var(--muted); font-size: .92rem; border-bottom-style: dashed; }
+.st-total { border-top: 2px solid var(--text); border-bottom: 0; font-weight: 700; margin-top: 2px; }
+.st-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.statement-table tr.st-sub th { padding-left: 1.6em; font-weight: 400; color: var(--muted); }
+.statement-table tr.section-row th { background: var(--surface-2); text-transform: uppercase; font-size: .78rem;
+  letter-spacing: .05em; color: var(--muted); }
+.badge-age-0_7 { background: var(--ok-soft); color: var(--ok); }
+.badge-age-8_30 { background: var(--warn-soft); color: var(--warn); }
+.badge-age-31 { background: var(--bad-soft); color: var(--bad); }
+.btn-row.nowrap { flex-wrap: nowrap; }
+table.list.statement-table { font-size: .86rem; }
+table.list.statement-table th, table.list.statement-table td { padding: 8px 5px; white-space: nowrap; }
+table.list.statement-table th:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
+.statement-narrow { max-width: 560px; }
+@media (max-width: 520px) {
+  .kpi-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi-grid .stat { padding: 12px; }
+  .kpi-grid .stat .value.amount { font-size: 1.05rem; overflow-wrap: anywhere; }
+}

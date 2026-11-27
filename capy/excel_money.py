@@ -24,43 +24,48 @@ NTD = '"NTD "#,##0.00;-"NTD "#,##0.00;"-"'
 DAY = 'd mmm yyyy'
 
 
-# The sheet's words, in English like the rest of the workbook (and the Excel's own words where it has them)
+# The sheet's words: the app's finance terms (owner, 27 Nov 2026), each with the RECORDS word it comes from. The full
+# list of old -> new words, for the later move into the Financial Management file: docs/FINANCE_TERMS.md.
 TEXTS = {
     "title": "CAPY BILLED MONEY · {year}",
-    "note": ("Made by Capy Course Manager on {day}. The numbers follow CAPYCOURSE RECORDS and update when Excel "
-             "recalculates (the same rules: Students paid, Teachers' pay, CapyCourse keeps, Received). Billed = the "
-             "lessons that took place. Lines marked (app) are from the app on that day. Practice (made-up) people "
-             "are never in this file."),
-    "s_month": "1 · PER MONTH (like CAPYCOURSE RECORDS, rows 114-122)",
-    "s_subject": "2 · STUDENTS PAID PER SUBJECT",
-    "s_student": "3 · PER STUDENT, {year}",
-    "s_account": "4 · MONEY PER ACCOUNT (from the start date; like RECORDS rows 125+)",
-    "s_owing": "5 · WHO STILL OWES (app, {day})",
-    "s_app": "6 · ONLY IN THE APP ({day})",
-    "line": "Per month", "total": "Total", "subject": "Subject", "student": "Student", "sessions": "Sessions",
-    "paid": "Paid", "owed": "Still owed", "account": "Account", "in": "Money in IDR (students' payments)",
-    "out": "Money out IDR (salaries paid)", "net": "Net IDR", "net_ntd": "Net NTD", "lesson_day": "Lesson",
-    "tutor": "Teacher", "amount": "Amount IDR", "nobody": "(app) Nobody owes anything: every lesson is paid.",
-    "owes_total": "{name}: still owed",
-    "ahead": "(app) Paid in advance: lessons still to come (count, amount)",
-    "noshow": "(app) No show · not paid this year (lessons)",
-    "s_reminders": "7 · PAYMENT REMINDERS SENT AND THE PAYMENT RULE (app, {day})",
+    "note": ("Made by Capy Course Manager on {day}. Finance terms with the RECORDS words they come from: Revenue = "
+             "Students paid, Tutor fees = Teachers' pay, Gross profit = CapyCourse keeps, Cash received = Received. "
+             "The numbers are formulas on CAPYCOURSE RECORDS and CAPY EXPENSES and update when Excel recalculates. "
+             "Lines marked (app) are from the app on that day. Practice (made-up) data is never in this file."),
+    "s_month": "1 · INCOME STATEMENT PER MONTH (RECORDS rows 114-122, CAPY EXPENSES)",
+    "s_operations": "Operating figures",
+    "s_subject": "2 · REVENUE BY SUBJECT",
+    "s_student": "3 · REVENUE BY STUDENT, {year}",
+    "s_account": "4 · CASH BY ACCOUNT (from the start date; RECORDS rows 125+)",
+    "s_owing": "5 · RECEIVABLES (app, {day})",
+    "s_expenses": "6 · OPERATING EXPENSES BY CATEGORY (CAPY EXPENSES)",
+    "s_app": "7 · FROM THE APP ({day})",
+    "line": "Line item", "total": "Total", "subject": "Subject", "student": "Student", "sessions": "Sessions",
+    "paid": "Paid IDR", "owed": "Outstanding IDR", "account": "Account", "in": "Cash in IDR (RECORDS: Money in)",
+    "out": "Salaries paid IDR (RECORDS: Money out)", "net": "Net IDR", "net_ntd": "Net NTD", "lesson_day": "Lesson",
+    "tutor": "Tutor", "amount": "Amount IDR", "age": "Age (days)",
+    "nobody": "(app) Nothing outstanding: every lesson that took place is paid.",
+    "owes_total": "{name}: outstanding",
+    "ahead": "(app) Prepaid: lessons paid, still to come (count, amount)",
+    "noshow": "(app) Unpaid no-shows this year (lessons)",
+    "s_reminders": "Payment reminders sent and the payment rule",
     "reminders_n": "Reminders sent", "last_stage": "Last reminder", "last_day": "Sent on",
     "no_reminders": "(app) No payment reminder sent yet.",
     "overdue": "Students over the payment rule's days: {n}", "days_late": "{n} days late",
     "stages": {"before": "3 days before", "day": "On the day", "late3": "3 days late", "late7": "7 days late",
                "late14": "14 days late", "manual": "Reminded now"},
-    "s_expenses": "8 · EXPENSES AND NET INCOME (sheet CAPY EXPENSES)",
-    "kept_again": "CapyCourse kept IDR (line above)", "expenses": "Expenses IDR", "net_income": "Net income IDR",
-    "per_category": "Expenses per category IDR",
-    "spent_acc": "Expenses IDR (CAPY EXPENSES)", "left_acc": "Left IDR (net − expenses)", "no_expenses": "No expense typed this year yet.",
+    "expenses": "Operating expenses IDR (CAPY EXPENSES)", "net_income": "Net income IDR (gross profit − operating expenses)",
+    "per_category": "Category",
+    "spent_acc": "Operating expenses IDR (CAPY EXPENSES)", "left_acc": "Balance IDR (net − operating expenses)",
+    "no_expenses": "(app) No operating expense this year yet.",
     "months": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
-    "lines": {"billed": "Students paid IDR (billed)", "pay": "Teachers' pay IDR (bonuses included)",
-              "bonus": "of which bonuses IDR", "kept": "CapyCourse kept IDR (admin fees minus bonuses)",
-              "sessions": "Sessions", "tutors": "Teachers who taught", "students": "Students taught",
-              "salaries_paid": "Salaries paid out IDR", "still_to_pay": "Still to pay IDR (from the start month)",
-              "received": "Received IDR (lessons taken place, by the day received)",
-              "owed": "Still owed IDR (lessons taken place, from the start date)"},
+    "lines": {"billed": "Revenue IDR (RECORDS: Students paid)",
+              "pay": "Tutor fees IDR, bonuses included (RECORDS: Teachers' pay)",
+              "bonus": "of which bonuses IDR", "kept": "Gross profit IDR (RECORDS: CapyCourse keeps)",
+              "sessions": "Sessions", "tutors": "Active tutors", "students": "Active students",
+              "salaries_paid": "Salaries paid IDR", "still_to_pay": "Salaries payable IDR (from the start month)",
+              "received": "Cash received IDR (RECORDS: Received, by the day received)",
+              "owed": "Outstanding IDR (lessons taken place, from the start date)"},
 }
 
 
@@ -233,19 +238,41 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
     g.text(f"N{r}", tx["total"], s_head)
     table = numbers["year_money"]["table"]
     months = numbers["year_money"]["months"]
-    lines = list(MONTH_LINES) + ["received", "owed"]
-    kept_row = None
+    ex = numbers.get("expenses") or {"spent": {mm: 0 for mm in months}, "net": {mm: table[mm]["kept"] for mm in months},
+                                     "total": 0, "net_total": 0, "categories": []}
+    from .excel_expenses import ref as xref
+    # the income statement first (revenue − tutor fees = gross profit − operating expenses = net income), then the
+    # operating figures, like the app's Finance → Overview
+    lines = ["billed", "pay", "bonus", "kept", "expenses", "net", "sub", "sessions", "tutors", "students",
+             "salaries_paid", "still_to_pay", "received", "owed"]
+    kept_row = exp_row = None
     for key in lines:
         r += 1
+        if key == "sub":
+            g.text(f"A{r}", tx["s_operations"], s_head_l)
+            for c in range(2, 15):
+                g.blank(f"{col(c)}{r}", s_head_l)
+            continue
         if key == "kept":
             kept_row = r
-        bold = key == "kept"
-        g.text(f"A{r}", tx["lines"][key], s_label_b if bold else s_label)
-        style = s_count if key in COUNTS else (s_money_b if bold else s_money)
+        if key == "expenses":
+            exp_row = r
+        bold = key in ("kept", "net")
+        label = tx["expenses"] if key == "expenses" else tx["net_income"] if key == "net" else tx["lines"][key]
+        g.text(f"A{r}", label, s_tot_l if key == "net" else (s_label_b if bold else s_label))
+        style = s_count if key in COUNTS else (s_tot_m if key == "net" else s_money_b if bold else s_money)
         for m in range(1, 13):
             ref = f"{col(m + 1)}{r}"
-            cached = (table[months[m - 1]][key] if key in MONTH_LINES else numbers[key][months[m - 1]])
+            mm = months[m - 1]
             d = month_date(m)
+            if key == "expenses":
+                g.formula(ref, f'SUMIFS({xref("G")},{xref("A")},">="&{d},{xref("A")},"<"&EDATE({d},1))',
+                          ex["spent"][mm], style)
+                continue
+            if key == "net":
+                g.formula(ref, f"{col(m + 1)}{kept_row}-{col(m + 1)}{exp_row}", ex["net"][mm], style)
+                continue
+            cached = table[mm][key] if key in MONTH_LINES else numbers[key][mm]
             if key in MONTH_LINES and has_block:
                 g.formula(ref, f"{R}{col(33 + m)}{RECORDS_ROW[key]}", cached, style)
             elif key == "received":
@@ -263,8 +290,14 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
         if key in ("tutors", "students"):
             g.num(f"N{r}", numbers["year_money"]["total"][key], s_count)      # counted once over the year
         else:
-            total = sum((table[mm][key] if key in MONTH_LINES else numbers[key][mm]) for mm in months)
-            g.formula(f"N{r}", f"SUM(B{r}:M{r})", total, s_count if key in COUNTS else s_money_b)
+            if key == "expenses":
+                total = ex["total"]
+            elif key == "net":
+                total = ex["net_total"]
+            else:
+                total = sum((table[mm][key] if key in MONTH_LINES else numbers[key][mm]) for mm in months)
+            g.formula(f"N{r}", f"SUM(B{r}:M{r})", total,
+                      s_count if key in COUNTS else (s_tot_m if key == "net" else s_money_b))
 
     # 2. per subject
     r += 2
@@ -322,7 +355,6 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
                                 tx["left_acc"])):
         g.text(f"{c}{r}", h, s_head_l if c == "A" else s_head)
     accounts = numbers["accounts"]
-    from .excel_expenses import ref as xref
 
     def spent(r, a):                              # 0.10: the expenses paid from this account (CAPY EXPENSES)
         # N(): an empty start date counts as 0, so then every date counts (like the app)
@@ -349,15 +381,16 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
             g.num(f"E{r}", a["net_ntd"], s_ntd)
             spent(r, a)
 
-    # 5. who still owes (the app, on that day)
+    # 5. receivables (the app, on that day), with each lesson's age in days
     r += 2
     band(r, tx["s_owing"].format(day=made), s_section, 22)
     r += 1
-    for c, h in zip("ABCDE", (tx["student"], tx["lesson_day"], tx["subject"], tx["tutor"], tx["amount"])):
+    for c, h in zip("ABCDEF", (tx["student"], tx["lesson_day"], tx["subject"], tx["tutor"], tx["amount"], tx["age"])):
         g.text(f"{c}{r}", h, s_head_l if c in "ACD" else s_head)
     if not numbers["owing"]:
         r += 1
         g.text(f"A{r}", tx["nobody"], s_app)
+    made_serial = serial(numbers.get("today") or date.today().isoformat())
     for p in numbers["owing"]:
         for x in p["lessons"]:
             r += 1
@@ -366,18 +399,47 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
             g.text(f"C{r}", x["subject"] or "", s_label)
             g.text(f"D{r}", x["tutor"] or "", s_label)
             g.num(f"E{r}", x["value"], s_money)
+            g.num(f"F{r}", made_serial - x["serial"], s_count)
         r += 1
         g.text(f"A{r}", tx["owes_total"].format(name=p["name"]), s_label_b)
-        for c in "BCD":
+        for c in "BCDF":
             g.blank(f"{c}{r}", s_label)
         g.num(f"E{r}", p["amount"], s_money_b)
     r += 1
     g.text(f"A{r}", tx["total"], s_tot_l)
-    for c in "BCD":
+    for c in "BCDF":
         g.blank(f"{c}{r}", s_tot_blank)
     g.num(f"E{r}", sum(p["amount"] for p in numbers["owing"]), s_tot_m)
 
-    # 6. only in the app (that day)
+    # 6. operating expenses by category: formulas on the typed sheet CAPY EXPENSES (Amount IDR in G, date in A)
+    r += 2
+    band(r, tx["s_expenses"], s_section, 22)
+    r += 1
+    g.text(f"A{r}", tx["per_category"], s_head_l)
+    for m in range(1, 13):
+        g.text(f"{col(m + 1)}{r}", tx["months"][m - 1], s_head)
+    g.text(f"N{r}", tx["total"], s_head)
+    first_cat = r + 1
+    if not ex["categories"]:
+        r += 1
+        g.text(f"A{r}", tx["no_expenses"], s_app)
+    for name, c in ex["categories"]:
+        r += 1
+        g.text(f"A{r}", name, s_label)
+        for m in range(1, 13):
+            d = month_date(m)
+            g.formula(f"{col(m + 1)}{r}", f'SUMIFS({xref("G")},{xref("B")},$A{r},{xref("A")},">="&{d},'
+                                          f'{xref("A")},"<"&EDATE({d},1))', c[months[m - 1]], s_money)
+        g.formula(f"N{r}", f"SUM(B{r}:M{r})", c["total"], s_money_b)
+    if ex["categories"]:
+        r += 1
+        g.text(f"A{r}", tx["total"], s_tot_l)
+        for c in range(2, 15):
+            letter = col(c)
+            cached = sum((cat[months[c - 2]] if c < 14 else cat["total"]) for _, cat in ex["categories"])
+            g.formula(f"{letter}{r}", f"SUM({letter}{first_cat}:{letter}{r - 1})", cached, s_tot_m)
+
+    # 7. from the app (that day): prepaid, unpaid no-shows, payment reminders and the payment rule
     r += 2
     band(r, tx["s_app"].format(day=made), s_section, 22)
     r += 1
@@ -387,12 +449,8 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
     r += 1
     g.text(f"A{r}", tx["noshow"], s_app)
     g.num(f"B{r}", numbers["noshow"], s_count)
-
-    # 7. reminders sent and the payment rule (the app, that day)
     r += 2
-    band(r, tx["s_reminders"].format(day=made), s_section, 22)
-    r += 1
-    for c, h in zip("ABCD", (tx["student"], tx["reminders_n"], tx["last_stage"], tx["last_day"])):
+    for c, h in zip("ABCD", (tx["s_reminders"], tx["reminders_n"], tx["last_stage"], tx["last_day"])):
         g.text(f"{c}{r}", h, s_head_l if c == "A" else s_head)
     if not numbers.get("reminders"):
         r += 1
@@ -409,54 +467,6 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
         r += 1
         g.text(f"A{r}", x["name"], s_label)
         g.text(f"B{r}", tx["days_late"].format(n=x["days"]), s_label)
-
-    # 8. expenses and net income (0.10): formulas on the typed sheet CAPY EXPENSES (Amount IDR in G, date in A)
-    ex = numbers.get("expenses")
-    if ex is not None:
-        from .excel_expenses import ref as xref
-        r += 2
-        band(r, tx["s_expenses"], s_section, 22)
-        r += 1
-        g.text(f"A{r}", tx["line"], s_head_l)
-        for m in range(1, 13):
-            g.text(f"{col(m + 1)}{r}", tx["months"][m - 1], s_head)
-        g.text(f"N{r}", tx["total"], s_head)
-        r += 1
-        k_row, e_row = r, r + 1
-        g.text(f"A{r}", tx["kept_again"], s_label)
-        for m in range(1, 13):
-            c = col(m + 1)
-            g.formula(f"{c}{r}", f"{c}{kept_row}", table[months[m - 1]]["kept"], s_money)
-        g.formula(f"N{r}", f"SUM(B{r}:M{r})", sum(table[mm]["kept"] for mm in months), s_money_b)
-        r += 1
-        g.text(f"A{r}", tx["expenses"], s_label)
-        for m in range(1, 13):
-            d = month_date(m)
-            g.formula(f"{col(m + 1)}{r}", f'SUMIFS({xref("G")},{xref("A")},">="&{d},{xref("A")},"<"&EDATE({d},1))',
-                      ex["spent"][months[m - 1]], s_money)
-        g.formula(f"N{r}", f"SUM(B{r}:M{r})", ex["total"], s_money_b)
-        r += 1
-        g.text(f"A{r}", tx["net_income"], s_tot_l)
-        for m in range(1, 13):
-            c = col(m + 1)
-            g.formula(f"{c}{r}", f"{c}{k_row}-{c}{e_row}", ex["net"][months[m - 1]], s_tot_m)
-        g.formula(f"N{r}", f"SUM(B{r}:M{r})", ex["net_total"], s_tot_m)
-        r += 2
-        g.text(f"A{r}", tx["per_category"], s_head_l)
-        for m in range(1, 13):
-            g.text(f"{col(m + 1)}{r}", tx["months"][m - 1], s_head)
-        g.text(f"N{r}", tx["total"], s_head)
-        if not ex["categories"]:
-            r += 1
-            g.text(f"A{r}", tx["no_expenses"], s_app)
-        for name, c in ex["categories"]:
-            r += 1
-            g.text(f"A{r}", name, s_label)
-            for m in range(1, 13):
-                d = month_date(m)
-                g.formula(f"{col(m + 1)}{r}", f'SUMIFS({xref("G")},{xref("B")},$A{r},{xref("A")},">="&{d},'
-                                              f'{xref("A")},"<"&EDATE({d},1))', c[months[m - 1]], s_money)
-            g.formula(f"N{r}", f"SUM(B{r}:M{r})", c["total"], s_money_b)
     last = r
 
     widths = {1: 54, 14: 16}                      # column A: the longest line name fits

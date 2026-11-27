@@ -18,10 +18,22 @@ from .tutor_pay import BONUS, items, salary_payments, tutor_months
 ROW_KEYS = ("billed", "pay", "bonus", "kept", "sessions", "tutors", "students", "salaries_paid", "still_to_pay")
 
 
+def _once(key, make):
+    """Worked out once per page view (a Finance page asks for the same rows several times); outside a request (the
+    Excel copy, scripts) every call works it out again."""
+    from flask import g, has_request_context
+    if not has_request_context():
+        return make()
+    memo = g.setdefault("_money_once", {})
+    if key not in memo:
+        memo[key] = make()
+    return memo[key]
+
+
 def all_rows(db, rules, real_only: bool = False) -> list[dict]:
     """Every pay row of every tutor (tutor_pay.items), flat. real_only: without the practice (made-up) people, as
     in the Excel copy."""
-    rows = [r for rows in items(db, rules, "").values() for r in rows]
+    rows = _once(("rows", rules.rate), lambda: [r for rows in items(db, rules, "").values() for r in rows])
     if real_only:
         tutors, people = practice_ids(db)
         rows = [r for r in rows if r["tutor_id"] not in tutors and r["person_id"] not in people]
@@ -89,6 +101,10 @@ def owed_per_person(rows: list[dict]) -> dict:
 
 def paid_lessons(db, rules) -> list[dict]:
     """App lessons that are paid (also those still to come), with their value: sessions x price (rupiah)."""
+    return _once(("paid", rules.rate), lambda: _paid_lessons(db, rules))
+
+
+def _paid_lessons(db, rules) -> list[dict]:
     out = []
     for les in db.all("SELECT l.id, l.tutor_id, l.student_id, l.day, l.sessions, l.minutes, l.price, l.paid_at, "
                       "l.paid_into, l.attendance, l.status, l.start_utc, st.user_id AS person_id, u.name AS student "
@@ -109,48 +125,74 @@ def received_rows(rows: list[dict], paid: list[dict]) -> list[dict]:
     return out
 
 
-def month_money(db, rules, month: str, today: date) -> dict:
-    """Everything the month page shows."""
+def period_end(prefix: str, today: date) -> str:
+    """The last day of a month ('2026-11') or a year ('2026'), or today when that comes first."""
+    if len(prefix) == 4:
+        last = date(int(prefix), 12, 31)
+    else:
+        y, m = int(prefix[:4]), int(prefix[5:7])
+        last = date.fromordinal(date(y + (m == 12), m % 12 + 1, 1).toordinal() - 1)
+    return min(today, last).isoformat()
+
+
+def received_in(db, rules, prefix: str, rows: list | None = None) -> list[dict]:
+    """Cash received in a month or a year (RECORDS T): every payment, oldest first."""
+    rows = all_rows(db, rules) if rows is None else rows
+    return sorted((x for x in received_rows(rows, paid_lessons(db, rules)) if (x["day"] or "").startswith(prefix)),
+                  key=lambda x: (x["day"], x["student"] or ""))
+
+
+def prepaid(db, rules, prefix: str, today: date) -> list[dict]:
+    """Prepaid: lessons paid by the end of the period (today for the running one) that had not taken place yet."""
+    upto = period_end(prefix, today)
+    return [p for p in paid_lessons(db, rules) if p["day"] > upto and (p["paid_at"] or "") <= upto
+            and p["status"] != "cancelled" and not p["attendance"]]
+
+
+def noshows(db, prefix: str) -> int:
+    """Unpaid no-shows: lessons of the period still scheduled, not reported and not paid after the no-show moment."""
+    cutoff = noshow_cutoff(db)
+    return (db.value("SELECT COUNT(*) FROM lessons WHERE status = 'scheduled' AND attendance IS NULL "
+                     "AND COALESCE(pay_status, '') != 'paid' AND day LIKE ? AND start_utc <= ?",
+                     prefix + "%", cutoff) or 0) if cutoff else 0
+
+
+def by_account(items: list[dict]) -> list[tuple[str, int]]:
+    out: dict[str, int] = {}
+    for x in items:
+        out[x["account"] or ""] = out.get(x["account"] or "", 0) + x["value"]
+    return sorted(out.items())
+
+
+def period_money(db, rules, prefix: str, today: date) -> dict:
+    """The key figures of a month ('2026-11') or a year ('2026'): the income statement lines (RECORDS 114-122),
+    cash received per account, outstanding, prepaid, unpaid no-shows."""
     rows = all_rows(db, rules)
-    mine = [r for r in rows if (r["day"] or "").startswith(month)]
+    mine = [r for r in rows if (r["day"] or "").startswith(prefix)]
     t = totals(mine)
     first = start_day(db)
-    paid = paid_lessons(db, rules)
-    got = [x for x in received_rows(rows, paid) if (x["day"] or "").startswith(month)]
-    by_account: dict[str, int] = {}
-    for x in got:
-        by_account[x["account"] or ""] = by_account.get(x["account"] or "", 0) + x["value"]
-    # paid in advance: paid lessons not taken place yet at the end of the month (today for this month)
-    y, m = int(month[:4]), int(month[5:7])
-    month_end = date(y + (m == 12), m % 12 + 1, 1).toordinal() - 1
-    upto = min(today, date.fromordinal(month_end)).isoformat()
-    ahead = [p for p in paid if p["day"] > upto and (p["paid_at"] or "") <= upto and p["status"] != "cancelled"
-             and not p["attendance"]]
+    got = received_in(db, rules, prefix, rows)
+    ahead = prepaid(db, rules, prefix, today)
     owed_by = owed_per_person([r for r in mine if (r["day"] or "") >= first])
     owed = [r for k, rs in owed_by.items() for r in rs if r["billed"] > 0]
-    cutoff = noshow_cutoff(db)
-    noshow = db.value("SELECT COUNT(*) FROM lessons WHERE status = 'scheduled' AND attendance IS NULL "
-                      "AND COALESCE(pay_status, '') != 'paid' AND day LIKE ? AND start_utc <= ?",
-                      month + "%", cutoff) if cutoff else 0
-    pays = [p for ps in salary_payments(db, month).values() for p in ps]
-    left = sum(s["left"] for tid, mm, s in tutor_months(db, rules) if mm == month and s["left"] > 0)
+    pays = [p for ps in salary_payments(db, prefix).values() for p in ps]
+    left = sum(s["left"] for tid, mm, s in tutor_months(db, rules) if mm.startswith(prefix) and s["left"] > 0)
     practice = practice_ids(db)
     return {**t, "practice_billed": sum(r["billed"] for r in mine if r["tutor_id"] in practice[0]
                                         or r["person_id"] in practice[1]),
-            "received": sum(by_account.values()), "by_account": sorted(by_account.items()),
+            "received": sum(x["value"] for x in got), "by_account": by_account(got),
             "ahead": sum(p["value"] for p in ahead), "ahead_n": len(ahead),
             "owed": sum(sum(r["billed"] for r in rs) for rs in owed_by.values()), "owed_n": len(owed),
-            "noshow": noshow or 0,
+            "noshow": noshows(db, prefix),
             "salaries_paid": sum(p["amount"] or 0 for p in pays), "still_to_pay": left,
-            "before_start": bool(first) and month < first[:7]}
+            "before_start": bool(first) and prefix < first[:len(prefix)]}
 
 
-def month_details(db, rules, month: str) -> dict:
-    """How the month's numbers add up (owner, 27 Nov 2026: every number can be opened to see where it comes from):
-    every row behind 'billed', 'teachers' pay' and 'CapyCourse kept' (lessons, bonuses, corrections; app and Excel),
-    per tutor and per subject, and every payment behind 'received' (per account)."""
-    rows = all_rows(db, rules)
-    mine = sorted((r for r in rows if (r["day"] or "").startswith(month)),
+def breakdown(db, rules, prefix: str) -> dict:
+    """Where revenue, tutor fees and gross profit of a month or a year come from (owner, 27 Nov 2026: every number
+    opens to show its source): every row (lessons, bonuses, corrections; app and Excel), per kind, per tutor and per
+    subject, with the Excel's own rules (RECORDS O, P, Q)."""
+    mine = sorted((r for r in all_rows(db, rules) if (r["day"] or "").startswith(prefix)),
                   key=lambda r: (r["day"] or "", r["student"] or ""))
     names = {t["id"]: t["name"] for t in db.all("SELECT t.id, u.name FROM tutors t JOIN users u ON u.id = t.user_id")}
     tutors: dict = {}
@@ -158,22 +200,40 @@ def month_details(db, rules, month: str) -> dict:
         t = tutors.setdefault(r["tutor_id"], {"tutor_id": r["tutor_id"], "name": names.get(r["tutor_id"], "—"),
                                               "rows": []})
         t["rows"].append(r)
-    per_tutor = sorted(({**t, **totals(t["rows"])} for t in tutors.values()), key=lambda t: -t["kept"])
+    per_tutor = sorted(({**t, **totals(t["rows"])} for t in tutors.values()), key=lambda t: -t["billed"])
     subjects: dict = {}
     for r in mine:
         if has_student(r):
             subjects.setdefault(r["subject"] or "—", []).append(r)
-    per_subject = sorted(((s, totals(rs)) for s, rs in subjects.items()), key=lambda x: -x[1]["kept"])
-    got = sorted((x for x in received_rows(rows, paid_lessons(db, rules)) if (x["day"] or "").startswith(month)),
-                 key=lambda x: (x["day"], x["student"] or ""))
+    per_subject = sorted(((s, totals(rs)) for s, rs in subjects.items()), key=lambda x: -x[1]["billed"])
     by_kind: dict = {}
     for r in mine:
         k = "bonus" if is_bonus(r) else ("correction" if (r["kind"] or "").casefold() == "correction" else "lesson")
         s = by_kind.setdefault(k, {"n": 0, "billed": 0, "pay": 0, "kept": 0})
         s.update(n=s["n"] + 1, billed=s["billed"] + r["billed"], pay=s["pay"] + r["pay"], kept=s["kept"] + r["kept"])
     return {"rows": mine, "total": totals(mine), "per_tutor": per_tutor, "per_subject": per_subject,
-            "by_kind": by_kind, "received": got, "received_total": sum(x["value"] for x in got),
-            "names": names}
+            "by_kind": by_kind}
+
+
+def receivables(db, rules, today: date, prefix: str = "") -> dict:
+    """Outstanding per student (lessons that took place from the start date, not paid), with each lesson's age in
+    days and the age buckets 0-7, 8-30, over 30 days. prefix: only lessons of that month / year ('' = all)."""
+    people = []
+    for p in owing(db, rules):
+        lessons = [x for x in p["lessons"] if (x["day"] or "").startswith(prefix)]
+        if not lessons or sum(x["value"] for x in lessons) <= 0:
+            continue
+        for x in lessons:
+            x["age"] = (today - date.fromisoformat(x["day"])).days
+        people.append({**p, "lessons": lessons, "amount": sum(x["value"] for x in lessons),
+                       "oldest": max(x["age"] for x in lessons)})
+    buckets = {"0_7": 0, "8_30": 0, "31": 0}
+    for p in people:
+        for x in p["lessons"]:
+            buckets["0_7" if x["age"] <= 7 else "8_30" if x["age"] <= 30 else "31"] += x["value"]
+    people.sort(key=lambda p: -p["oldest"])
+    return {"people": people, "total": sum(p["amount"] for p in people), "buckets": buckets,
+            "oldest": max((p["oldest"] for p in people), default=0)}
 
 
 def year_money(db, rules, year: str, real_only: bool = False) -> dict:
@@ -326,7 +386,8 @@ def sheet_numbers(db, rules, year: str, today: date, rate: float) -> dict:
     ym = year_money(db, rules, year, True)
     from .expenses import year_view                      # 0.10: part 8, expenses and net income
     ex = year_view(db, year, rate, {mm: ym["table"][mm]["kept"] for mm in ym["months"]}, real_only=True)
-    return {"year": year, "made": f"{today.day} {today.strftime('%b %Y')}", "year_money": ym, "expenses": ex,
+    return {"year": year, "made": f"{today.day} {today.strftime('%b %Y')}", "today": today.isoformat(),
+            "year_money": ym, "expenses": ex,
             "received": received, "owed": owed, "students": per_student(db, rules, year, True),
             "accounts": accounts, "owing": owing_list, "ahead": sum(p["value"] for p in ahead),
             "ahead_n": len(ahead), "noshow": noshow or 0,

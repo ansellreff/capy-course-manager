@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_finance_head.html" import finance_head, statement_line with context %}
+{#- Finance → Revenue: revenue − tutor fees = gross profit, and where it comes from: by tutor, subject, student, or every
+    transaction (a month). The same rules as RECORDS O, P, Q (money_overview.breakdown). -#}
+{% block title %}{{ t('fin.tab.revenue') }} · {{ per.label }}{% endblock %}
+{% block content %}
+{%- macro rp(v) %}{{ fmt(v, 'IDR', g.lang) }}{% endmacro %}
+{{ finance_head(t('fin.intro.revenue')) }}
+
+<section class="card" aria-labelledby="sum-title">
+    <h2 id="sum-title">{{ t('fin.gross_profit_title') }}</h2>
+    <div class="statement statement-narrow">
+      {{ statement_line('billed', d.total.billed) }}
+      {{ statement_line('pay', d.total.pay, sign='−') }}
+      {% if d.total.bonus %}{{ statement_line('bonus', d.total.bonus, sub=true) }}{% endif %}
+      {{ statement_line('kept', d.total.kept, sign='=', strong=true) }}
+    </div>
+    <h3 id="kind-title">{{ t('fin.by_kind') }}</h3>
+    {% if d.by_kind %}
+    <div class="table-wrap"><table class="list stack">
+      <thead><tr><th>{{ t('fin.kind') }}</th><th class="num">{{ t('fin.rows') }}</th><th class="num">{{ t('fin.line.billed') }}</th><th class="num">{{ t('fin.line.pay') }}</th><th class="num">{{ t('fin.line.kept') }}</th></tr></thead>
+      <tbody>{% for k in ('lesson', 'bonus', 'correction') if d.by_kind[k] is defined %}{% set s = d.by_kind[k] %}
+        <tr><th scope="row" data-label="{{ t('fin.kind') }}">{{ t('fin.kind_' ~ k) }}</th><td class="num" data-label="{{ t('fin.rows') }}">{{ s.n }}</td>
+          <td class="num" data-label="{{ t('fin.line.billed') }}">{{ rp(s.billed) }}</td><td class="num" data-label="{{ t('fin.line.pay') }}">{{ rp(s.pay) }}</td>
+          <td class="num" data-label="{{ t('fin.line.kept') }}"><strong>{{ rp(s.kept) }}</strong></td></tr>
+      {% endfor %}</tbody></table></div>
+    {% else %}<p class="muted">{{ t('fin.none_period') }}</p>{% endif %}
+    <p class="muted small">{{ t('fin.rule') }} <a href="{{ tab_link('overview') }}#statement">{{ t('fin.see_statement') }}</a></p>
+</section>
+
+<section class="card" aria-labelledby="view-title">
+  <div class="card-head"><h2 id="view-title">{{ t('fin.view.' ~ view) }}</h2>
+    <div class="segmented" role="group" aria-label="{{ t('fin.view_label') }}">
+      {% for v in ('tutor', 'subject', 'student', 'rows') if not (v == 'rows' and per.kind == 'year') %}
+      <a href="{{ view_link(v) }}"{% if view == v %} aria-current="true"{% endif %}>{{ t('fin.view_short.' ~ v) }}</a>{% endfor %}
+    </div></div>
+  {% if per.kind == 'year' %}<p class="muted small">{{ t('fin.rows_month_only') }}</p>{% endif %}
+
+  {% if not d.rows %}
+  <div class="empty"><strong>{{ t('fin.none_period') }}</strong>{{ t('fin.none_text') }}</div>
+  {% elif view == 'tutor' %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('field.tutor_id') }}</th><th class="num">{{ t('fin.line.sessions') }}</th><th class="num">{{ t('fin.line.billed') }}</th><th class="num">{{ t('fin.line.pay') }}</th><th class="num">{{ t('fin.line.kept') }}</th></tr></thead>
+    <tbody>{% for tu in d.per_tutor %}
+      <tr><th scope="row" data-label="{{ t('field.tutor_id') }}">{% if per.kind == 'month' %}<a href="{{ url_for('tutorpay.tutor_month', tutor_id=tu.tutor_id, month=per.month) }}">{{ tu.name }}</a>{% else %}<a href="{{ url_for('main.tutor', row_id=tu.tutor_id) }}">{{ tu.name }}</a>{% endif %}</th>
+        <td class="num" data-label="{{ t('fin.line.sessions') }}">{{ num(tu.sessions) }}</td>
+        <td class="num" data-label="{{ t('fin.line.billed') }}">{{ rp(tu.billed) }}</td>
+        <td class="num" data-label="{{ t('fin.line.pay') }}">{{ rp(tu.pay) }}</td>
+        <td class="num" data-label="{{ t('fin.line.kept') }}"><strong>{{ rp(tu.kept) }}</strong></td></tr>
+    {% endfor %}</tbody>
+    <tfoot><tr class="total-row"><th scope="row">{{ t('fin.total') }}</th><td class="num">{{ num(d.total.sessions) }}</td><td class="num">{{ rp(d.total.billed) }}</td><td class="num">{{ rp(d.total.pay) }}</td><td class="num"><strong>{{ rp(d.total.kept) }}</strong></td></tr></tfoot>
+  </table></div>
+  {% if per.kind == 'month' %}<p class="muted small">{{ t('fin.tutor_help') }} <a href="{{ view_link('rows') }}">{{ t('fin.view_short.rows') }}</a></p>{% endif %}
+  {% elif view == 'subject' %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('field.subject') }}</th><th class="num">{{ t('fin.line.sessions') }}</th><th class="num">{{ t('fin.line.billed') }}</th><th class="num">{{ t('fin.line.pay') }}</th><th class="num">{{ t('fin.line.kept') }}</th></tr></thead>
+    <tbody>{% for name, s in d.per_subject %}
+      <tr><th scope="row" data-label="{{ t('field.subject') }}">{{ name }}</th><td class="num" data-label="{{ t('fin.line.sessions') }}">{{ num(s.sessions) }}</td>
+        <td class="num" data-label="{{ t('fin.line.billed') }}">{{ rp(s.billed) }}</td><td class="num" data-label="{{ t('fin.line.pay') }}">{{ rp(s.pay) }}</td>
+        <td class="num" data-label="{{ t('fin.line.kept') }}"><strong>{{ rp(s.kept) }}</strong></td></tr>
+    {% endfor %}</tbody></table></div>
+  <p class="muted small">{{ t('fin.subject_help') }}</p>
+  {% elif view == 'student' %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('fin.student') }}</th><th class="num">{{ t('fin.lessons') }}</th><th class="num">{{ t('fin.line.sessions') }}</th><th class="num">{{ t('fin.line.billed') }}</th><th class="num">{{ t('fin.paid') }}</th><th class="num">{{ t('fin.line.owed') }}</th></tr></thead>
+    <tbody>{% for s in students %}
+      <tr><th scope="row" data-label="{{ t('fin.student') }}">{% if s.person_id %}<a href="{{ url_for('main.student', row_id=s.person_id) }}">{{ s.name }}</a>{% else %}{{ s.name }}{% endif %}</th>
+        <td class="num" data-label="{{ t('fin.lessons') }}">{{ s.lessons }}</td><td class="num" data-label="{{ t('fin.line.sessions') }}">{{ num(s.sessions) }}</td>
+        <td class="num" data-label="{{ t('fin.line.billed') }}">{{ rp(s.billed) }}</td><td class="num" data-label="{{ t('fin.paid') }}">{{ rp(s.paid) }}</td>
+        <td class="num" data-label="{{ t('fin.line.owed') }}">{% if s.owed > 0 %}<a class="warn-text" href="{{ tab_link('receivables') }}"><strong>{{ rp(s.owed) }}</strong></a>{% else %}—{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  <p class="muted small">{{ t('fin.owed_rule') }}</p>
+  {% else %}
+  {% for tu in d.per_tutor %}
+  <details class="detail-rows"{% if loop.first %} open{% endif %}>
+    <summary><strong>{{ tu.name }}</strong> · {{ t('fin.n_rows', n=tu.rows|length) }} · {{ t('fin.line.kept') }} {{ rp(tu.kept) }}</summary>
+    <div class="table-wrap"><table class="list stack">
+      <thead><tr><th>{{ t('field.day') }}</th><th>{{ t('fin.student') }}</th><th>{{ t('fin.kind') }}</th><th class="num">{{ t('fin.line.sessions') }}</th><th class="num">{{ t('fin.price') }}</th><th class="num">{{ t('fin.fee') }}</th><th class="num">{{ t('fin.line.billed') }}</th><th class="num">{{ t('fin.line.pay') }}</th><th class="num">{{ t('fin.line.kept') }}</th><th>{{ t('fin.source') }}</th></tr></thead>
+      <tbody>{% for r in tu.rows %}
+        <tr><td data-label="{{ t('field.day') }}">{% if r.source == 'lesson' %}<a href="{{ url_for('main.lesson', row_id=r.id) }}">{{ nice_date(r.day) }}</a>{% else %}{{ nice_date(r.day) }}{% endif %}</td>
+          <td data-label="{{ t('fin.student') }}">{{ r.student or '—' }}{% if r.note %}<div class="muted small">{{ r.note }}</div>{% endif %}</td>
+          <td data-label="{{ t('fin.kind') }}">{{ t('kind.' ~ r.kind) }}</td>
+          <td class="num" data-label="{{ t('fin.line.sessions') }}">{{ num(r.sessions) }}</td>
+          <td class="num" data-label="{{ t('fin.price') }}">{{ rp(r.price) if r.price is not none else '—' }}</td>
+          <td class="num" data-label="{{ t('fin.fee') }}">{{ rp(r.fee) if r.fee is not none else '—' }}</td>
+          <td class="num" data-label="{{ t('fin.line.billed') }}">{{ rp(r.billed) }}</td>
+          <td class="num" data-label="{{ t('fin.line.pay') }}">{{ rp(r.pay) }}</td>
+          <td class="num" data-label="{{ t('fin.line.kept') }}"><strong>{{ rp(r.kept) }}</strong></td>
+          <td data-label="{{ t('fin.source') }}"><span class="badge">{{ t('fin.src_' ~ ('app' if r.source in ('lesson', 'app') else 'excel')) }}</span></td></tr>
+      {% endfor %}</tbody></table></div>
+  </details>
+  {% endfor %}
+  {% endif %}
+</section>
+{% endblock %}

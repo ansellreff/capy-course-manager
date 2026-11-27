@@ -24,7 +24,7 @@
     <div class="stat"><div class="label">{{ t('import.salary_rows') }}</div><div class="value">{{ data.salary|rejectattr('app')|list|length }}</div>
       <div class="muted small">{{ t('import.counts_gone', new=p.pay.salary.new, update=p.pay.salary.update, same=p.pay.salary.same, gone=p.pay.salary.gone) }}</div></div>
     {#- 0.10: expenses typed in CAPY EXPENSES, teaching hours in Setup BB:BF -#}
-    <div class="stat"><div class="label">{{ t('money.tab_expenses') }}</div><div class="value">{{ p.school.expenses_new }}</div>
+    <div class="stat"><div class="label">{{ t('fin.line.expenses') }}</div><div class="value">{{ p.school.expenses_new }}</div>
       <div class="muted small">{{ t('import.expenses_counts', new=p.school.expenses_new, same=p.school.expenses_same) }}</div></div>
     <div class="stat"><div class="label">{{ t('hours.title') }}</div><div class="value">{{ data.hours|length }}</div>
       <div class="muted small">{{ t('import.hours_counts', n=p.school.hours_tutors) }}</div></div>
@@ -41,7 +41,7 @@
   {% if data.money_summary %}
   {% if p.money_check %}
   <div class="notice"><strong>{{ t('import.money_check_differs', n=p.money_check|length) }}</strong>
-    <ul>{% for d in p.money_check[:20] %}<li>{{ t('money.line.' ~ d.what) }} · {{ d.month }}: {{ t('import.pay_check_line', app=fmt(d.app, 'IDR', g.lang), excel=fmt(d.excel, 'IDR', g.lang)) }}</li>{% endfor %}</ul></div>
+    <ul>{% for d in p.money_check[:20] %}<li>{{ t('fin.line.' ~ d.what) }} · {{ d.month }}: {{ t('import.pay_check_line', app=fmt(d.app, 'IDR', g.lang), excel=fmt(d.excel, 'IDR', g.lang)) }}</li>{% endfor %}</ul></div>
   {% else %}
   <p class="flash flash-success">{{ t('import.money_check_ok') }}</p>
   {% endif %}

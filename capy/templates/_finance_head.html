@@ -1,0 +1,42 @@
+{#- The Finance area's one header (owner, 27 Nov 2026): title, tabs, Month | Year switch and the period picker, the same
+    on every tab; the period stays when moving between tabs. Needs head() from money_pages. In Excel the same figures are
+    the sheet CAPY BILLED MONEY of the ONE updated Excel file, downloaded only on the Data page. -#}
+{% from "_month_picker.html" import month_picker with context %}
+{% macro finance_head(intro) -%}
+<div class="page-head">
+  <div><h1>{{ t('nav.money') }}</h1>
+    <p class="muted">{{ per.label }} · {{ intro }}</p></div>
+  {% if caller is defined %}<div class="btn-row">{{ caller() }}</div>{% endif %}
+</div>
+<nav class="chips finance-tabs" aria-label="{{ t('nav.money') }}">
+  {% for tab in ('overview', 'revenue', 'receivables', 'expenses', 'cash') %}
+  <a class="chip" href="{{ tab_link(tab) }}"{% if here == tab %} aria-current="page"{% endif %}>{{ t('fin.tab.' ~ tab) }}</a>
+  {% endfor %}
+</nav>
+<div class="period-bar">
+  <div class="segmented" role="group" aria-label="{{ t('fin.period') }}">
+    <a href="{{ month_link }}"{% if per.kind == 'month' %} aria-current="true"{% endif %}>{{ t('fin.month') }}</a>
+    <a href="{{ year_link }}"{% if per.kind == 'year' %} aria-current="true"{% endif %}>{{ t('fin.year') }}</a>
+  </div>
+  {% if per.kind == 'month' %}
+  {{ month_picker(per.month, link, {}, years, now, per.label) }}
+  {% else %}
+  <div class="period-nav">
+    <a class="btn btn-icon" href="{{ link((per.year|int - 1)|string) }}" aria-label="{{ t('picker.prev') }}">‹</a>
+    <span class="btn period-label" aria-current="true">{{ per.year }}</span>
+    <a class="btn btn-icon" href="{{ link((per.year|int + 1)|string) }}" aria-label="{{ t('picker.next') }}">›</a>
+    {% if per.year != now[:4] %}<a class="btn" href="{{ link(now[:4]) }}">{{ t('fin.this_year') }}</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{#- One figure of the income statement: its name (a link to its details), the RECORDS word, the amount. -#}
+{% macro statement_line(key, amount, href=None, sign='', strong=False, sub=False, warn=False) -%}
+<div class="st-line{% if strong %} st-total{% endif %}{% if sub %} st-sub{% endif %}">
+  <div class="st-name">{% if sign %}<span class="st-sign" aria-hidden="true">{{ sign }}</span>{% endif %}
+    {% if href %}<a href="{{ href }}">{{ t('fin.line.' ~ key) }}</a>{% else %}{{ t('fin.line.' ~ key) }}{% endif %}
+    {% if tx('fin.records.' ~ key) %}<span class="st-src">{{ tx('fin.records.' ~ key) }}</span>{% endif %}</div>
+  <div class="st-amount amount{% if warn %} warn-text{% endif %}">{{ fmt(amount, 'IDR', g.lang) }}</div>
+</div>
+{%- endmacro %}
