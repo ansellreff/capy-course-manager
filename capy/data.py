@@ -34,10 +34,15 @@ def excel_copy():
     if not source:
         flash(t("excel.no_source"), "error")
         return redirect(url_for("data.page"))
-    out = os.path.join(excel_dir(), "exports", f"capycourse_export_{datetime.now():%Y-%m-%d_%H%M%S}.xlsx")
+    # 0.10 (owner): a practice copy, with the practice (made-up) data, to try how the Excel works. It has its own
+    # folder and name, so the real copy in excel/exports/ is never replaced by it; only its newest stays.
+    practice = request.form.get("practice") == "1"
+    folder = os.path.join(excel_dir(), "exports", "practice") if practice else os.path.join(excel_dir(), "exports")
+    out = os.path.join(folder, f"capycourse_export_{datetime.now():%Y-%m-%d_%H%M%S}" +
+                       ("_practice" if practice else "") + ".xlsx")
     db = get_db()
-    report = export(db, source, out)
-    problems = verify(db, out, source)
+    report = export(db, source, out, practice)
+    problems = verify(db, out, source, practice)
     if problems:
         os.remove(out)                              # only the copy just made, known by its exact name
         flash(t("excel.check_failed", n=len(problems)), "error")

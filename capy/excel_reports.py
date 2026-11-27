@@ -1,6 +1,6 @@
 """CAPY LESSON REPORTS (milestone 7): every reported lesson of the workbook's year as one formatted sheet in the
 updated Excel copy (owner: the core features in the one Excel file). The tutor's notes are left out, like in the
-message shared with the student. Practice (made-up) people never go in. Same look as CAPY BILLED MONEY (excel_money)."""
+message shared with the student. Practice (made-up) people never go in. Same look as CAPY FINANCE (excel_money)."""
 from .excel_money import Grid, Styles, col, serial
 
 SHEET = "CAPY LESSON REPORTS"
@@ -10,7 +10,7 @@ ATTENDANCE = {"present": "Present", "absent": "Absent", "excused": "Excused"}
 HEAD_ROW = 4
 
 
-def reports(db, year: str) -> list[dict]:
+def reports(db, year: str, practice: bool = False) -> list[dict]:
     """The reported lessons of the year (not practice people), oldest first. The subject follows the CapyCourse
     rule (the course's own, else its tutor's), like everywhere in the app (tutor_pay.Rules)."""
     from .money import current_rate
@@ -19,8 +19,9 @@ def reports(db, year: str) -> list[dict]:
                   "l.student_id, l.tutor_id, l.price, u.name AS student, tu.name AS tutor FROM lessons l "
                   "JOIN students st ON st.id = l.student_id JOIN users u ON u.id = st.user_id "
                   "LEFT JOIN tutors t ON t.id = l.tutor_id LEFT JOIN users tu ON tu.id = t.user_id "
-                  "WHERE l.attendance IS NOT NULL AND l.day LIKE ? AND COALESCE(u.is_practice, 0) = 0 "
-                  "AND COALESCE(tu.is_practice, 0) = 0 ORDER BY l.day, l.start_utc", year + "%")
+                  "WHERE l.attendance IS NOT NULL AND l.day LIKE ? " +
+                  ("" if practice else "AND COALESCE(u.is_practice, 0) = 0 AND COALESCE(tu.is_practice, 0) = 0 ") +
+                  "ORDER BY l.day, l.start_utc", year + "%")
     if rows:
         rules = Rules.from_db(db, current_rate(db, fetch=False)["idr_per_ntd"])
         for r in rows:
@@ -28,7 +29,8 @@ def reports(db, year: str) -> list[dict]:
     return rows
 
 
-def build(rows: list[dict], year: str, made: str, styles_xml: str, brand_rgb: tuple[str, str]) -> tuple[str, str, int]:
+def build(rows: list[dict], year: str, made: str, styles_xml: str, brand_rgb: tuple[str, str],
+          practice: bool = False) -> tuple[str, str, int]:
     """-> (sheet XML, styles XML, last row)."""
     st = Styles(styles_xml)
     dark, soft = brand_rgb
@@ -42,7 +44,8 @@ def build(rows: list[dict], year: str, made: str, styles_xml: str, brand_rgb: tu
     s_count = st.get(h="center", v="top", fmt='#,##0.##;-#,##0.##;"-"')
     g = Grid()
     last_col = col(len(COLS))
-    g.text("A1", f"CAPY LESSON REPORTS · {year}", s_title)
+    g.text("A1", f"CAPY LESSON REPORTS · {year}" + ("  ·  PRACTICE COPY (made-up data included)" if practice else ""),
+           s_title)
     g.text("A2", (f"Made by Capy Course Manager on {made}: every lesson reported in the app this year (date, "
                   "teacher, student, attendance, sessions, topic, homework, when it was shared with the student). "
                   "The tutors' notes stay in the app. Use the filter buttons in the header row to find a student "

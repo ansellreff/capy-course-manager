@@ -120,7 +120,7 @@ def test_reminders_reports_and_the_rule_reach_the_one_excel_copy(admin, app, tmp
     post(admin, f"/payments/reminders/{pid}/sent", {"pairs": pairs, "amount": "60000"})
     r = post(admin, "/data/excel")
     wb = load_workbook(BytesIO(r.data))
-    assert wb.sheetnames.count("CAPY LESSON REPORTS") == 1 and wb.sheetnames.count("CAPY BILLED MONEY") == 1
+    assert wb.sheetnames.count("CAPY LESSON REPORTS") == 1 and wb.sheetnames.count("CAPY FINANCE") == 1
     rep = wb["CAPY LESSON REPORTS"]
     assert [rep.cell(4, c).value for c in range(1, 4)] == ["Date", "Teacher", "Student"]
     assert rep["C5"].value == "Ayu" and rep["H5"].value == "Read chapter 2" and rep["I5"].value is not None
@@ -128,7 +128,7 @@ def test_reminders_reports_and_the_rule_reach_the_one_excel_copy(admin, app, tmp
     setup = wb["CAPYCOURSE SETUP"]
     assert setup["AB23"].value == "Payment rule" and setup["AC23"].value == "Warn" and setup["AC24"].value == 7
     assert "3 days late" in setup["AC25"].value
-    money = wb["CAPY BILLED MONEY"]
+    money = wb["CAPY FINANCE"]
     labels = [money.cell(i, 1).value for i in range(1, money.max_row + 1)]
     assert "Payment reminders sent and the payment rule" in labels and "Ayu" in labels
     assert any(str(x).startswith("7 · FROM THE APP") for x in labels)

@@ -2,7 +2,7 @@
 
 An expense: day, category, what for, amount, paid from (one of the Capycourse accounts; an NTD account means the
 amount is in NTD) and a note. Net income = what CapyCourse kept (RECORDS Q: billed - teachers' pay) - expenses.
-In the one updated Excel copy: the typed sheet CAPY EXPENSES (excel_expenses) and part 8 of CAPY BILLED MONEY."""
+In the one updated Excel copy: the typed sheet CAPY EXPENSES (excel_expenses) and part 8 of CAPY FINANCE."""
 
 # The starting categories (owner can change them: Settings → Expense categories)
 START_CATEGORIES = ("Rent", "Internet & phone", "Teaching materials", "Marketing", "Transport", "Bank fees", "Other")

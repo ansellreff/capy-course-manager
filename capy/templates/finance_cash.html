@@ -36,22 +36,7 @@
   </section>
 </div>
 
-<section class="card" aria-labelledby="bal-title">
-  <h2 id="bal-title">{{ t('fin.balances', year=per.year) }}</h2>
-  <p class="muted small">{{ t('fin.balances_help') }}</p>
-  {% if accounts %}
-  <div class="table-wrap"><table class="list stack">
-    <thead><tr><th>{{ t('fin.account') }}</th><th class="num">{{ t('fin.acc.in') }}</th><th class="num">{{ t('fin.acc.out') }}</th><th class="num">{{ t('fin.acc.net') }}</th><th class="num">{{ t('fin.line.expenses') }}</th><th class="num">{{ t('fin.acc.balance') }}</th></tr></thead>
-    <tbody>{% for a in accounts %}
-      <tr><td data-label="{{ t('fin.account') }}">{{ a.account or t('fin.no_account') }}</td>
-        <td class="num" data-label="{{ t('fin.acc.in') }}">{{ fmt(a['in'], 'IDR', g.lang) }}</td>
-        <td class="num" data-label="{{ t('fin.acc.out') }}">{{ fmt(a.out, 'IDR', g.lang) }}</td>
-        <td class="num" data-label="{{ t('fin.acc.net') }}">{{ fmt(a.net, 'IDR', g.lang) }}</td>
-        <td class="num" data-label="{{ t('fin.line.expenses') }}">{{ fmt(a.spent, 'IDR', g.lang) }}</td>
-        <td class="num{% if a.left < 0 %} warn-text{% endif %}" data-label="{{ t('fin.acc.balance') }}"><strong>{{ fmt(a.left, 'IDR', g.lang) }}</strong></td></tr>
-    {% endfor %}</tbody></table></div>
-  {% else %}<p class="muted">{{ t('fin.no_accounts') }}</p>{% endif %}
-</section>
+{% set short = false %}{% include "_balances.html" %}
 
 <section class="card" aria-labelledby="pay-title">
   <h2 id="pay-title">{{ t('fin.payments_title', period=per.label) }}</h2>

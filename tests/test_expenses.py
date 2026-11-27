@@ -1,5 +1,5 @@
 """Milestone 8 (version 0.10), part 1: operating expenses and net income (Money → Expenses), the categories, and
-all of it in the one updated Excel copy (CAPY EXPENSES, CAPY BILLED MONEY part 8). MADE-UP data only."""
+all of it in the one updated Excel copy (CAPY EXPENSES, CAPY FINANCE part 8). MADE-UP data only."""
 import os
 import re
 import zipfile
@@ -104,14 +104,14 @@ def test_expenses_and_net_income_reach_the_one_excel_copy_and_come_back(admin, a
     assert str(ex["G5"].value).startswith("=IF(") and ex.freeze_panes == "A5"
     assert ex["J5"].value == "Rent"                                 # the categories list for the dropdown
     assert any("B5:B504" in str(v.sqref) for v in ex.data_validations.dataValidation)
-    money = wb["CAPY BILLED MONEY"]
+    money = wb["CAPY FINANCE"]
     labels = [money.cell(i, 1).value for i in range(1, money.max_row + 1)]
     assert "6 · OPERATING EXPENSES BY CATEGORY (CAPY EXPENSES)" in labels
     net_row = labels.index("Net income IDR (gross profit − operating expenses)") + 1
     assert "Teaching materials" in labels                               # part 6, per category
     assert str(money.cell(net_row, 2).value).startswith("=")         # a formula: kept − expenses
-    account_head = labels.index("Account") + 1                        # part 4 keeps its own words
-    assert money.cell(account_head, 4).value == "Net IDR"
+    account_head = labels.index("Account") + 1                        # part 4: the account balances
+    assert money.cell(account_head, 9).value == "Balance IDR" and money.cell(account_head, 3).value.startswith("Opening")
     setup = wb["CAPYCOURSE SETUP"]
     assert setup["AB26"].value == "Healthy hours per week" and setup["AC26"].value == 30
     with app.app_context():                                         # the check, and a copy of a copy

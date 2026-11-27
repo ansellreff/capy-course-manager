@@ -135,6 +135,11 @@ def read_workbook(file) -> dict:
                 details[_text(r[0]).casefold()] = {"bank": _text(r[1]) or None, "account_number": _text(r[2]) or None,
                                                    "holder": _text(r[3]) or None,
                                                    "currency": (_text(r[4]) or "").upper() or None}
+        # 0.10: the opening balances (Setup BH:BJ: account, opening balance in its currency, the balance date)
+        for r in _rows(ws, 6, 25, 60, 62):
+            if _text(r[0]) and (_amount(r[1]) is not None or _day(r[2])):
+                d = details.setdefault(_text(r[0]).casefold(), {})
+                d.update(opening_balance=_amount(r[1]), opening_date=_day(r[2]))
         names = list(dict.fromkeys(_text(r[0]) for r in _rows(ws, 6, 15, 32, 32) if _text(r[0])))
         names += [n for n in (_text(r[0]) for r in _rows(ws, 6, 25, 48, 48) if _text(r[0])) if n not in names]
         accounts = []
@@ -559,7 +564,8 @@ def apply(db, data: dict, user: dict) -> dict:
         db.set_setting("logo_id", add_logo(db, base64.b64decode(data["logo"]), "import", source="excel"))
     from .accounts import upsert_from_excel
     for acc in data.get("accounts", []):
-        upsert_from_excel(db, acc["name"], {k: acc.get(k) for k in ("bank", "account_number", "holder", "currency")})
+        upsert_from_excel(db, acc["name"], {k: acc.get(k) for k in ("bank", "account_number", "holder", "currency",
+                                                                    "opening_balance", "opening_date")})
     tutor_id = {}
     for t in data["tutors"]:
         row = db.one("SELECT t.id, t.user_id FROM tutors t JOIN users u ON u.id = t.user_id WHERE lower(u.name) = ?",

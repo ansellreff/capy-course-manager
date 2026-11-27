@@ -2,7 +2,7 @@
 Receivables, Expenses, Cash & accounts. Admin tutor only. Every tab reads the same period (?period=2026-11 for a
 month, ?period=2026 for a year) and every figure links to the tab that explains it. The numbers come from
 money_overview with the Excel's own rules (RECORDS O, P, Q, T; rows 114-130); in Excel the same figures are the sheet
-CAPY BILLED MONEY of the one updated Excel copy (excel_money), downloaded only on the Data page.
+CAPY FINANCE of the one updated Excel copy (excel_money), downloaded only on the Data page.
 Words: docs/FINANCE_TERMS.md (the app's words, the Excel's words and RECORDS' own words)."""
 import re
 
@@ -64,7 +64,7 @@ def overview():
         ym = year_money(db, r, per["year"])
         ex_year = year_view(db, per["year"], rate, {mm: ym["table"][mm]["kept"] for mm in ym["months"]})
     return render_template("finance_overview.html", pm=pm, ex=ex, ym=ym, ex_year=ex_year,
-                           accounts=per_account(db, r, per["year"]), month_label=lambda mm: month_name(mm, g.lang)[:3],
+                           accounts=per_account(db, r), month_label=lambda mm: month_name(mm, g.lang)[:3],
                            **head(db, r, "overview", per))
 
 
@@ -123,7 +123,7 @@ def cash():
     today = today_of(g.tz)
     pm = period_money(db, r, per["value"], today)
     return render_template("finance_cash.html", pm=pm, got=received_in(db, r, per["value"]),
-                           ahead=prepaid(db, r, per["value"], today), accounts=per_account(db, r, per["year"]),
+                           ahead=prepaid(db, r, per["value"], today), accounts=per_account(db, r),
                            **head(db, r, "cash", per))
 
 

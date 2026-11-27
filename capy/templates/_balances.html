@@ -1,0 +1,27 @@
+{#- Account balances (owner, 27 Nov 2026: the ACTUAL balance of each bank account): opening balance on its date +
+    cash in − salaries paid − operating expenses after that date = the balance now. One part for Finance → Overview
+    and Cash & accounts. Needs: accounts (money_overview.per_account), short (Overview: fewer columns). -#}
+<section class="card" id="balances" aria-labelledby="bal-title">
+  <div class="card-head"><h2 id="bal-title">{{ t('fin.balances_now') }}</h2>
+    {% if short %}<a class="small" href="{{ tab_link('cash') }}#balances">{{ t('fin.details') }}</a>{% endif %}</div>
+  <p class="muted small">{{ t('fin.balances_help') }}</p>
+  {% if accounts %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>{{ t('fin.account') }}</th><th class="num">{{ t('fin.acc.opening') }}</th>
+      {% if not short %}<th class="num">{{ t('fin.acc.in') }}</th><th class="num">{{ t('fin.acc.out') }}</th><th class="num">{{ t('fin.line.expenses') }}</th>{% endif %}
+      <th class="num">{{ t('fin.acc.balance') }}</th></tr></thead>
+    <tbody>{% for a in accounts %}
+      <tr><td data-label="{{ t('fin.account') }}"><strong>{{ a.account }}</strong> <span class="badge">{{ a.currency }}</span></td>
+        <td class="num" data-label="{{ t('fin.acc.opening') }}">{% if a.opening is not none %}{{ fmt(a.opening, a.currency, g.lang) }}<div class="muted small">{{ t('fin.acc.on', day=nice_date(a.opening_date)) }}</div>
+          {% elif a.id %}<a class="small" href="{{ url_for('main.edit', entity='account', row_id=a.id) }}">{{ t('fin.acc.set_opening') }}</a>
+          <div class="muted small">{{ t('fin.acc.from_start', day=nice_date(a.since)) if a.since else t('fin.acc.from_zero') }}</div>{% else %}—{% endif %}</td>
+        {% if not short %}
+        <td class="num" data-label="{{ t('fin.acc.in') }}">+ {{ fmt(a['in'], 'IDR', g.lang) }}{% if a.in_app %}<div class="muted small">{{ t('fin.acc.in_app', amount=fmt(a.in_app, 'IDR', g.lang)) }}</div>{% endif %}</td>
+        <td class="num" data-label="{{ t('fin.acc.out') }}">− {{ fmt(a.out, 'IDR', g.lang) }}</td>
+        <td class="num" data-label="{{ t('fin.line.expenses') }}">− {{ fmt(a.spent, 'IDR', g.lang) }}</td>
+        {% endif %}
+        <td class="num{% if a.balance_idr < 0 %} warn-text{% endif %}" data-label="{{ t('fin.acc.balance') }}"><strong>{{ fmt(a.balance, a.currency, g.lang) }}</strong>{% if a.currency != 'IDR' %}<div class="muted small">{{ fmt(a.balance_idr, 'IDR', g.lang) }}</div>{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  <p class="muted small"><a href="{{ url_for('main.settings', _anchor='accounts') }}">{{ t('fin.acc.edit_accounts') }}</a></p>
+  {% else %}<p class="muted">{{ t('fin.no_accounts') }}</p>{% endif %}
+</section>

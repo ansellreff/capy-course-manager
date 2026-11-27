@@ -265,37 +265,70 @@ def year_money(db, rules, year: str, real_only: bool = False) -> dict:
     return {"months": months, "table": table, "total": year_total, "subjects": sorted(subjects.items())}
 
 
-def per_account(db, rules, year: str, real_only: bool = False) -> list[dict]:
-    """RECORDS 125+: per account, money in (received lessons from the start date), money out (salary payments
-    paid from it), net."""
-    first = start_day(db)
-    rows = [r for r in all_rows(db, rules, real_only) if (r["day"] or "").startswith(year)
-            and (r["day"] or "") >= first]
-    money_in: dict[str, int] = {}
-    for r in rows:
-        if got_paid(r) and r["billed"]:
-            money_in[r["paid_into"] or ""] = money_in.get(r["paid_into"] or "", 0) + r["billed"]
-    money_out: dict[str, int] = {}
-    counted = real_tutor(db, real_only)
-    for tid, ps in salary_payments(db, year).items():
-        if not counted(tid):
-            continue
-        for p in ps:
-            if (p["paid_on"] or "") >= first:
-                money_out[p["paid_from"] or ""] = money_out.get(p["paid_from"] or "", 0) + (p["amount"] or 0)
-    # 0.10: the expenses paid from each account (from the start date, in rupiah), and what is left after them
+def in_the_excel(p: dict) -> bool:
+    """Is this paid app lesson in the Excel's RECORDS? Only lessons reported Present go into the tutors' areas (like
+    excel_export.app_data); a prepaid lesson still to come, or one not taught, is only in the app."""
+    return p["attendance"] == "present" and p["status"] != "cancelled" and bool(p["tutor_id"])
+
+
+def per_account(db, rules, real_only: bool = False) -> list[dict]:
+    """The ACTUAL balance of each account (owner, 27 Nov 2026: "keep track of my real balance in my bank account"):
+    the opening balance typed for a date (in the account's currency), + cash received into it after that date, −
+    salaries paid from it, − operating expenses paid from it = the balance now (in rupiah and in the account's
+    currency). Without an opening balance: from 0 on the start date (like RECORDS rows 125+). Cash in is split into
+    what the Excel's RECORDS holds and what only the app knows (paid lessons not taught yet), so the Excel copy can
+    show the same balance (CAPY FINANCE part 4)."""
     from .expenses import rows as expense_rows
-    from .money import current_rate
+    rate = rules.rate
+    first = start_day(db)
+    people = practice_ids(db)[1] if real_only else set()
+    accounts = {a["name"]: a for a in db.all("SELECT * FROM payment_accounts ORDER BY id")}
+
+    def since(name):
+        return (accounts.get(name) or {}).get("opening_date") or first or ""
+    cash_in: dict[str, int] = {}
+    app_only: dict[str, int] = {}
+    rows = all_rows(db, rules, real_only)
+    for x in received_rows([r for r in rows if r["source"] == "excel"], []):
+        if x["account"] and x["day"] >= since(x["account"]):
+            cash_in[x["account"]] = cash_in.get(x["account"], 0) + x["value"]
+    for p in paid_lessons(db, rules):
+        acc = p["paid_into"]
+        if not acc or not p["paid_at"] or p["person_id"] in people or p["paid_at"] < since(acc):
+            continue
+        box = cash_in if in_the_excel(p) else app_only
+        box[acc] = box.get(acc, 0) + p["value"]
+    paid_out: dict[str, int] = {}
+    counted = real_tutor(db, real_only)
+    for tid, ps in salary_payments(db, "").items():
+        if counted(tid):
+            for x in ps:
+                acc = x["paid_from"]
+                if acc and (x["paid_on"] or "") >= since(acc):
+                    paid_out[acc] = paid_out.get(acc, 0) + (x["amount"] or 0)
     spent: dict[str, int] = {}
-    for e in expense_rows(db, year, current_rate(db, fetch=False)["idr_per_ntd"], real_only):
-        if e["day"] >= first and e["paid_from"]:          # cash (no account) is not taken from an account
-            spent[e["paid_from"]] = spent.get(e["paid_from"], 0) + e["idr"]
-    names = [a["name"] for a in db.all("SELECT name FROM payment_accounts ORDER BY id")]
-    names += sorted(n for n in set(money_in) | set(money_out) | set(spent) if n not in names)
-    return [{"account": n, "in": money_in.get(n, 0), "out": money_out.get(n, 0),
-             "net": money_in.get(n, 0) - money_out.get(n, 0), "spent": spent.get(n, 0),
-             "left": money_in.get(n, 0) - money_out.get(n, 0) - spent.get(n, 0)} for n in names
-            if n in money_in or n in money_out or n in spent or n]
+    for e in expense_rows(db, "", rate, real_only):
+        acc = e["paid_from"]
+        if acc and e["day"] >= since(acc):               # cash (no account) is not taken from an account
+            spent[acc] = spent.get(acc, 0) + e["idr"]
+    names = list(accounts) + sorted(n for n in set(cash_in) | set(app_only) | set(paid_out) | set(spent)
+                                     if n not in accounts)
+    out = []
+    for n in names:
+        a = accounts.get(n) or {}
+        if not a and not (cash_in.get(n) or app_only.get(n) or paid_out.get(n) or spent.get(n)):
+            continue
+        cur = a.get("currency") or "IDR"
+        opening = a.get("opening_balance")
+        opening_idr = round((opening or 0) * rate) if cur == "NTD" else (opening or 0)
+        total_in = cash_in.get(n, 0) + app_only.get(n, 0)
+        balance_idr = opening_idr + total_in - paid_out.get(n, 0) - spent.get(n, 0)
+        out.append({"account": n, "id": a.get("id"), "active": a.get("active", 1), "currency": cur,
+                    "opening": opening, "opening_idr": opening_idr, "opening_date": a.get("opening_date"),
+                    "since": since(n), "in_excel": cash_in.get(n, 0), "in_app": app_only.get(n, 0), "in": total_in,
+                    "out": paid_out.get(n, 0), "spent": spent.get(n, 0), "balance_idr": balance_idr,
+                    "balance": round(balance_idr / rate, 2) if cur == "NTD" and rate else balance_idr})
+    return [x for x in out if x["active"] or x["in"] or x["out"] or x["spent"] or x["opening"]]
 
 
 def per_student(db, rules, prefix: str, real_only: bool = False) -> list[dict]:
@@ -345,11 +378,12 @@ def today_of(tz: str) -> date:
     return schedule.today_in(tz)
 
 
-def sheet_numbers(db, rules, year: str, today: date, rate: float) -> dict:
-    """Everything the Excel copy's sheet CAPY BILLED MONEY shows, without the practice people (as the copy).
-    received / owed per month follow the sheet's formulas on RECORDS (T = the day received, or ✓)."""
+def sheet_numbers(db, rules, year: str, today: date, rate: float, real_only: bool = True) -> dict:
+    """Everything the Excel copy's sheet CAPY FINANCE shows: without the practice people (the real copy), or with
+    them (real_only False: the practice copy the owner can download to try the Excel). Cash received / outstanding per
+    month follow the sheet's formulas on RECORDS (T = the day received, or ✓)."""
     from .excel_money import serial
-    rows = [r for r in all_rows(db, rules, True) if (r["day"] or "").startswith(year)]
+    rows = [r for r in all_rows(db, rules, real_only) if (r["day"] or "").startswith(year)]
     months = [f"{year}-{m:02d}" for m in range(1, 13)]
     first = start_day(db)
     received = {mm: 0 for mm in months}
@@ -359,13 +393,11 @@ def sheet_numbers(db, rules, year: str, today: date, rate: float) -> dict:
             received[r["received_on"][:7]] += r["billed"]
         if unpaid(r) and (r["day"] or "") >= first:
             owed[r["day"][:7]] += r["billed"]
-    accounts = per_account(db, rules, year, True)
-    for a in accounts:
-        a["net_ntd"] = round(a["net"] / rate, 2) if rate else 0
-    people = practice_ids(db)[1]
+    accounts = per_account(db, rules, real_only)
+    people = practice_ids(db)[1] if real_only else set()
     ahead = [p for p in paid_lessons(db, rules) if p["person_id"] not in people and p["day"] > today.isoformat()
              and p["status"] != "cancelled" and not p["attendance"]]
-    owing_list = owing(db, rules, True)
+    owing_list = owing(db, rules, real_only)
     for p in owing_list:
         for x in p["lessons"]:
             x["serial"] = serial(x["day"])
@@ -373,22 +405,23 @@ def sheet_numbers(db, rules, year: str, today: date, rate: float) -> dict:
     noshow = db.value("SELECT COUNT(*) FROM lessons l JOIN students st ON st.id = l.student_id "
                       "JOIN users u ON u.id = st.user_id WHERE l.status = 'scheduled' AND l.attendance IS NULL "
                       "AND COALESCE(l.pay_status, '') != 'paid' AND l.day LIKE ? AND l.start_utc <= ? "
-                      "AND COALESCE(u.is_practice, 0) = 0", year + "%", cutoff) if cutoff else 0
+                      + ("AND COALESCE(u.is_practice, 0) = 0" if real_only else ""), year + "%", cutoff) if cutoff else 0
     # 0.9: reminders sent per student (milestone 7) and the students overdue under the payment rule
     from .reminders import overdue
     sent: dict = {}
     for r in db.all("SELECT r.person_id, r.stage, r.sent_at, u.name FROM reminders_sent r "
-                    "JOIN users u ON u.id = r.person_id WHERE COALESCE(u.is_practice, 0) = 0 ORDER BY r.id"):
+                    "JOIN users u ON u.id = r.person_id WHERE " + ("COALESCE(u.is_practice, 0) = 0" if real_only
+                                                                    else "1 = 1") + " ORDER BY r.id"):
         s = sent.setdefault(r["person_id"], {"name": r["name"], "count": 0})
         s.update(count=s["count"] + 1, stage=r["stage"], last=r["sent_at"][:10])
     late = overdue(db, rules, today)
     names = {r["id"]: r["name"] for r in db.all("SELECT id, name FROM users WHERE role = 'student'")}
-    ym = year_money(db, rules, year, True)
+    ym = year_money(db, rules, year, real_only)
     from .expenses import year_view                      # 0.10: part 8, expenses and net income
-    ex = year_view(db, year, rate, {mm: ym["table"][mm]["kept"] for mm in ym["months"]}, real_only=True)
+    ex = year_view(db, year, rate, {mm: ym["table"][mm]["kept"] for mm in ym["months"]}, real_only=real_only)
     return {"year": year, "made": f"{today.day} {today.strftime('%b %Y')}", "today": today.isoformat(),
             "year_money": ym, "expenses": ex,
-            "received": received, "owed": owed, "students": per_student(db, rules, year, True),
+            "received": received, "owed": owed, "students": per_student(db, rules, year, real_only), "practice": not real_only,
             "accounts": accounts, "owing": owing_list, "ahead": sum(p["value"] for p in ahead),
             "ahead_n": len(ahead), "noshow": noshow or 0,
             "reminders": sorted(sent.values(), key=lambda s: s["name"].casefold()),

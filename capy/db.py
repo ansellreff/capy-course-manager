@@ -101,7 +101,10 @@ ADDED_COLUMNS = [("slots", "created_on", "TEXT"),           # (table, column, ty
                  # 0.9: a lesson report shared with the student (WhatsApp), when
                  ("lessons", "report_shared_at", "TEXT"),
                  # 0.10: practice (made-up) expenses, never in the Excel copy, removed with the practice data
-                 ("expenses", "is_practice", "INTEGER")]
+                 ("expenses", "is_practice", "INTEGER"),
+                 # 0.10: each account's opening balance (in its currency) on a date: balance now = that + cash in
+                 # - salaries paid - operating expenses after that date (owner, 27 Nov 2026)
+                 ("payment_accounts", "opening_balance", "INTEGER"), ("payment_accounts", "opening_date", "TEXT")]
 STUDENT_COURSE_COLUMNS = ("id", "user_id", "tutor_id", "class_type", "subject", "price", "admin_fee",
                           "price_currency", "status", "start_date", "note")
 # Tables in a backup / checkpoint, in an order that respects their links.

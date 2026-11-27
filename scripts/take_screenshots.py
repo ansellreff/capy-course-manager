@@ -35,7 +35,7 @@ PAGES += [("tutor_pay", "/tutor-pay"), ("tutor_month", f"/tutor-pay/1/{MONTH}"),
           ("invite", "/invite/4"), ("offline", "/offline"),
           ("fin_overview", "/money"), ("fin_overview_year", "/money?period=" + MONTH[:4]), ("fin_revenue", "/money/revenue"),
           ("fin_revenue_rows", "/money/revenue?view=rows"), ("fin_receivables", "/money/receivables?scope=all"), ("reminders", "/payments/reminders"),
-          ("fin_expenses", "/money/expenses"), ("fin_cash", "/money/cash"), ("expense_form", "/edit/expense/new"), ("free_slots", "/schedule/free"),
+          ("fin_expenses", "/money/expenses"), ("fin_cash", "/money/cash"), ("account_edit", "/edit/account/1"), ("expense_form", "/edit/expense/new"), ("free_slots", "/schedule/free"),
           ("hours_form", "/edit/teaching_hours/new?tutor=1"), ("settings_form", "/edit/settings/1")]
 STUDENT_PAGES = [("student_home", "/"), ("my_lessons", "/my-lessons"), ("pay", "/pay")]
 TUTOR_PAGES = [("tutor_home", "/"), ("my_pay", "/my-pay"), ("tutor_own_month", f"/tutor-pay/1/{MONTH}"),
@@ -82,8 +82,9 @@ def seed(app):
             for tid, subject, ct, price, admin, cur, status in courses:
                 db.insert("students", {"user_id": uid, "tutor_id": tid, "subject": subject, "class_type": ct,
                                        "price": price, "admin_fee": admin, "price_currency": cur, "status": status})
+        from datetime import date
         db.set_setting("payment_info", "BCA 000 000 0000\na.n. Capy Course (made-up)")
-        db.insert("payment_accounts", {"name": "Capycourse IDR (test account 1)", "bank": "BCA", "account_number": "0001112223", "holder": "Test Owner", "currency": "IDR", "show_students": 1})
+        db.insert("payment_accounts", {"name": "Capycourse IDR (test account 1)", "bank": "BCA", "account_number": "0001112223", "holder": "Test Owner", "currency": "IDR", "show_students": 1, "opening_balance": 5000000, "opening_date": (date.today().replace(day=1)).isoformat()})
         db.insert("payment_accounts", {"name": "Capycourse NTD (test account 2)", "currency": "NTD", "show_students": 1})
         # weekly times (made two weeks ago), the lessons from them, one reported, one "can't come"
         from datetime import date, timedelta

@@ -675,7 +675,15 @@ class Account:
                 Field("account_number", required=True, help="help.account_number", secret=True),
                 Field("holder", required=True),
                 Field("currency", "select", required=True, options=[(c, t(f"currency.{c}")) for c in CURRENCIES]),
-                Field("show_students", "check", help="help.show_students"), Field("note", "textarea")]
+                Field("show_students", "check", help="help.show_students"),
+                # 0.10: the balance on the bank's statement on a date (owner: "my real ACTUAL balance")
+                Field("opening_balance", "money", currency_field="currency", help="help.opening_balance"),
+                Field("opening_date", "date", help="help.opening_date"), Field("note", "textarea")]
+
+    def check(self, db, v) -> dict:
+        if v.get("opening_balance") is not None and not v.get("opening_date"):
+            return {"opening_date": "form.opening_needs_date"}
+        return {}
 
     def load(self, db, row_id):
         r = db.one("SELECT * FROM payment_accounts WHERE id = ?", row_id)

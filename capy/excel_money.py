@@ -1,5 +1,5 @@
-"""CAPY BILLED MONEY (owner, 27 Nov 2026): the money overview as ONE formatted sheet inside the updated Excel copy,
-not a separate file. Written inside the file (never re-saved by a library).
+"""CAPY FINANCE (owner, 27 Nov 2026; named CAPY BILLED MONEY in 0.8-0.10): the Finance figures as ONE formatted
+sheet inside the updated Excel copy, not a separate file. Written inside the file (never re-saved by a library).
 
 The numbers the Excel can work out itself are FORMULAS on CAPYCOURSE RECORDS (the same rules: RECORDS O "Student
 paid", P, Q, T "Received", J month, rows 114-122 and 126-130), with the app's numbers as their starting values, so
@@ -10,14 +10,14 @@ from datetime import date
 
 from .excel_slip import _list, _put
 
-SHEET = "CAPY BILLED MONEY"
+SHEET = "CAPY FINANCE"
+OLD_SHEET = "CAPY BILLED MONEY"                   # its name in 0.8-0.10: renamed in a copy of such a copy
 R, S = "'CAPYCOURSE RECORDS'!", "'CAPYCOURSE SETUP'!"
 LAST_COL = "N"                                    # A label, B:M Jan..Dec, N total
 MONTH_LINES = ("billed", "pay", "bonus", "kept", "sessions", "tutors", "students", "salaries_paid", "still_to_pay")
 RECORDS_ROW = {"billed": 114, "pay": 115, "bonus": 116, "kept": 117, "sessions": 118, "tutors": 119,
                "students": 120, "salaries_paid": 121, "still_to_pay": 122}
 COUNTS = ("sessions", "tutors", "students")
-ACCOUNT_ROWS = range(126, 131)                    # RECORDS AG126:AK130 (account, in, out, net, net NTD)
 RP = '"Rp "#,##0;-"Rp "#,##0;"-"'
 CNT = '#,##0;-#,##0;"-"'
 NTD = '"NTD "#,##0.00;-"NTD "#,##0.00;"-"'
@@ -27,7 +27,7 @@ DAY = 'd mmm yyyy'
 # The sheet's words: the app's finance terms (owner, 27 Nov 2026), each with the RECORDS word it comes from. The full
 # list of old -> new words, for the later move into the Financial Management file: docs/FINANCE_TERMS.md.
 TEXTS = {
-    "title": "CAPY BILLED MONEY · {year}",
+    "title": "CAPY FINANCE · {year}", "practice_title": "  ·  PRACTICE COPY (made-up data included)",
     "note": ("Made by Capy Course Manager on {day}. Finance terms with the RECORDS words they come from: Revenue = "
              "Students paid, Tutor fees = Teachers' pay, Gross profit = CapyCourse keeps, Cash received = Received. "
              "The numbers are formulas on CAPYCOURSE RECORDS and CAPY EXPENSES and update when Excel recalculates. "
@@ -36,13 +36,20 @@ TEXTS = {
     "s_operations": "Operating figures",
     "s_subject": "2 · REVENUE BY SUBJECT",
     "s_student": "3 · REVENUE BY STUDENT, {year}",
-    "s_account": "4 · CASH BY ACCOUNT (from the start date; RECORDS rows 125+)",
+    "s_account": "4 · ACCOUNT BALANCES (opening balance + cash in − salaries paid − operating expenses)",
     "s_owing": "5 · RECEIVABLES (app, {day})",
     "s_expenses": "6 · OPERATING EXPENSES BY CATEGORY (CAPY EXPENSES)",
     "s_app": "7 · FROM THE APP ({day})",
     "line": "Line item", "total": "Total", "subject": "Subject", "student": "Student", "sessions": "Sessions",
-    "paid": "Paid IDR", "owed": "Outstanding IDR", "account": "Account", "in": "Cash in IDR (RECORDS: Money in)",
-    "out": "Salaries paid IDR (RECORDS: Money out)", "net": "Net IDR", "net_ntd": "Net NTD", "lesson_day": "Lesson",
+    "paid": "Paid IDR", "owed": "Outstanding IDR", "account": "Account", "currency": "Currency",
+    "opening": "Opening balance (account currency; Setup BI)", "opening_date": "Balance date (Setup BJ)",
+    "in": "Cash in IDR (RECORDS, after the date)", "in_app": "(app) Cash in IDR, not in RECORDS yet",
+    "out": "Salaries paid IDR (RECORDS U:Z)", "lesson_day": "Lesson",
+    "balance_idr": "Balance IDR", "balance": "Balance (account currency)",
+    "accounts_note": ("Balance = opening balance (typed in Setup BH:BJ or in the app, on its date; none = from the "
+                      "start date) + cash received into the account after that date − salaries paid from it − "
+                      "operating expenses paid from it. (app): lessons paid but not taught yet are not in RECORDS."),
+    "no_accounts": "(app) No payment account yet.",
     "tutor": "Tutor", "amount": "Amount IDR", "age": "Age (days)",
     "nobody": "(app) Nothing outstanding: every lesson that took place is paid.",
     "owes_total": "{name}: outstanding",
@@ -56,7 +63,7 @@ TEXTS = {
                "late14": "14 days late", "manual": "Reminded now"},
     "expenses": "Operating expenses IDR (CAPY EXPENSES)", "net_income": "Net income IDR (gross profit − operating expenses)",
     "per_category": "Category",
-    "spent_acc": "Operating expenses IDR (CAPY EXPENSES)", "left_acc": "Balance IDR (net − operating expenses)",
+    "spent_acc": "Operating expenses IDR (CAPY EXPENSES)",
     "no_expenses": "(app) No operating expense this year yet.",
     "months": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
     "lines": {"billed": "Revenue IDR (RECORDS: Students paid)",
@@ -225,7 +232,7 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
         if height:
             g.heights[row] = height
 
-    band(1, tx["title"].format(year=year), s_title, 30)
+    band(1, tx["title"].format(year=year) + (tx["practice_title"] if numbers.get("practice") else ""), s_title, 30)
     band(2, tx["note"].format(day=made), s_note, 42)
 
     # 1. per month
@@ -347,39 +354,47 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
         g.formula(f"{c}{r}", f"SUM({c}{first_student}:{c}{r - 1})" if r > first_student else "0", cached,
                   s_tot_c if k == "sessions" else s_tot_m)
 
-    # 4. per account (from the start date), like RECORDS 125+
+    # 4. account balances: the opening balance (Setup BH:BJ) on its date + cash in after it (RECORDS O by H "paid
+    # into" and T "received"; ✓ / 0 = the lesson's date A) + what only the app knows − salaries paid (RECORDS U:Z) −
+    # operating expenses (CAPY EXPENSES) = the balance, in rupiah and in the account's currency (NTD × Setup AC16)
     r += 2
     band(r, tx["s_account"], s_section, 22)
     r += 1
-    for c, h in zip("ABCDEFG", (tx["account"], tx["in"], tx["out"], tx["net"], tx["net_ntd"], tx["spent_acc"],
-                                tx["left_acc"])):
+    band(r, tx["accounts_note"], s_note, 30)
+    r += 1
+    heads = (tx["account"], tx["currency"], tx["opening"], tx["opening_date"], tx["in"], tx["in_app"], tx["out"],
+             tx["spent_acc"], tx["balance_idr"], tx["balance"])
+    for c, h in zip("ABCDEFGHIJ", heads):
         g.text(f"{c}{r}", h, s_head_l if c == "A" else s_head)
+    g.heights[r] = 45
     accounts = numbers["accounts"]
-
-    def spent(r, a):                              # 0.10: the expenses paid from this account (CAPY EXPENSES)
-        # N(): an empty start date counts as 0, so then every date counts (like the app)
-        g.formula(f"F{r}", f'IF($A{r}="",0,SUMIFS({xref("G")},{xref("E")},$A{r},{xref("A")},">="&N({S}$AC$7)))',
-                  a.get("spent", 0), s_money)
-        g.formula(f"G{r}", f"D{r}-F{r}", a.get("left", a["net"]), s_money_b)
-    if has_block:
-        for i, row in enumerate(ACCOUNT_ROWS):
-            r += 1
-            a = accounts[i] if i < len(accounts) else {"account": "", "in": 0, "out": 0, "net": 0, "net_ntd": 0}
-            g.formula(f"A{r}", f"{R}AG{row}", a["account"], s_label, text=True)
-            g.formula(f"B{r}", f"{R}AH{row}", a["in"], s_money)
-            g.formula(f"C{r}", f"{R}AI{row}", a["out"], s_money)
-            g.formula(f"D{r}", f"{R}AJ{row}", a["net"], s_money)
-            g.formula(f"E{r}", f"{R}AK{row}", a["net_ntd"], s_ntd)
-            spent(r, a)
-    else:
-        for a in accounts:
-            r += 1
-            g.text(f"A{r}", a["account"] or "—", s_label)
-            g.num(f"B{r}", a["in"], s_money)
-            g.num(f"C{r}", a["out"], s_money)
-            g.num(f"D{r}", a["net"], s_money)
-            g.num(f"E{r}", a["net_ntd"], s_ntd)
-            spent(r, a)
+    if not accounts:
+        r += 1
+        g.text(f"A{r}", tx["no_accounts"], s_app)
+    s_date = st.get(h="center", fmt='d mmm yyyy;;""')
+    s_amt = st.get(h="right", fmt='#,##0.##;-#,##0.##;"-"')
+    pay_rows = "'CAPYCOURSE RECORDS'!${0}$6:${0}$1005"          # RECORDS salary payments U:Z (rows 6-1005)
+    for a in accounts:
+        r += 1
+        since = f"IF(N($D{r})=0,N({S}$AC$7),$D{r})"
+        g.text(f"A{r}", a["account"], s_label)
+        g.formula(f"B{r}", f'IFERROR(INDEX({S}$AZ$6:$AZ$25,MATCH($A{r},{S}$AV$6:$AV$25,0))&"","")', a["currency"],
+                  s_label, text=True)
+        g.formula(f"C{r}", f"IFERROR(N(INDEX({S}$BI$6:$BI$25,MATCH($A{r},{S}$BH$6:$BH$25,0))),0)",
+                  a["opening"] or 0, s_amt)
+        g.formula(f"D{r}", f"IFERROR(N(INDEX({S}$BJ$6:$BJ$25,MATCH($A{r},{S}$BH$6:$BH$25,0))),0)",
+                  serial(a["opening_date"]) if a["opening_date"] else 0, s_date)
+        g.formula(f"E{r}", f'SUMIFS({used("O")},{used("H")},$A{r},{used("T")},">="&MAX(1,{since}))'
+                           f'+SUMIFS({used("O")},{used("H")},$A{r},{used("T")},"✓",{used("A")},">="&{since})'
+                           f'+SUMIFS({used("O")},{used("H")},$A{r},{used("T")},0,{used("A")},">="&{since})',
+                  a["in_excel"], s_money)
+        g.num(f"F{r}", a["in_app"], s_money)
+        g.formula(f"G{r}", f'SUMIFS({pay_rows.format("X")},{pay_rows.format("Y")},$A{r},'
+                           f'{pay_rows.format("W")},">="&{since})', a["out"], s_money)
+        g.formula(f"H{r}", f'SUMIFS({xref("G")},{xref("E")},$A{r},{xref("A")},">="&{since})', a["spent"], s_money)
+        g.formula(f"I{r}", f'IF($B{r}="NTD",$C{r}*{S}$AC$16,$C{r})+E{r}+F{r}-G{r}-H{r}', a["balance_idr"], s_money_b)
+        g.formula(f"J{r}", f'IF($B{r}="NTD",IF(N({S}$AC$16)=0,0,I{r}/{S}$AC$16),I{r})', a["balance"],
+                  s_ntd if a["currency"] == "NTD" else s_money_b)
 
     # 5. receivables (the app, on that day), with each lesson's age in days
     r += 2

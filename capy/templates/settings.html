@@ -99,6 +99,7 @@
       {% else %}
       <div class="small warn-text">{{ t('accounts.missing_details') }}</div>
       {% endif %}
+      <div class="small muted">{% if a.opening_balance is not none %}{{ t('accounts.opening', amount=fmt(a.opening_balance, a.currency, g.lang), day=nice_date(a.opening_date)) }}{% else %}{{ t('accounts.no_opening') }}{% endif %}</div>
     </div>
     <div class="account-actions">
       <a class="btn{% if not (a.bank and a.account_number) %} btn-primary{% endif %}" href="{{ url_for('main.edit', entity='account', row_id=a.id) }}">{{ t('accounts.fill_in') if not (a.bank and a.account_number) else t('edit.button') }}</a>

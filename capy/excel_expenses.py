@@ -4,7 +4,7 @@ you type, like the CapyCourse sheets; grey = automatic). Written inside the file
 Rows 5-504: A date · B category (dropdown, the list in J) · C what for · D amount (in the account's currency) · E paid
 from (dropdown: the payment accounts, Setup AV6:AV25) · F note | G amount IDR (formula: an NTD account x Setup AC16)
 · H Entered by. Rows the app wrote say "App · <who> · expense #<id>" in H; a row typed in Excel (H empty) comes into
-the app on import (importer). The year's expenses only, like the other app sheets; CAPY BILLED MONEY part 8 sums G."""
+the app on import (importer). The year's expenses only, like the other app sheets; CAPY FINANCE part 8 sums G."""
 from .excel_money import Grid, Styles, col, esc, serial
 
 SHEET = "CAPY EXPENSES"
@@ -35,7 +35,7 @@ def mark(e: dict) -> str:
 
 
 def build(items: list[dict], categories: list[str], year: str, made: str, styles_xml: str,
-          brand_rgb: tuple[str, str]) -> tuple[str, str, int]:
+          brand_rgb: tuple[str, str], practice: bool = False) -> tuple[str, str, int]:
     """items: the year's expenses (expenses.rows: with currency and idr). -> (sheet XML, styles XML, rows used)."""
     st = Styles(styles_xml)
     dark, _soft = brand_rgb
@@ -50,8 +50,8 @@ def build(items: list[dict], categories: list[str], year: str, made: str, styles
     s_auto = st.get(v="top", color="595959", fill="F2F2F2")
     g = Grid()
     last_col = col(len(COLS))
-    g.text("A1", f"CAPY EXPENSES · {year} · OPERATING EXPENSES", s_title)
-    g.text("A2", (f"Made by Capy Course Manager on {made}. The operating expenses (CAPY BILLED MONEY: net income = gross profit − operating expenses). Blue columns: you type (date, category, what for, amount in "
+    g.text("A1", f"CAPY EXPENSES · {year} · OPERATING EXPENSES" + ("  ·  PRACTICE COPY" if practice else ""), s_title)
+    g.text("A2", (f"Made by Capy Course Manager on {made}. The operating expenses (CAPY FINANCE: net income = gross profit − operating expenses). Blue columns: you type (date, category, what for, amount in "
                   "the account's currency, paid from, note). Grey: automatic (Amount IDR; Entered by). A row you add "
                   "here comes into the app when you import this file on the Data page. Categories: column J."), s_note)
     for r in (1, 2):

@@ -87,9 +87,43 @@ def keep_only(newest_copy: str) -> int:
     removed = 0
     for path in glob.glob(os.path.join(folder, "capycourse_export_*.xlsx")):
         if os.path.abspath(path) != os.path.abspath(newest_copy):
-            os.remove(path)
-            removed += 1
+            try:
+                os.remove(path)
+                removed += 1
+            except PermissionError:                  # open in Excel right now: left for the next time
+                pass
     return removed
+
+
+FORMULA_REF = re.compile(r"(?<![A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)([0-9]+)(?![0-9A-Za-z_(])")
+
+
+def shift_formula(text: str, drow: int, dcol: int) -> str:
+    """A formula moved by drow rows and dcol columns, like Excel's own copy: relative references move, $ ones stay;
+    text in quotes is left alone."""
+    parts = re.split(r'("[^"]*"|&quot;.*?&quot;)', text)
+    for i in range(0, len(parts), 2):
+        parts[i] = FORMULA_REF.sub(lambda m: (m.group(1) + (m.group(2) if m.group(1) else
+                                                            col_name(col_number(m.group(2)) + dcol))
+                                              + m.group(3) + (m.group(4) if m.group(3) else str(int(m.group(4)) + drow))),
+                                   parts[i])
+    return "".join(parts)
+
+
+SHARED_F = re.compile(r'<f\b([^>]*\bt="shared"[^>]*?)(/>|>)')
+
+
+def _attr(attrs: str, name: str) -> str | None:
+    m = re.search(rf'\b{name}="([^"]*)"', attrs)
+    return m.group(1) if m else None
+
+
+def shared_orphans(xml: str) -> int:
+    """Cells of a shared formula group whose source cell is gone (Excel then refuses the whole file). The attributes
+    may come in any order (si before ref in some of the owner's cells)."""
+    tags = [m.group(1) for m in SHARED_F.finditer(xml)]
+    masters = {_attr(a, "si") for a in tags if _attr(a, "ref")}
+    return sum(1 for a in tags if not _attr(a, "ref") and _attr(a, "si") not in masters)
 
 
 def esc(text: str) -> str:
@@ -168,10 +202,41 @@ class Sheet:
         self.changed.add(rown)
         return True
 
+    def unshare(self, ref: str):
+        """The cell holds the formula of a SHARED formula group (Excel keeps one formula for a whole column, e.g.
+        LESSONS "Entered by", RECORDS T): before it is overwritten, every other cell of the group gets its own copy
+        of the formula (shifted to its place), so no cell loses its formula. Found in Excel itself, 27 Nov 2026: a
+        copy whose shared formula lost its source cell does not open at all."""
+        rown = int(re.match(r"[A-Z]+(\d+)", ref).group(1))
+        row = self.rows.get(rown)
+        m = self._cell(row[1] or "", ref) if row else None
+        f = re.search(r'<f\b([^>]*\bt="shared"[^>]*)>(.*?)</f>', (m.group("i") or "") if m else "", re.S)
+        rng = _attr(f.group(1), "ref") if f else None
+        if not rng:
+            return                                     # not the source of a group: nothing else depends on it
+        si, text = _attr(f.group(1), "si"), f.group(2)
+        g = re.match(r"([A-Z]+)(\d+)(?::[A-Z]+(\d+))?$", rng)
+        c0, r0, r1 = g.group(1), int(g.group(2)), int(g.group(3) or g.group(2))
+        # one cell only: the text before its <f> may not reach into the next cell
+        dep = re.compile(rf'<c r="([A-Z]+)(\d+)"([^>/]*)>((?:(?!</c>|<c ).)*?)<f\b(?=[^>]*\bt="shared")'
+                         rf'(?![^>]*\bref=)[^>]*\bsi="{si}"[^>]*?(?:/>|></f>)', re.S)
+        for n in range(r0, r1 + 1):
+            cells = self.rows.get(n)
+            if not cells or not cells[1] or f'si="{si}"' not in cells[1]:
+                continue
+            new = dep.sub(lambda d: (f'<c r="{d.group(1)}{d.group(2)}"{d.group(3)}>{d.group(4)}<f>'
+                                     f'{shift_formula(text, int(d.group(2)) - r0, col_number(d.group(1)) - col_number(c0))}'
+                                     f'</f>'), cells[1])
+            if new != cells[1]:
+                cells[1] = new
+                self.changed.add(n)
+
     def set(self, ref: str, value, allow_formula: bool = False, style: str | None = None, _new=None):
         col, rown = re.match(r"([A-Z]+)(\d+)", ref).groups()
         rown = int(rown)
         row = self.rows.setdefault(rown, ["", ""])
+        if allow_formula and 't="shared"' in (row[1] or ""):
+            self.unshare(ref)                          # its group keeps its formulas
         inner = row[1] or ""
         m = self._cell(inner, ref)
         if m:
@@ -240,15 +305,18 @@ def formula_count(xml: str) -> int:
 REAL = "COALESCE({0}.is_practice, 0) = 0"            # practice (made-up) people never go into the Excel copy
 
 
-def app_data(db) -> dict:
+def app_data(db, practice: bool = False) -> dict:
+    """What the app writes into the copy. practice: also the practice (made-up) data, for the practice copy the
+    owner downloads to try the Excel (owner, 27 Nov 2026); the real copy (the default) never has it."""
+    real = (lambda alias: "1 = 1") if practice else REAL.format
     tutors = db.all("SELECT t.*, u.name, u.active FROM tutors t JOIN users u ON u.id = t.user_id "
-                    f"WHERE {REAL.format('u')} ORDER BY t.id")
+                    f"WHERE {real('u')} ORDER BY t.id")
     pairs = [(r["name"], r["subject"]) for r in db.all(
         "SELECT u.name, c.subject FROM tutor_courses c JOIN tutors t ON t.id = c.tutor_id "
-        f"JOIN users u ON u.id = t.user_id WHERE {REAL.format('u')} ORDER BY c.id")]
+        f"JOIN users u ON u.id = t.user_id WHERE {real('u')} ORDER BY c.id")]
     courses = db.all("SELECT s.*, u.name, tu.name AS tutor_name FROM students s JOIN users u ON u.id = s.user_id "
                      "LEFT JOIN tutors t ON t.id = s.tutor_id LEFT JOIN users tu ON tu.id = t.user_id "
-                     f"WHERE {REAL.format('u')} ORDER BY s.id")
+                     f"WHERE {real('u')} ORDER BY s.id")
     accounts = db.all("SELECT * FROM payment_accounts WHERE active = 1 ORDER BY id")
     rates = db.all("SELECT * FROM course_rates ORDER BY id")
     from .brand import logo_bytes, logo_info
@@ -265,10 +333,10 @@ def app_data(db) -> dict:
     info = logo_info(db)
     logo = {**info, "bytes": logo_bytes(db, info["id"])[0]} if info else None
     pay_records = db.all("SELECT p.*, u.name AS tutor_name FROM pay_records p JOIN tutors t ON t.id = p.tutor_id "
-                         f"JOIN users u ON u.id = t.user_id WHERE p.source = 'app' AND {REAL.format('u')} "
+                         f"JOIN users u ON u.id = t.user_id WHERE p.source = 'app' AND {real('u')} "
                          "ORDER BY p.id")
     salary = db.all("SELECT s.*, u.name AS tutor_name FROM salary_payments s JOIN tutors t ON t.id = s.tutor_id "
-                    f"JOIN users u ON u.id = t.user_id WHERE s.source = 'app' AND {REAL.format('u')} ORDER BY s.id")
+                    f"JOIN users u ON u.id = t.user_id WHERE s.source = 'app' AND {real('u')} ORDER BY s.id")
     lessons = db.all(
         "SELECT l.*, u.name AS student_name, tu.name AS tutor_name, cu.name AS course_tutor_name, "
         "st.tutor_id AS course_tutor_id FROM lessons l JOIN students st ON st.id = l.student_id "
@@ -276,12 +344,29 @@ def app_data(db) -> dict:
         "LEFT JOIN users tu ON tu.id = t.user_id LEFT JOIN tutors ct ON ct.id = st.tutor_id "
         "LEFT JOIN users cu ON cu.id = ct.user_id "
         "WHERE l.attendance = 'present' AND l.status != 'cancelled' AND l.tutor_id IS NOT NULL "
-        f"AND {REAL.format('u')} AND {REAL.format('tu')} ORDER BY l.start_utc")
+        f"AND {real('u')} AND {real('tu')} ORDER BY l.start_utc")
+    # A lesson whose price the Excel cannot look up the usual way gets its price written in the row (the typed price
+    # column, "blank = usual"), found when the copy was checked in Excel (27 Nov 2026): a substitute's lesson (Excel
+    # looks for the substitute + student course, which does not exist) and an NTD-priced course paid into a rupiah
+    # account (Excel takes NTD from the account paid into). In rupiah, or in NTD when paid into the NTD account.
+    from .money import current_rate
+    from .tutor_pay import Rules
+    rules = Rules.from_db(db, current_rate(db, fetch=False)["idr_per_ntd"])
+    currency = {c["id"]: c["price_currency"] for c in db.all("SELECT id, price_currency FROM students")}
+    for les in lessons:
+        paid = les.get("pay_status") == "paid"
+        into_ntd = paid and rules.is_ntd(les.get("paid_into"))
+        sub = bool(les["course_tutor_id"]) and les["tutor_id"] != les["course_tutor_id"]
+        ntd_course = currency.get(les["student_id"]) == "NTD"
+        if les["price"] is None and (sub or (ntd_course and not into_ntd)):
+            idr_price = rules.lesson(les)["price"]
+            if idr_price is not None:
+                les["excel_price"] = (round(idr_price / rules.rate, 2) if into_ntd and rules.rate else idr_price)
     hours = db.all("SELECT h.*, u.name AS tutor_name FROM teaching_hours h JOIN tutors t ON t.id = h.tutor_id "
-                   f"JOIN users u ON u.id = t.user_id WHERE COALESCE(h.removed, 0) = 0 AND {REAL.format('u')} "
+                   f"JOIN users u ON u.id = t.user_id WHERE COALESCE(h.removed, 0) = 0 AND {real('u')} "
                    "ORDER BY u.name, h.weekday, h.start_time, h.id")
     return {"tutors": tutors, "pairs": pairs, "courses": courses, "rates": rates, "settings": settings,
-            "hours": hours,
+            "hours": hours, "practice": practice,
             "lessons": lessons, "accounts": accounts, "pay_records": pay_records, "salary": salary,
             "layout": layout(lay_values), "logo": logo}
 
@@ -295,6 +380,13 @@ HOURS_FIRST, HOURS_LAST = 6, 105
 DAY_WORDS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 TZ_WORDS = {"+7": "GMT+7", "+8": "GMT+8"}
 EXPENSES_SHEET = "CAPY EXPENSES"
+# 0.10: Setup BH5:BJ25, each account's opening balance (in its own currency) and the date of that balance (typed)
+OPENING_COLS = ("BH", "BI", "BJ")
+OPENING_HEAD = ("Account (opening balance)", "Opening balance (account currency)", "Balance date")
+
+
+def opening_cells(a: dict) -> tuple:
+    return (a["name"], a.get("opening_balance"), serial(a.get("opening_date")))
 
 
 def hours_cells(h: dict) -> tuple:
@@ -353,7 +445,8 @@ def lesson_cells(les: dict) -> dict:
         note += f" · substitute for {les['course_tutor_name']}"
     paid = les.get("pay_status") == "paid"
     return {F_DATE: serial(les["day"]), F_STUDENT: les["student_name"], F_KIND: "Lesson",
-            F_SESSIONS: les["sessions"] if (les["sessions"] or 1) != 1 else None, F_PRICE: les["price"],
+            F_SESSIONS: les["sessions"] if (les["sessions"] or 1) != 1 else None,
+            F_PRICE: les.get("excel_price", les["price"]),
             F_PAID_INTO: les.get("paid_into") if paid else None, F_NOTE: note, F_ENTERED: f"App · {les['tutor_name']}",
             F_RECEIVED: "✓" if paid else None, F_RECEIVED_ON: serial(les.get("paid_at")) if paid else None}
 
@@ -529,6 +622,8 @@ def read_typed(path: str) -> dict:
         accounts = grid(6, 25, 48, 52)                                      # AV..AZ (payment accounts)
         account_head = grid(5, 5, 48, 52)[5]
         hours = grid(HOURS_FIRST, HOURS_LAST, 54, 58)                       # BB..BF (teaching hours, 0.10)
+        opening = grid(6, 25, 60, 62)                                       # BH..BJ (opening balances, 0.10)
+        opening_head = grid(5, 5, 60, 62)[5]
         hours_head = grid(5, 5, 54, 58)[5]
         lw = wb[LESSONS]
         areas, used, app_ids, pay_ids = [], [0] * AREAS, {}, {}
@@ -570,7 +665,8 @@ def read_typed(path: str) -> dict:
             from .excel_expenses import typed_rows
             expenses = typed_rows(wb[EXPENSES_SHEET])
         return {"teachers": teachers, "students": students, "rates": rates, "pairs": pairs, "settings": settings,
-                "hours": hours, "hours_head": hours_head, "expenses": expenses,
+                "hours": hours, "hours_head": hours_head, "expenses": expenses, "opening": opening,
+                "opening_head": opening_head,
                 "accounts": accounts, "account_head": account_head, "areas": areas, "used": used, "app_ids": app_ids,
                 "pay_ids": pay_ids, "salary_used": salary_used, "salary_ids": salary_ids,
                 "months": months if len([m for m in months if m]) == 12 else list(MONTHS), "labels": labels}
@@ -623,12 +719,13 @@ def setting_value(key: str, value):
 
 # ---------------------------------------------------------------- the export
 
-def export(db, source: str, out: str) -> dict:
-    """Write the app's data into a new copy of `source` at `out`. Returns what was done (counts, warnings)."""
+def export(db, source: str, out: str, practice: bool = False) -> dict:
+    """Write the app's data into a new copy of `source` at `out`. Returns what was done (counts, warnings).
+    practice: the practice copy (made-up data included, marked PRACTICE COPY), only downloaded, never kept."""
     if os.path.abspath(source) == os.path.abspath(out):
         raise ValueError("the source is never written")
     cur = read_typed(source)
-    app = app_data(db)
+    app = app_data(db, practice)
     report = {"teacher_cells": 0, "teachers_added": 0, "course_pairs_added": 0, "student_cells": 0,
               "students_added": 0, "rate_cells": 0, "rates_added": 0, "setting_cells": 0, "lessons_added": 0,
               "areas_added": 0, "warnings": [], "path": out}
@@ -759,6 +856,27 @@ def export(db, source: str, out: str) -> dict:
                 if norm(cur["hours"][r][j]) != norm(want[j]):
                     setup.set(f"{c}{r}", want[j], style=hours_style)
                     report["hours_cells"] += 1
+        # Opening balances BH5:BJ25 (0.10): every account of the app, its opening balance and the date of it
+        report["opening_cells"] = 0
+        if [norm(v) for v in cur["opening_head"]] != list(OPENING_HEAD):
+            head_style, cell_style, date_style = setup.style_of("AQ5"), setup.style_of("AQ6"), setup.style_of("I6")
+            for c, text in zip(OPENING_COLS, OPENING_HEAD):
+                setup.set(f"{c}5", text, style=head_style)
+        else:
+            cell_style = date_style = None
+        rows = {norm(v[0]).lower(): r for r, v in cur["opening"].items() if norm(v[0])}
+        free = [r for r, v in cur["opening"].items() if not norm(v[0])]
+        for a in app["accounts"]:
+            r = rows.get(a["name"].lower())
+            if r is None:
+                if not free:
+                    report["warnings"].append("opening balances: no free row in Setup BH6:BH25")
+                    continue
+                r = free.pop(0)
+            for i, (c, wanted) in enumerate(zip(OPENING_COLS, opening_cells(a))):
+                if norm(cur["opening"][r][i]) != norm(wanted):
+                    setup.set(f"{c}{r}", wanted, style=date_style if c == "BJ" else cell_style)
+                    report["opening_cells"] += 1
         # E1: "Break" in the students' Active dropdown (U6:U505)
         setup.tail = re.sub(r'(<dataValidation [^>]*sqref="U6:U505"[^>]*>\s*<formula1>)"Yes,No"(</formula1>)',
                             r'\1"Yes,No,Break"\2', setup.tail, count=1)        # the dropdowns follow the cells
@@ -882,7 +1000,7 @@ def export(db, source: str, out: str) -> dict:
                 types_xml = report["_slip"].pop("types")(types_xml)
             report.pop("_slip", None)
 
-        # CAPY BILLED MONEY: the money overview as one formatted sheet (formulas on RECORDS, app's values cached)
+        # CAPY FINANCE: the money overview as one formatted sheet (formulas on RECORDS, app's values cached)
         rels_xml = z.read("xl/_rels/workbook.xml.rels").decode("utf-8")
         if records is not None and year:
             part, workbook_xml, rels_xml, types_xml, sheet_xml, styles = money_sheet(
@@ -897,12 +1015,13 @@ def export(db, source: str, out: str) -> dict:
             from .brand import COLORS, DEFAULT_COLOR
             part, workbook_xml, rels_xml, types_xml = xm.place(set(z.namelist()) | set(added), workbook_xml,
                                                                rels_xml, types_xml, paths.get(xr.SHEET), xr.SHEET)
-            rows = xr.reports(db, str(year))
+            rows = xr.reports(db, str(year), practice)
             rgb = COLORS.get(app["settings"].get("brand_color"), COLORS[DEFAULT_COLOR])["excel"]
             styles = changed.get("xl/styles.xml", z.read("xl/styles.xml")).decode("utf-8")
             from . import schedule
             d = schedule.today_in("+7")
-            sheet_xml, styles, last = xr.build(rows, str(year), f"{d.day} {d.strftime('%b %Y')}", styles, rgb)
+            sheet_xml, styles, last = xr.build(rows, str(year), f"{d.day} {d.strftime('%b %Y')}", styles, rgb,
+                                               practice)
             changed["xl/styles.xml"] = styles.encode("utf-8")
             (changed if part in z.namelist() else added)[part] = sheet_xml.encode("utf-8")
             report["reports_sheet"] = f"{xr.SHEET}: {len(rows)} lesson reports"
@@ -917,10 +1036,10 @@ def export(db, source: str, out: str) -> dict:
                                           "the new copy")
             part, workbook_xml, rels_xml, types_xml = xm.place(set(z.namelist()) | set(added), workbook_xml,
                                                                rels_xml, types_xml, paths.get(xe.SHEET), xe.SHEET)
-            items = expense_rows(db, str(year), current_rate(db, fetch=False)["idr_per_ntd"], real_only=True)
+            items = expense_rows(db, str(year), current_rate(db, fetch=False)["idr_per_ntd"], real_only=not practice)
             styles = changed.get("xl/styles.xml", z.read("xl/styles.xml")).decode("utf-8")
             sheet_xml, styles, _used = xe.build(items, [c["name"] for c in categories(db)], str(year),
-                                                f"{d.day} {d.strftime('%b %Y')}", styles, rgb)
+                                                f"{d.day} {d.strftime('%b %Y')}", styles, rgb, practice)
             changed["xl/styles.xml"] = styles.encode("utf-8")
             (changed if part in z.namelist() else added)[part] = sheet_xml.encode("utf-8")
             report["expenses_sheet"] = f"{xe.SHEET}: {len(items)} expenses"
@@ -969,25 +1088,29 @@ def export(db, source: str, out: str) -> dict:
 APP_LOGO = "xl/media/capy_app_logo"              # + .png / .jpeg: the app's logo in the copy
 
 
-def money_numbers(db, year) -> dict:
-    """The app's numbers for CAPY BILLED MONEY (without practice people), for the workbook's year."""
+def money_numbers(db, year, practice: bool = False) -> dict:
+    """The app's numbers for CAPY FINANCE (without the practice people, unless it is the practice copy), for the
+    workbook's year."""
     from . import schedule
     from .money import current_rate
     from .money_overview import sheet_numbers
     from .tutor_pay import Rules
     rate = current_rate(db, fetch=False)["idr_per_ntd"]
-    return sheet_numbers(db, Rules.from_db(db, rate), str(year), schedule.today_in("+7"), rate)
+    return sheet_numbers(db, Rules.from_db(db, rate), str(year), schedule.today_in("+7"), rate, not practice)
 
 
 def money_sheet(db, z, paths, records: Sheet, year, workbook_xml, rels_xml, types_xml, styles, app, report):
-    """CAPY BILLED MONEY in the copy (owner, 27 Nov 2026: the money overview inside the one Excel file, one sheet,
+    """CAPY FINANCE in the copy (owner, 27 Nov 2026: the money overview inside the one Excel file, one sheet,
     properly formatted). -> (part, workbook, rels, types, sheet XML, styles)."""
     from . import excel_money as xm
     from .brand import COLORS, DEFAULT_COLOR
-    numbers = money_numbers(db, year)
+    numbers = money_numbers(db, year, app.get("practice", False))
     has_block = xm.has_records_block(records.xml(), shared_strings(z))
+    existing = paths.get(xm.SHEET) or paths.get(xm.OLD_SHEET)
+    if xm.OLD_SHEET in paths:                       # 0.8-0.10's name, CAPY BILLED MONEY: renamed (owner, 27 Nov 2026)
+        workbook_xml = workbook_xml.replace(f'name="{xm.OLD_SHEET}"', f'name="{xm.SHEET}"', 1)
     part, workbook_xml, rels_xml, types_xml = xm.place(set(z.namelist()), workbook_xml, rels_xml, types_xml,
-                                                       paths.get(xm.SHEET))
+                                                       existing)
     rgb = COLORS.get(app["settings"].get("brand_color"), COLORS[DEFAULT_COLOR])["excel"]
     sheet_xml, styles, last = xm.build(numbers, styles, rgb, has_block)
     report["money_sheet"] = f"{xm.SHEET}: {last} rows" + ("" if has_block else " (no RECORDS block: values only)")
@@ -1068,8 +1191,9 @@ def _recalc_on_open(wb: str) -> str:
 MODIFIED_PARTS = {"xl/workbook.xml", "[Content_Types].xml", "xl/_rels/workbook.xml.rels", "xl/calcChain.xml"}
 
 
-def verify(db, export_path: str, source_path: str) -> list[str]:
-    """Problems found (cell references and counts, never names); empty = the copy is right."""
+def verify(db, export_path: str, source_path: str, practice: bool = False) -> list[str]:
+    """Problems found (cell references and counts, never names); empty = the copy is right. practice: the practice
+    copy (checked against the app with the practice data)."""
     problems = []
     with zipfile.ZipFile(source_path) as src, zipfile.ZipFile(export_path) as exp:
         paths = sheet_paths(src)
@@ -1118,22 +1242,25 @@ def verify(db, export_path: str, source_path: str) -> list[str]:
                 problems.append(f"{sheet}: dropdowns {dropdown_count(a)} -> {dropdown_count(b)}")
             if sheet == SETUP and formula_count(a) != formula_count(b):
                 problems.append(f"{sheet}: formulas {formula_count(a)} -> {formula_count(b)}")
+            if shared_orphans(b):
+                problems.append(f"{sheet}: {shared_orphans(b)} shared formula cells lost their source (Excel would "
+                                "refuse the file)")
         if SLIP in paths:
-            app_now = app_data(db)
+            app_now = app_data(db, practice)
             slip_after = exp.read(paths[SLIP]).decode("utf-8")
             problems += check_slip(src.read(paths[SLIP]).decode("utf-8"), slip_after, app_now)
             problems += check_slip_parts(exp, paths[SLIP], slip_after, app_now)
         year_now = cached(Sheet(exp.read(paths[SETUP]).decode("utf-8")), "AC11")
         if RECORDS in paths and year_now:
-            problems += check_money_sheet(exp, money_part, money_numbers(db, year_now))
+            problems += check_money_sheet(exp, money_part, money_numbers(db, year_now, practice))
         if year_now:
-            problems += check_reports_sheet(exp, reports_part, db, str(year_now))
-            problems += check_expenses_sheet(exp, expenses_part, db, str(year_now))
+            problems += check_reports_sheet(exp, reports_part, db, str(year_now), practice)
+            problems += check_expenses_sheet(exp, expenses_part, db, str(year_now), practice)
         setup_xml = exp.read(paths[SETUP]).decode("utf-8")
         if '"Yes,No"' in re.findall(r'<dataValidation [^>]*sqref="U6:U505"[^>]*>\s*<formula1>([^<]*)', setup_xml)[:1]:
             problems.append("students' Active dropdown has no Break (E1)")
     # typed values = the app
-    cur, app = read_typed(export_path), app_data(db)
+    cur, app = read_typed(export_path), app_data(db, practice)
     before = read_typed(source_path)
     rows = {norm(v[0]).lower(): r for r, v in cur["teachers"].items() if norm(v[0])}
     for t in app["tutors"]:
@@ -1178,6 +1305,13 @@ def verify(db, export_path: str, source_path: str) -> list[str]:
         if r is None or not all(w is None or same(c, cur["accounts"][r][i], w)
                                 for i, (c, w) in enumerate(account_cells(a).items())):
             problems.append(f"a payment account differs in Setup AV:AZ (row {r})")
+    if [norm(v) for v in cur["opening_head"]] != list(OPENING_HEAD):         # opening balances BH:BJ (0.10)
+        problems.append("Setup BH5:BJ5: the opening balances header is missing")
+    rows = {norm(v[0]).lower(): r for r, v in cur["opening"].items() if norm(v[0])}
+    for a in app["accounts"]:
+        r = rows.get(a["name"].lower())
+        if r is None or [norm(x) for x in cur["opening"][r]] != [norm(x) for x in opening_cells(a)]:
+            problems.append(f"an opening balance differs in Setup BH:BJ (row {r})")
     if [norm(v) for v in cur["hours_head"]] != list(HOURS_HEAD):             # teaching hours BB:BF (0.10)
         problems.append("Setup BB5:BF5: the teaching hours header is missing")
     got = [hours_from_cells(v) for v in cur["hours"].values()]
@@ -1296,14 +1430,14 @@ def check_slip(before: str, after: str, app: dict) -> list[str]:
 
 
 def check_money_sheet(exp: zipfile.ZipFile, part: str | None, numbers: dict) -> list[str]:
-    """CAPY BILLED MONEY in the copy: once in the workbook, its month lines worked out by formulas whose starting
+    """CAPY FINANCE in the copy: once in the workbook, its month lines worked out by formulas whose starting
     values are the app's numbers, every student of the year listed once."""
     from . import excel_money as xm
     if not part or part not in exp.namelist():
         return [f"{xm.SHEET}: the sheet is missing"]
     wb = exp.read("xl/workbook.xml").decode("utf-8")
-    if wb.count(f'name="{xm.SHEET}"') != 1:
-        return [f"{xm.SHEET}: not exactly once in the workbook"]
+    if wb.count(f'name="{xm.SHEET}"') != 1 or f'name="{xm.OLD_SHEET}"' in wb:
+        return [f"{xm.SHEET}: not exactly once in the workbook (or the old CAPY BILLED MONEY is still there)"]
     xml = exp.read(part).decode("utf-8")
     cells = {m.group(1): m.group(0) for m in re.finditer(r'<c r="([A-Z]+\d+)"[^>]*?(?:/>|>.*?</c>)', xml, re.S)}
     import html
@@ -1346,7 +1480,7 @@ def check_money_sheet(exp: zipfile.ZipFile, part: str | None, numbers: dict) -> 
     return problems
 
 
-def check_reports_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str) -> list[str]:
+def check_reports_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str, practice: bool = False) -> list[str]:
     """CAPY LESSON REPORTS in the copy: once in the workbook, every reported lesson of the year once (by date and
     student), the header row."""
     import html
@@ -1361,7 +1495,7 @@ def check_reports_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str) -
     text = lambda ref: html.unescape(re.sub(r"<[^>]+>", "", cells.get(ref, "")))
     if [text(f"{c}{xr.HEAD_ROW}") for c in "ABCDEFGHI"] != [n for n, _ in xr.COLS]:
         return [f"{xr.SHEET}: the header row is not right"]
-    want = sorted((day_serial(r["day"]), r["student"] or "") for r in xr.reports(db, year))
+    want = sorted((day_serial(r["day"]), r["student"] or "") for r in xr.reports(db, year, practice))
     got = []
     r = xr.HEAD_ROW + 1
     while f"A{r}" in cells and re.search(r"<v>(\d+)</v>", cells[f"A{r}"]):
@@ -1372,7 +1506,7 @@ def check_reports_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str) -
     return []
 
 
-def check_expenses_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str) -> list[str]:
+def check_expenses_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str, practice: bool = False) -> list[str]:
     """CAPY EXPENSES in the copy: once in the workbook, the header, every expense of the year once (its App mark,
     date and amount), the dropdowns for category and account, the Amount IDR formula on every row."""
     import html
@@ -1391,7 +1525,7 @@ def check_expenses_sheet(exp: zipfile.ZipFile, part: str | None, db, year: str) 
     problems = []
     if [text(f"{xe.col(i)}{xe.HEAD_ROW}") for i in range(1, len(xe.COLS) + 1)] != [n for n, _ in xe.COLS]:
         problems.append(f"{xe.SHEET}: the header row is not right")
-    want = {e["id"]: e for e in expense_rows(db, year, current_rate(db, fetch=False)["idr_per_ntd"], True)}
+    want = {e["id"]: e for e in expense_rows(db, year, current_rate(db, fetch=False)["idr_per_ntd"], not practice)}
     found: dict[int, list] = {}
     for r in range(xe.FIRST, xe.LAST + 1):
         m = re.search(rf"{xe.MARK}(\d+)", text(f"H{r}"))

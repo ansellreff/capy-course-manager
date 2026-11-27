@@ -114,9 +114,9 @@ def test_receivables_by_age(admin, app):
 
 
 def billed_sheet(copy_bytes):
-    """The sheet CAPY BILLED MONEY of an updated copy: (formulas, starting values) as openpyxl reads them."""
-    return (load_workbook(BytesIO(copy_bytes))["CAPY BILLED MONEY"],
-            load_workbook(BytesIO(copy_bytes), data_only=True)["CAPY BILLED MONEY"])
+    """The sheet CAPY FINANCE of an updated copy: (formulas, starting values) as openpyxl reads them."""
+    return (load_workbook(BytesIO(copy_bytes))["CAPY FINANCE"],
+            load_workbook(BytesIO(copy_bytes), data_only=True)["CAPY FINANCE"])
 
 
 def test_the_money_is_one_formatted_sheet_in_the_updated_excel(admin, app, tmp_path):
@@ -131,7 +131,7 @@ def test_the_money_is_one_formatted_sheet_in_the_updated_excel(admin, app, tmp_p
     assert r.status_code == 200
     ws, values = billed_sheet(r.data)
     wb_names = load_workbook(BytesIO(r.data)).sheetnames
-    assert wb_names.count("CAPY BILLED MONEY") == 1 and len([n for n in wb_names if "MONEY" in n]) == 1
+    assert wb_names.count("CAPY FINANCE") == 1 and not [n for n in wb_names if "MONEY" in n]   # renamed, once
     rows = {ws[f"A{i}"].value: i for i in range(1, ws.max_row + 1)}
     billed = rows["Revenue IDR (RECORDS: Students paid)"]
     assert ws[f"K{billed}"].value == "='CAPYCOURSE RECORDS'!AQ114"           # October: from RECORDS, live
@@ -144,7 +144,7 @@ def test_the_money_is_one_formatted_sheet_in_the_updated_excel(admin, app, tmp_p
     assert ws[f"K{net}"].value == f"=K{gross}-K{opex}"
     assert rows["1 · INCOME STATEMENT PER MONTH (RECORDS rows 114-122, CAPY EXPENSES)"] == 4
     assert ws[f"N{billed}"].value == f"=SUM(B{billed}:M{billed})"
-    assert ws["A1"].value.startswith("CAPY BILLED MONEY") and ws["A1"].font.b and ws["A1"].fill.fill_type == "solid"
+    assert ws["A1"].value.startswith("CAPY FINANCE") and ws["A1"].font.b and ws["A1"].fill.fill_type == "solid"
     assert ws[f"K{billed}"].number_format.startswith('"Rp "') and ws[f"A{billed}"].border.left.style == "thin"
     assert ws.freeze_panes == "B1" and ws.page_setup.orientation == "landscape"
     assert "Ayu" in [ws[f"A{i}"].value for i in range(1, ws.max_row + 1)]   # per student
@@ -158,8 +158,8 @@ def test_the_money_is_one_formatted_sheet_in_the_updated_excel(admin, app, tmp_p
         export(db, first, second)
         assert verify(db, second, first) == []
     with zipfile.ZipFile(second) as z:
-        assert z.read("xl/workbook.xml").decode().count('name="CAPY BILLED MONEY"') == 1
-        assert "CAPY BILLED MONEY" in sheet_paths(z)
+        assert z.read("xl/workbook.xml").decode().count('name="CAPY FINANCE"') == 1
+        assert "CAPY FINANCE" in sheet_paths(z)
 
 def test_the_import_checks_the_money_against_the_excel(admin):
     same = changed_workbook(**{"CAPYCOURSE RECORDS!AG114": "Students paid IDR", "CAPYCOURSE RECORDS!AQ114": 60000,

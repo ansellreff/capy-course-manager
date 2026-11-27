@@ -29,3 +29,5 @@
 | Healthy hours per week | Settings → School details (Excel Setup AC26) | The weekly load's limit for every tutor (Free slots, notes on a weekly time) | 30 |
 | Expense categories | Settings → Expense categories (a list; Excel CAPY EXPENSES column J) | The choices for an expense | Rent, Internet & phone, Teaching materials, Marketing, Transport, Bank fees, Other |
 | Teaching hours | Tutor page / the tutor's Profile (Excel Setup BB5:BF105) | When each tutor can teach: free slots come from them | none |
+| Opening balance, Balance date | Settings → Payment accounts → Edit (Excel Setup BH:BJ) | Each account's balance from the bank on a date; Finance adds and takes off everything after it | none (from 0 on the start date) |
+| Include the practice data | Data → Download updated Excel (a switch, each time) | The practice copy …_practice.xlsx instead of the real copy | off |
