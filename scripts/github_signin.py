@@ -49,16 +49,24 @@ def api(token: str, method: str, path: str, body: dict | None = None) -> tuple[i
 
 def main() -> int:
     print("Connect Capy Course Manager to GitHub\n")
-    repo = input(f"The repository name (just press Enter for {REPO}): ").strip() or REPO
+    try:
+        answer = input(f"The repository name (just press Enter for {REPO}): ")
+    except EOFError:
+        answer = ""
+    repo = answer.replace("﻿", "").strip() or REPO          # a piped answer can start with an invisible BOM
     keep_sign_in_in_the_project()
     print("\n1. Your browser opens: sign in to GitHub and click Authorize (Git Credential Manager).")
-    fill = git("credential", "fill", input="protocol=https\nhost=github.com\n\n", capture_output=True, text=True)
-    cred = dict(line.split("=", 1) for line in fill.stdout.splitlines() if "=" in line)
+    # bytes, not text: on Windows text mode turns \n into \r\n and git refuses the request (found 28 Nov 2026)
+    fill = git("credential", "fill", input=b"protocol=https\nhost=github.com\n\n", capture_output=True)
+    out = fill.stdout.decode("utf-8", "replace")
+    cred = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
     token = cred.get("password")
     if fill.returncode != 0 or not token:
-        print("The sign-in did not finish. Nothing was uploaded. Double-click github_signin.bat to try again.")
+        why = fill.stderr.decode("utf-8", "replace").strip()
+        print("The sign-in did not finish. Nothing was uploaded. Double-click github_signin.bat to try again."
+              + (f"\n   (git said: {why})" if why else ""))
         return 1
-    git("credential", "approve", input=fill.stdout, capture_output=True, text=True)      # kept in .tools\gcm-store
+    git("credential", "approve", input=fill.stdout, capture_output=True)                 # kept in .tools\gcm-store
     status, me = api(token, "GET", "/user")
     if status != 200 or not me.get("login"):
         print("GitHub did not accept the sign-in. Nothing was uploaded. Try again.")
