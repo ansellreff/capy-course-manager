@@ -1,74 +1,222 @@
 # Capy Course Manager
 
-A web app for Capy Course (English and Mandarin lessons): tutors, students, course rates, the weekly schedule,
-lesson reports and the CapyCourse money rules in one place, for the admin tutor, the tutors and the students (a
-parent uses the student's sign-in). Works in the browser on a phone and a PC.
+**School management for Capy Course**: tutors, students, schedules, attendance, payments, tutors' pay, finance and
+learning in one bilingual web app (English / Indonesian), kept in step with the school's CapyCourse Excel workbook.
 
-## Start it on this PC
+**Version 0.13** · Python 3.12 · Flask · SQLite / PostgreSQL · runs locally; online hosting is planned (free tier)
 
-Double-click **`start.bat`**. The app opens at **http://localhost:5055** (only reachable from this PC).
-Close the black window to stop it.
+---
 
-| Double-click file | What it does |
+## Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Excel integration](#excel-integration)
+- [Roles and access](#roles-and-access)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Everyday commands](#everyday-commands)
+- [Project structure](#project-structure)
+- [Testing and quality](#testing-and-quality)
+- [Data and privacy](#data-and-privacy)
+- [Documentation](#documentation)
+- [Status and roadmap](#status-and-roadmap)
+- [Third-party licences](#third-party-licences)
+
+## Overview
+
+Capy Course Manager runs the day-to-day work of a language school with an admin tutor, tutors and students (parents
+use the student's account).
+
+- **The same money rules as the Excel:** prices, admin fees, tutor fees, salaries and finance figures follow the
+  rules of the school's CapyCourse workbook, and are checked against the Excel's own results.
+- **The Excel stays up to date:** the app writes everything it knows into an updated copy of that workbook, with its
+  formulas intact.
+- **Phone and PC:** it works in the browser and installs on the phone's home screen.
+- **Every change is safe:** each change shows a preview, can be undone, and is recorded in a change log.
+
+## Features
+
+| Area | What it does |
 |---|---|
-| `start.bat` | Runs the app on this PC |
-| `test.bat` | Runs all automatic tests (made-up test data only) |
-| `update_excel.bat` | Makes the updated Excel copy from the app's data (`excel/exports/`) and checks it |
-| `release.bat` | Tests → privacy check → saves the version; uploads to GitHub once it is connected |
-| `github_signin.bat` | Once, later: connects the project to GitHub (see `docs/GITHUB_SIGNIN_EXPLAINED.md`) |
+| **People and courses** | Students with several courses each, tutors, course rates per subject and class type, the tutor's fee worked out automatically, IDR or NTD pricing per course |
+| **Schedule and lessons** | Weekly times generate lessons four weeks ahead; move, cancel or substitute single lessons; time zones per person (GMT+7 / GMT+8); students confirm attendance; tutors report attendance, sessions, topic, homework and the syllabus unit |
+| **Payments** | Students pay before the lesson and upload a transfer proof; the admin accepts or rejects it with the receiving account; e-mail notice for each proof; automatic "no show · not paid" handling |
+| **Tutors' pay** | Monthly salary per tutor with the workbook's rules, bonuses and corrections, salary payments after a review, and a bilingual A4 salary slip with a configurable layout |
+| **Finance** | Bank balances per account (starting balance, deposits, withdrawals, current balance, month-end balances), income statement (revenue, tutor fees, gross profit, operating expenses, net income), revenue analysis, receivables by age, operating expenses, cash received |
+| **Communication** | WhatsApp-ready payment reminders and a payment rule (keep teaching / warn / pause), shared lesson reports, invitations with sign-in codes: free links, no paid messaging service |
+| **Planning** | Teaching hours, free slots and each tutor's weekly load against a healthy maximum |
+| **Reports and learning** | Monthly student report (A4 / PDF), and per course a syllabus with progress from lesson reports, learning materials (links) and tasks scored 0–100 |
+| **Administration** | Branding (logo, names, colour), settings, practice (made-up) data for training, backups and restore with automatic safety copies, a daily self-check, an in-app user guide and version log |
 
-## The documents, and what each one is for
+## Excel integration
 
-| File | For | What it holds |
-|---|---|---|
-| `VERSION_LOG.md` | **You and the app's users** | **The version log**: every version, its date and what changed, in plain words. The app shows it under *What's new* |
-| `README.md` | You | This page: how to start, what every file is for |
-| `PROJECT_PLAN.md` | You and Claude | Where the project stands, its rules, how to run it |
-| `docs/PROJECT_SUMMARY.md` | **You, and whoever continues after the migration** | Everything built so far, function by function with its rules, the Excel copy sheet by sheet, the 0.13 currency change, how it is built, the owner's rules, the whole backlog and what is left to do |
-| `docs/FINANCE_TERMS.md` | You and Claude | The finance words (old → new) and where each Finance / CAPY FINANCE line comes from, for the later move into the Financial Management Excel |
-| `docs/BRIEF.md` | You and Claude | The one-page brief you approved: goal, users, must-haves, out of scope |
-| `docs/milestones/` | You and Claude | One file per milestone (`M01_…`, `M02_…`: what was built, your checklist) + the overview table in `MILESTONES.md` |
-| `docs/DECISIONS.md` | You and Claude | Every important choice and why, so later sessions don't undo it |
-| `docs/ISSUES.md` | You and Claude | Every problem found and how it was handled |
-| `docs/SETTINGS.md` | You | Every setting you can change in the app, where, and its default |
-| `docs/ACCOUNTS.md` | You | Outside services (GitHub, Vercel, Neon …), their free limits and renewals |
-| `docs/studies/CAPYCOURSE_EXCEL_STUDY.md` | Claude | Which Excel columns are typed and which are automatic, and the money rules the app copies |
-| `docs/studies/REFERENCE_STUDY.md` | You and Claude | What damping.asia does, feature by feature, with the plan (first version / later / left out) |
-| `docs/GITHUB_SIGNIN_EXPLAINED.md` | You | Connecting to GitHub once with a browser sign-in (no token), step by step, and how to take the access back |
-| `docs/ONLINE_STORAGE_EXPLAINED.md` | You | Where the data, photos and Excel copy go on the day the app goes online |
-| `docs/archive/` | Record | Answered question files (brief, schedule, tutors' pay, next milestones, Excel and app, going live); the answers are in the brief and the decision log |
-| `CLAUDE.md`, `CLAUDE-Ansell.md` | Claude | Your guideline and this project's own rules; Claude reads them every session |
+The school keeps its records in a CapyCourse Excel workbook. The app works alongside it:
 
-The **user guide** is inside the app (menu *User guide*), in English and Indonesian.
+- **Import:** reads the typed columns of the workbook (tutors, students, rates, settings, the year's pay rows, salary
+  payments, accounts, expenses, teaching hours) with a preview, never the automatic columns, and never changes the
+  file.
+- **Export:** writes the app's data into an **updated copy** of the workbook. Only typed cells are written; the
+  owner's dropdowns, formulas and other sheets stay as they are.
+  - New sheets added: **CAPY FINANCE**, **CAPY EXPENSES** and **CAPY LESSON REPORTS**, their figures written as
+    formulas.
+  - Typed blocks added in the setup sheet (accounts, starting balances, teaching hours, student currency with a
+    dropdown).
+- **Verification:** every copy is checked before it is handed out:
+  - only the allowed parts changed, and the dropdowns and formulas are kept;
+  - every typed value equals the app;
+  - each app sheet is complete.
 
-## Where things are
+  The formulas are additionally verified against the app in the installed Excel.
 
-| Folder | What |
+The full mapping (what is connected both ways, one way, or not at all) is in
+[`docs/PROJECT_SUMMARY.md`](docs/PROJECT_SUMMARY.md), part 3.
+
+## Roles and access
+
+| Role | Access |
 |---|---|
-| `capy/` | The app: pages (`templates/`), look (`static/app.css`), texts in two languages (`i18n/`) |
-| `tests/` | Automatic tests |
-| `scripts/` | Helpers: screenshots, privacy check, the updated Excel copy, practice data, GitHub sign-in |
-| `data/` | The app's database on this PC, and `data/uploads/` the payment proofs (private, never uploaded) |
-| `excel/source/` | Your copy of the CapyCourse workbook, as you gave it (private, never uploaded, never changed) |
-| `excel/exports/` | The updated copies the app makes for you (`capycourse_export_<date>_<time>.xlsx`) |
-| `materials/` | Private files of the owner (never uploaded; empty since the reference captures were removed, 28 Nov 2026) |
-| `.venv/`, `.tools/` | Python libraries and portable tools, inside the project only |
+| **Admin tutor** | Everything: people, prices, payments, pay, finance, settings, data and the Excel copy |
+| **Tutor** | Their own students (without prices or private details), lessons, reports, pay and slips, learning for the courses they teach |
+| **Student** | Their own lessons, payments, monthly reports and learning tasks |
 
-## When something doesn't work
+Sign-in uses a personal 8-character code and a password, with lockouts after repeated failures. Every form is
+protected against forged requests.
 
-| What you see | What to do |
+## Tech stack
+
+- **Backend:** Python 3.12, Flask 3, Jinja2 templates; one blueprint per area.
+- **Database:** SQLite locally; PostgreSQL (psycopg 3) when a `DATABASE_URL` is set.
+- **Excel:** the workbook is edited at XML level inside the file (never re-saved by a library), with openpyxl for
+  reading.
+- **Images:** Pillow for logo and payment-proof handling.
+- **Front end:** server-rendered HTML, one stylesheet, light and dark themes, an installable web app (manifest and
+  offline page); no front-end framework.
+- **Tests:** pytest; Playwright (Microsoft Edge, headless) for screenshots.
+
+## Getting started
+
+**Requirements:** Windows, Python 3.12. Everything stays inside the project folder: Python libraries in `.venv/`,
+portable tools (git) in `.tools/`. Nothing is installed system-wide.
+
+1. **Libraries.** Create the virtual environment and install the pinned libraries:
+
+   ```powershell
+   py -3.12 -m venv .venv
+   .venv\Scripts\python.exe -m pip install -r requirements.txt
+   .venv\Scripts\python.exe -m pip install -r requirements_dev.txt   # tests and screenshots
+   ```
+
+2. **Private settings (optional).** Copy `.env.example` to `.env` and fill in the Gmail address and app password used
+   for the payment-proof e-mails. Without them the app still runs; it just sends no e-mails.
+
+3. **Start the app.** Double-click `start.bat`, or run:
+
+   ```powershell
+   .venv\Scripts\python.exe app.py
+   ```
+
+   It opens on http://127.0.0.1:5055 (this PC only).
+
+4. **First visit.** Create the admin account, then *Data → Import* the CapyCourse workbook, or add *Practice data*
+   to explore with made-up records.
+
+For a PowerShell window with the project's own tools first on the path, run `. .\env.ps1`.
+
+## Everyday commands
+
+| File | Purpose |
 |---|---|
-| http://localhost:5055 doesn't open | Double-click `start.bat` and wait for the black window to say "Running on http://127.0.0.1:5055". Keep that window open. |
-| "The form expired" | Go back, refresh the page (F5), and do it again. |
-| "Too many wrong passwords" | Wait 15 minutes, then try again. |
-| The import preview shows, but no tutors / students appear | The preview saves nothing: press **Import now** on the preview page. |
-| The import says the file is too big (online) | Import on this PC, then Data → Download backup, and restore that file online. |
-| Online: "No database is connected yet" | Vercel → the project → Storage → connect the Neon database → Deployments → Redeploy. |
-| Online: the setup code is missing | Vercel → the project → Settings → Environment Variables → add SETUP_CODE → Redeploy. |
-| The exchange rate at the bottom has an old date | The rate service didn't answer; the app keeps the last rate and tries again the next day. |
+| `start.bat` | Run the app locally on http://127.0.0.1:5055 |
+| `test.bat` | Run the full test suite (made-up data only) |
+| `update_excel.bat` | Build the updated Excel copy in `excel/exports/` and verify it (must report `CHECK OK`) |
+| `release.bat "message"` | Tests → privacy check → commit → push to GitHub |
+| `github_signin.bat` | One-time GitHub connection (browser sign-in; the key is kept encrypted inside the project), see [`docs/GITHUB_SIGNIN_EXPLAINED.md`](docs/GITHUB_SIGNIN_EXPLAINED.md) |
 
-## Licences
+## Project structure
 
-Flask, Werkzeug, Jinja2, itsdangerous (BSD-3), psycopg (LGPL-3), openpyxl (MIT), Pillow (MIT-CMU), pytest (MIT), Playwright
-(Apache-2.0, tests only). Exchange rates: ExchangeRate-API open access (free, credit link shown in the app).
-Icons are drawn in the app itself. No outside fonts or images.
+```
+capy/                 the application
+  templates/          pages and shared page parts (the menu is defined once in _nav.html)
+  static/             app.css (the only stylesheet), app.js, icon
+  i18n/               en.json and id.json (the same keys, checked by a test)
+  edit.py             preview → save → read-back → change log → undo, for every record type
+  money.py, tutor_pay.py, money_overview.py      the workbook's money rules, pay and finance
+  importer.py, excel_*.py                        Excel import, the updated copy and its verification
+tests/                automatic tests (pytest), made-up data only
+scripts/              updated Excel copy, practice data, screenshots, privacy check, GitHub sign-in
+docs/                 plan, milestones, decisions, issues, studies, explanations
+data/                 local database and uploads       (private, never committed)
+excel/                the workbook and its copies       (private, never committed)
+```
+
+## Testing and quality
+
+- **135 automatic tests** cover:
+  - the money rules, pay and finance;
+  - the import, the Excel copy and its verification (including copies of copies);
+  - access per role;
+  - every text in both languages;
+  - file naming.
+
+  Tests run on a temporary database and upload folder with made-up data.
+- **Screenshots** of every page type on PC and phone, in light and dark theme, after each interface change
+  (`scripts/take_screenshots.py`).
+- **The release script** stops on a failed test, or when the privacy check finds personal details or secrets in
+  tracked files.
+
+## Data and privacy
+
+- **Never in the repository:**
+  - personal data (the database, payment proofs, the workbook and its copies);
+  - secrets (`.env`);
+  - local tools.
+
+  The `.gitignore` excludes them, and `scripts/check_private.py` blocks any release that contains them.
+- **On screen:** account numbers and private details are masked and revealed on demand.
+- **Payment proofs:** uploaded files are validated and resized.
+- **Practice data:** clearly marked, never written into the real Excel copy, and removable in one step.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [`docs/PROJECT_SUMMARY.md`](docs/PROJECT_SUMMARY.md) | The complete description: the web app function by function, the Excel file, how both work together, the guideline, version log and backlog |
+| [`VERSION_LOG.md`](VERSION_LOG.md) | Every version and what changed (also shown in the app under *What's new*) |
+| [`PROJECT_PLAN.md`](PROJECT_PLAN.md) | Current status and how the project runs |
+| [`docs/BRIEF.md`](docs/BRIEF.md) | The approved project brief: goal, users, scope |
+| [`docs/milestones/`](docs/milestones/) | One file per milestone with its acceptance checklist; overview in `MILESTONES.md` |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Decision log: each important choice, the alternatives and the reason |
+| [`docs/ISSUES.md`](docs/ISSUES.md) | Issue log: each problem found and how it was resolved |
+| [`docs/FINANCE_TERMS.md`](docs/FINANCE_TERMS.md) | Finance terminology and the source of every finance line in the app and the Excel |
+| [`docs/SETTINGS.md`](docs/SETTINGS.md) | Every configurable setting, where it is and its default |
+| [`docs/ACCOUNTS.md`](docs/ACCOUNTS.md) | External services, their free limits and renewals |
+| [`docs/studies/CAPYCOURSE_EXCEL_STUDY.md`](docs/studies/CAPYCOURSE_EXCEL_STUDY.md) | The workbook's typed and automatic columns and the money rules the app follows |
+| [`docs/studies/REFERENCE_STUDY.md`](docs/studies/REFERENCE_STUDY.md) | Feature study of a comparable product and the resulting plan |
+| [`docs/GITHUB_SIGNIN_EXPLAINED.md`](docs/GITHUB_SIGNIN_EXPLAINED.md) | Connecting the project to GitHub |
+| [`docs/ONLINE_STORAGE_EXPLAINED.md`](docs/ONLINE_STORAGE_EXPLAINED.md) | The plan for going online: data, photos and hosting files |
+| [`docs/archive/`](docs/archive/) | Answered question files |
+| `CLAUDE.md`, `CLAUDE-Ansell.md` | Working rules for the AI assistant that builds the project |
+
+The **user guide** for end users is inside the app (menu *User guide*), in English and Indonesian.
+
+## Status and roadmap
+
+- **Current:** version 0.13, in use locally with the school's real data. Milestones 1–11 are built.
+- **Planned (backlog):**
+  - online hosting on a free tier;
+  - a public sign-up form for new students;
+  - Google sign-in and calendar sync;
+  - joining the workbook with the school's financial management file.
+
+  The full backlog is in [`docs/PROJECT_SUMMARY.md`](docs/PROJECT_SUMMARY.md), part 5.
+
+## Third-party licences
+
+Flask, Werkzeug, Jinja2, itsdangerous (BSD-3-Clause) · psycopg (LGPL-3.0) · openpyxl (MIT) · Pillow (MIT-CMU) ·
+pytest (MIT) · Playwright (Apache-2.0, development only). Exchange rates: ExchangeRate-API open access (free;
+attribution shown in the app). Icons are drawn in the app itself; no external fonts or images.
+
+---
+
+© 2026 Capy Course. Private project; all rights reserved.
