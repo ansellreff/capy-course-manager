@@ -34,7 +34,7 @@ Close the black window to stop it.
 | `docs/ACCOUNTS.md` | You | Outside services (GitHub, Vercel, Neon …), their free limits and renewals |
 | `docs/studies/CAPYCOURSE_EXCEL_STUDY.md` | Claude | Which Excel columns are typed and which are automatic, and the money rules the app copies |
 | `docs/studies/REFERENCE_STUDY.md` | You and Claude | What damping.asia does, feature by feature, with the plan (first version / later / left out) |
-| `docs/GITHUB_SIGNIN_EXPLAINED.md` | You | Why GitHub needs a token, step by step (only needed at the end) |
+| `docs/GITHUB_SIGNIN_EXPLAINED.md` | You | Connecting to GitHub once with a browser sign-in (no token), step by step, and how to take the access back |
 | `docs/ONLINE_STORAGE_EXPLAINED.md` | You | Where the data, photos and Excel copy go on the day the app goes online |
 | `docs/archive/` | Record | Answered question files (brief, schedule, tutors' pay, next milestones, Excel and app, going live); the answers are in the brief and the decision log |
 | `CLAUDE.md`, `CLAUDE-Ansell.md` | Claude | Your guideline and this project's own rules; Claude reads them every session |

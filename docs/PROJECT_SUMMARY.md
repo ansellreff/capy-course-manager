@@ -936,7 +936,8 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
   - `start.bat` (the app), `test.bat`;
   - `update_excel.bat` (the copy + CHECK OK);
   - `release.bat` (tests → privacy check → saves the version in git → uploads once GitHub is connected);
-  - `github_signin.bat` (the one-time GitHub token, `docs/GITHUB_SIGNIN_EXPLAINED.md`).
+  - `github_signin.bat` (once: browser sign-in to GitHub, makes the private repository and uploads; the sign-in is
+    kept encrypted in `.tools\gcm-store`, not in Windows; `docs/GITHUB_SIGNIN_EXPLAINED.md`).
 - **Moving to another PC:**
   1. Copy the whole folder, including the private `data/`, `excel/`, `materials/` and `.env` by hand (they are not on
      GitHub).
@@ -973,7 +974,7 @@ Problems and how they were handled: `docs/ISSUES.md`. Choices and why: `docs/DEC
 | B1 | **Sign-up form for new students** (N4): a public page with their details, days, times, subject, trial lesson; the admin accepts or rejects | Next-milestone study; backlog 28 Nov 2026 | needs the app online (a public page) |
 | B2 | **Google sign-in and Google Calendar sync** (was milestone 11; N8) | Next-milestone study; backlog 28 Nov 2026 | needs the app online and a Google setup by the owner |
 | B3 | **Going online** (version 1.0): Vercel Hobby, the Neon database, a private store for payment photos, moving the data online, the app address (invitations, phone install, the 06:00 daily check) | Milestone 5; on hold since 27 Nov 2026 | only while use is non-commercial; plan and the two Vercel files to make again in `docs/ONLINE_STORAGE_EXPLAINED.md` |
-| B4 | **Uploading to GitHub** | On hold since 27 Nov 2026; the owner pushes now, without the backlog and online features | `docs/GITHUB_SIGNIN_EXPLAINED.md` (private repository, fine-grained token, `github_signin.bat`) |
+| B4 | **Uploading to GitHub** | On hold since 27 Nov 2026; the owner pushes now, without the backlog and online features | `docs/GITHUB_SIGNIN_EXPLAINED.md` (`github_signin.bat`: browser sign-in, the private repository is made for you, no token) |
 | B5 | **Joining the CapyCourse Excel and the control panel, with duplicate prevention** (detect or prevent a record typed twice, tell the owner) | Brief Q11a, 25 Nov 2026 | in Financial Plan Automation |
 | B6 | **Moving the export into the Financial Management Excel**, and linking its BANK ACCOUNT sheet (now #REF! in this file) | Owner, 27 Nov 2026; WORKFLOW line J | in Financial Plan Automation; map in `docs/FINANCE_TERMS.md` §3 |
 | B7 | **A getting-started tour** (a few steps, skip / start) | Reference study U13 | not started |
@@ -992,8 +993,8 @@ separate for parents.
 2. **Check versions 0.12 and 0.13** with the lists in `docs/milestones/M10_LEARNING.md` and
    `docs/milestones/M11_BALANCES_AND_CURRENCY.md`. Milestones 1–3 are still marked "built, waiting for review" in
    `docs/milestones/MILESTONES.md`.
-3. **Upload to GitHub when ready:** `docs/GITHUB_SIGNIN_EXPLAINED.md` part 7 (about 3 minutes):
-   - make the private repository and the token;
-   - double-click `github_signin.bat` and paste the token (never in a chat);
+3. **Upload to GitHub when ready:** `docs/GITHUB_SIGNIN_EXPLAINED.md` part 4 (about 1 minute, no token):
+   - double-click `github_signin.bat` → Enter → *Sign in with your browser* → sign in to GitHub → *Authorize*;
+   - it makes the private repository `capy-course-manager` and uploads the project;
    - from then on `release.bat` uploads each version.
 4. **Before migrating:** copy `data/`, `excel/`, `materials/` and `.env` by hand; they are not on GitHub.

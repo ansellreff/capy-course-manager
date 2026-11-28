@@ -45,7 +45,7 @@ SETUP_CODE, Data → *Restore backup* → the file. The photos on this PC are no
 
 1. Q1: Vercel's free plan is only for non-commercial use (you said you will make sure it is not commercial).
 2. How long photos are kept online: 3 months (recommended) or 6 months.
-3. Connect GitHub (the token, `docs/GITHUB_SIGNIN_EXPLAINED.md`): Vercel takes the app from there.
+3. Connect GitHub (the browser sign-in, `docs/GITHUB_SIGNIN_EXPLAINED.md`): Vercel takes the app from there.
 
 Then I write the click-by-click steps and do the rest with you.
 
