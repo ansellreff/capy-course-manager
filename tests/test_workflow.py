@@ -37,11 +37,11 @@ def test_the_workflow_sheet_explains_the_new_sheets_and_keeps_the_owners_rows(ad
         source = os.path.join(src_dir, sorted(os.listdir(src_dir))[0])
         first, second = str(tmp_path / "first.xlsx"), str(tmp_path / "second.xlsx")
         report = export(db, source, first)
-        assert report["workflow"] == f"WORKFLOW: {len(xw.LETTERS) + len(xw.STEPS)} lines from the app"
+        assert report["workflow"] == f"WORKFLOW_CHANGE NOTE: {len(xw.LETTERS) + len(xw.STEPS) + 2} lines from the app"
         assert verify(db, first, source) == []
         export(db, first, second)                                       # a copy of a copy
         assert verify(db, second, first) == []
-    ws = load_workbook(second)["WORKFLOW"]
+    ws = load_workbook(second)["WORKFLOW_CHANGE NOTE"]   # renamed in the copy (0.14)
     texts = [(ws.cell(r, 2).value, ws.cell(r, 3).value) for r in range(1, ws.max_row + 1) if ws.cell(r, 3).value]
     assert texts[:2] == [("A", "Made-up explanation A"), ("B", "Made-up explanation B")]     # the owner's, first
     assert texts[2] == ("C", xw.LETTERS[0]) and texts[2 + len(xw.LETTERS) - 1][0] == chr(ord("C") + len(xw.LETTERS) - 1)
@@ -54,7 +54,7 @@ def test_the_workflow_sheet_explains_the_new_sheets_and_keeps_the_owners_rows(ad
     assert head > last_letter + 1                                                          # below the explanations
     assert ws.column_dimensions["D"].hidden                                                # the mark column
     with zipfile.ZipFile(second) as z:
-        xml = z.read(sheet_paths(z)["WORKFLOW"]).decode()
+        xml = z.read(sheet_paths(z)["WORKFLOW_CHANGE NOTE"]).decode()
     assert "CAPY FINANCE" in xml and "#REF!" in xml                                        # BANK ACCOUNT explained
 
 

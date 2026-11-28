@@ -87,6 +87,11 @@ CREATE TABLE IF NOT EXISTS tasks (
   id {pk}, course_id INTEGER NOT NULL REFERENCES students(id), title TEXT NOT NULL, details TEXT, due_date TEXT,
   unit_id INTEGER, url TEXT, given_on TEXT, given_by TEXT, done_at TEXT, student_note TEXT, work_url TEXT,
   score INTEGER, feedback TEXT, scored_at TEXT, scored_by TEXT, removed INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS export_log (
+  id {pk}, made_at TEXT, made_by TEXT, file TEXT NOT NULL, practice INTEGER DEFAULT 0, size INTEGER, previous_id INTEGER,
+  note TEXT, snapshot TEXT);
+CREATE TABLE IF NOT EXISTS import_log (
+  id {pk}, at TEXT, who TEXT, file TEXT, note TEXT, counts TEXT);
 CREATE TABLE IF NOT EXISTS login_failures (id {pk}, ip TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS login_failures_ip ON login_failures (ip, at);
 CREATE TABLE IF NOT EXISTS images (
@@ -126,6 +131,7 @@ STUDENT_COURSE_COLUMNS = ("id", "user_id", "tutor_id", "class_type", "subject", 
 BACKUP_TABLES = ("users", "tutors", "tutor_courses", "course_rates", "students", "slots", "lessons",
                  "payment_accounts", "payments", "payment_lessons", "pay_records", "salary_payments", "images",
                  "reminders_sent", "monthly_reports_shared", "syllabus_units", "materials", "tasks", "expenses", "expense_categories", "teaching_hours", "rates", "change_log")
+# export_log / import_log (0.14) are not in backups: they describe the files on this PC, which backups don't hold.
 # images: the brand logo (Settings → Brand), kept in the database so it works the same online; old ones stay for undo.
 # pay_records: the rows of a tutor's pay that are not app lessons (milestone 4): bonuses and corrections typed in the
 # app (source 'app'), and the rows of the Excel's tutor areas read by the import (source 'excel': lessons, bonuses,

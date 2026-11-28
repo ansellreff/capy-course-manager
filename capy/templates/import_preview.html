@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_note.html" import change_note with context %}
 {% block title %}{{ t('import.preview_title') }}{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>{{ t('import.preview_title') }}</h1><p class="muted">{{ t('import.preview_intro') }}</p></div>
@@ -8,6 +9,12 @@
   </form>
 </div>
 <div class="notice"><strong>{{ t('import.not_saved_yet') }}</strong></div>
+{#- 0.14 (owner): the import note: what this import changes in the app, item by item (kept in the import log) -#}
+<div class="card note-card">
+  <h2>{{ t('note.title_import') }}</h2>
+  <p class="muted small">{{ t('note.import_intro') }}</p>
+  {{ change_note(entries, t('note.no_changes_import')) }}
+</div>
 <div class="grid">
   {% for kind in ('tutors', 'students', 'rates') %}
   <div class="stat"><div class="label">{{ t('import.kind.' ~ kind) }}</div>

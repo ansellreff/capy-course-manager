@@ -667,3 +667,16 @@ table.list.statement-table th:first-child { position: sticky; left: 0; backgroun
 .copy-form { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .copy-form select { max-width: 100%; }
 .badge-ntd { background: var(--warn-soft); color: var(--warn); }   /* a course paid in NTD (0.13) */
+
+/* ---------- change notes (0.14): import note, export note */
+.note-section { margin-top: 14px; }
+.note-section h3 { margin: 0 0 6px; }
+.note-list { list-style: none; margin: 0; padding: 0; }
+.note-list > li { padding: 8px 0; border-top: 1px solid var(--line); }
+.note-fields { margin: 4px 0 0 0; padding-left: 18px; font-size: 0.92rem; }
+.note-fields del { color: var(--bad); }
+.note-fields ins { color: var(--ok); text-decoration: none; font-weight: 600; }
+.badge-note-added { background: var(--ok-soft); color: var(--ok); }
+.badge-note-changed { background: var(--warn-soft); color: var(--warn); }
+.badge-note-removed { background: var(--bad-soft); color: var(--bad); }
+.file-name { overflow-wrap: anywhere; word-break: break-all; }   /* long Excel file names wrap (0.14) */

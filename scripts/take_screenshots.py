@@ -39,7 +39,8 @@ PAGES += [("tutor_pay", "/tutor-pay"), ("tutor_month", f"/tutor-pay/1/{MONTH}"),
           ("hours_form", "/edit/teaching_hours/new?tutor=1"), ("settings_form", "/edit/settings/1"),
           ("learning", "/courses/1/learning"), ("learning_materials", "/courses/1/learning?tab=materials"),
           ("learning_tasks", "/courses/1/learning?tab=tasks"), ("unit_form", "/edit/unit/new?course=1"),
-          ("task_form", "/edit/task/new?course=1"), ("score_form", "/edit/task_score/2"), ("to_score", "/tasks/to-score")]
+          ("task_form", "/edit/task/new?course=1"), ("score_form", "/edit/task_score/2"), ("to_score", "/tasks/to-score"),
+          ("export_note", "/data/exports/2"), ("import_note", "/data/imports/1")]
 STUDENT_PAGES = [("student_home", "/"), ("my_lessons", "/my-lessons"), ("pay", "/pay"), ("my_reports", "/my-reports"),
                  ("my_report", "/students/4/report"),
                  ("my_learning", "/my-learning"), ("my_tasks", "/courses/1/learning?tab=tasks"),
@@ -177,6 +178,23 @@ def seed(app):
                                 "given_on": (date.today() - timedelta(days=ago)).isoformat(), "given_by": "Test Tutor A",
                                 "done_at": now_utc() if handed else None, "work_url": "https://example.com/work" if handed else None,
                                 "score": score, "feedback": "Very good (made-up)" if score else None, "removed": 0})
+        # 0.14: made-up export and import log entries with change notes (no real files)
+        import json
+        changes = [{"section": "Students and courses", "item": "Test Student One (Test Tutor A)", "kind": "changed",
+                    "changes": [["price", 60000, 65000], ["note", None, "Exam in December (made-up)"]]},
+                   {"section": "Students and courses", "item": "New Student (Test Tutor B)", "kind": "added",
+                    "changes": [["class_type", None, "Private"], ["price_currency", None, "NTD"]]},
+                   {"section": "Operating expenses", "item": "expense #3", "kind": "removed", "changes": []},
+                   {"section": "Bank balances", "item": "Capycourse IDR (test account 1)", "kind": "changed",
+                    "changes": [["balance", 3450000, 3520000]]}]
+        db.insert("export_log", {"made_at": now_utc(), "made_by": "Test Owner", "practice": 0, "size": 3600000,
+                                 "file": "exports/capycourse_export_2026-11-27_090000.xlsx", "note": "[]",
+                                 "snapshot": "{}"})
+        db.insert("export_log", {"made_at": now_utc(), "made_by": "update_excel.bat", "practice": 0, "size": 3650000,
+                                 "file": "exports/capycourse_export_2026-11-28_090000.xlsx", "previous_id": 1,
+                                 "note": json.dumps(changes), "snapshot": "{}"})
+        db.insert("import_log", {"at": now_utc(), "who": "Test Owner", "file": "source/capycourse_source_2026-11-28.xlsx",
+                                 "note": json.dumps(changes[:2]), "counts": "{}"})
         db.commit()
 
 

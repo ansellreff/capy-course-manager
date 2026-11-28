@@ -3,7 +3,7 @@
 **School management for Capy Course**: tutors, students, schedules, attendance, payments, tutors' pay, finance and
 learning in one bilingual web app (English / Indonesian), kept in step with the school's CapyCourse Excel workbook.
 
-**Version 0.13** · Python 3.12 · Flask · SQLite / PostgreSQL · runs locally; online hosting is planned (free tier)
+**Version 0.14** · Python 3.12 · Flask · SQLite / PostgreSQL · runs locally; online hosting is planned (free tier)
 
 ---
 
@@ -47,6 +47,7 @@ use the student's account).
 | **Communication** | WhatsApp-ready payment reminders and a payment rule (keep teaching / warn / pause), shared lesson reports, invitations with sign-in codes: free links, no paid messaging service |
 | **Planning** | Teaching hours, free slots and each tutor's weekly load against a healthy maximum |
 | **Reports and learning** | Monthly student report (A4 / PDF), and per course a syllabus with progress from lesson reports, learning materials (links) and tasks scored 0–100 |
+| **Data management** | Import with an item-by-item import note (before → after); every imported workbook and every exported copy kept in an import log and an export log, each with its change note, deletable one at a time |
 | **Administration** | Branding (logo, names, colour), settings, practice (made-up) data for training, backups and restore with automatic safety copies, a daily self-check, an in-app user guide and version log |
 
 ## Excel integration
@@ -62,6 +63,7 @@ The school keeps its records in a CapyCourse Excel workbook. The app works along
     formulas.
   - Typed blocks added in the setup sheet (accounts, starting balances, teaching hours, student currency with a
     dropdown).
+  - A change note in the sheet WORKFLOW_CHANGE NOTE: what changed since the previous export.
 - **Verification:** every copy is checked before it is handed out:
   - only the allowed parts changed, and the dropdowns and formulas are kept;
   - every typed value equals the app;
@@ -202,7 +204,7 @@ The **user guide** for end users is inside the app (menu *User guide*), in Engli
 
 ## Status and roadmap
 
-- **Current:** version 0.13, in use locally with the school's real data. Milestones 1–11 are built.
+- **Current:** version 0.14, in use locally with the school's real data. Milestones 1–12 are built.
 - **Planned (backlog):**
   - online hosting on a free tier;
   - a public sign-up form for new students;

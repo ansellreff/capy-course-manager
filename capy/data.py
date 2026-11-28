@@ -9,8 +9,9 @@ from itsdangerous import BadSignature, URLSafeSerializer
 
 from .auth import login_required
 from .backup import check_backup, checkpoints, counts, make_checkpoint, restore, snapshot
+from .change_notes import log_export
 from .db import get_db
-from .excel_export import export, keep_only, newest, verify
+from .excel_export import export, newest, verify
 from .i18n import t
 from .importer import apply, plan, read_workbook
 
@@ -38,8 +39,8 @@ def excel_copy():
     # folder and name, so the real copy in excel/exports/ is never replaced by it; only its newest stays.
     practice = request.form.get("practice") == "1"
     folder = os.path.join(excel_dir(), "exports", "practice") if practice else os.path.join(excel_dir(), "exports")
-    out = os.path.join(folder, f"capycourse_export_{datetime.now():%Y-%m-%d_%H%M%S}" +
-                       ("_practice" if practice else "") + ".xlsx")
+    out = unique_path(folder, f"capycourse_export_{datetime.now():%Y-%m-%d_%H%M%S}" +
+                      ("_practice" if practice else ""))           # 0.14: every copy kept: never overwrite one
     db = get_db()
     report = export(db, source, out, practice)
     problems = verify(db, out, source, practice)
@@ -47,8 +48,96 @@ def excel_copy():
         os.remove(out)                              # only the copy just made, known by its exact name
         flash(t("excel.check_failed", n=len(problems)), "error")
         return redirect(url_for("data.page"))
-    keep_only(out)                                  # only the final copy stays (owner, 27 Nov 2026)
+    # 0.14 (owner, 28 Nov 2026): every copy is kept and logged with its change note, until the owner deletes it
+    log_export(db, out, excel_dir(), report["note"], g.user["name"], practice)
     return send_file(out, as_attachment=True, download_name=os.path.basename(out))
+
+
+# ---------------------------------------------------------------- 0.14: the export log and the import log
+
+def note_helpers() -> dict:
+    from .change_notes import F, SETTING_WORDS, grouped, show
+    return {"grouped": grouped, "show": show, "field_word": lambda f: F.get(f, SETTING_WORDS.get(f, f))}
+
+
+def _inside(rel: str | None) -> str | None:
+    """The full path of a logged file, only when it is inside the excel folder."""
+    if not rel:
+        return None
+    base = os.path.realpath(excel_dir())
+    path = os.path.realpath(os.path.join(base, rel))
+    return path if path.startswith(base + os.sep) else None
+
+
+def _entry(table: str, row_id: int):
+    from flask import abort
+    row = get_db().one(f"SELECT * FROM {table} WHERE id = ?", row_id)
+    if not row:
+        abort(404)
+    row["path"] = _inside(row["file"])
+    row["exists"] = bool(row["path"]) and os.path.exists(row["path"])
+    row["entries"] = json.loads(row["note"]) if row.get("note") else None
+    return row
+
+
+@bp.get("/exports/<int:row_id>")
+@login_required("admin")
+def export_note_page(row_id):
+    e = _entry("export_log", row_id)
+    return render_template("note_view.html", kind="export", e=e, **note_helpers())
+
+
+@bp.get("/imports/<int:row_id>")
+@login_required("admin")
+def import_note_page(row_id):
+    e = _entry("import_log", row_id)
+    return render_template("note_view.html", kind="import", e=e, **note_helpers())
+
+
+@bp.get("/<any(exports, imports):kind>/<int:row_id>/download")
+@login_required("admin")
+def log_download(kind, row_id):
+    e = _entry("export_log" if kind == "exports" else "import_log", row_id)
+    if not e["exists"]:
+        flash(t("log.file_missing"), "error")
+        return redirect(url_for("data.page"))
+    return send_file(e["path"], as_attachment=True, download_name=os.path.basename(e["path"]))
+
+
+@bp.post("/<any(exports, imports):kind>/<int:row_id>/delete")
+@login_required("admin")
+def log_delete(kind, row_id):
+    """Delete one logged file and its entry (owner: "I can modify the log by deleting the file I don't need").
+    First a confirm page with the file and its note; nothing is deleted without confirm=yes. One file at a time."""
+    from .db import now_utc
+    table = "export_log" if kind == "exports" else "import_log"
+    e = _entry(table, row_id)
+    db = get_db()
+    is_base = kind == "imports" and e["path"] and newest(source_dir()) and \
+        os.path.realpath(newest(source_dir())) == e["path"]
+    if request.form.get("confirm") != "yes":
+        return render_template("log_delete.html", kind=kind, e=e, is_base=is_base, **note_helpers())
+    if e["exists"]:
+        try:
+            os.remove(e["path"])
+        except PermissionError:
+            flash(t("log.file_open"), "error")
+            return redirect(url_for("data.page"))
+    db.run(f"DELETE FROM {table} WHERE id = ?", row_id)
+    db.insert("change_log", {"at": now_utc(), "user_id": g.user["id"], "who": g.user["name"],
+                             "entity": "export_file" if kind == "exports" else "import_file", "row_id": row_id,
+                             "action": "deleted", "before": e["file"]})
+    db.commit()
+    flash(t("log.file_deleted", name=os.path.basename(e["file"])), "success")
+    return redirect(url_for("data.page", _anchor="export-log" if kind == "exports" else "import-log"))
+
+
+def unique_path(folder: str, stem: str, ext: str = ".xlsx") -> str:
+    """folder/stem.xlsx, or stem_2.xlsx, stem_3.xlsx … when a file with that name is already there."""
+    path, n = os.path.join(folder, stem + ext), 2
+    while os.path.exists(path):
+        path, n = os.path.join(folder, f"{stem}_{n}{ext}"), n + 1
+    return path
 
 
 def _signer(kind: str) -> URLSafeSerializer:
@@ -59,9 +148,21 @@ def _signer(kind: str) -> URLSafeSerializer:
 @login_required("admin")
 def page():
     from .practice import practice_counts
+    from .change_notes import adopt_files, summary
+    db = get_db()
     source = newest(source_dir()) if not os.environ.get("VERCEL") else None
-    return render_template("data.html", checkpoints=checkpoints(get_db()), practice=practice_counts(get_db()),
-                           source=os.path.basename(source) if source else None)
+    if not os.environ.get("VERCEL") and os.path.isdir(excel_dir()):
+        adopt_files(db, excel_dir())                # copies made before the logs: listed too, so they can be deleted
+    exports = db.all("SELECT id, made_at, made_by, file, practice, size, note, previous_id FROM export_log "
+                     "ORDER BY COALESCE(made_at, '') DESC, id DESC")
+    imports = db.all("SELECT id, at, who, file, note, counts FROM import_log ORDER BY COALESCE(at, '') DESC, id DESC")
+    for row in exports + imports:
+        path = _inside(row["file"])
+        row["exists"] = bool(path) and os.path.exists(path)
+        row["n"] = summary(json.loads(row["note"])) if row.get("note") else None
+        row["is_base"] = bool(source) and bool(path) and os.path.realpath(source) == path
+    return render_template("data.html", checkpoints=checkpoints(db), practice=practice_counts(db),
+                           source=os.path.basename(source) if source else None, exports=exports, imports=imports)
 
 
 @bp.post("/practice/remove")
@@ -94,12 +195,18 @@ def import_preview():
     if data.get("error"):
         flash(t(data["error"]), "error")
         return redirect(url_for("data.page"))
+    data["_file"] = None
     if not os.environ.get("VERCEL"):            # on this PC: keep it as the newest source for the updated copy
         os.makedirs(source_dir(), exist_ok=True)
         f.stream.seek(0)
-        f.save(os.path.join(source_dir(), f"capycourse_source_{date.today().isoformat()}.xlsx"))
-    return render_template("import_preview.html", p=plan(get_db(), data), data=data,
-                           payload=_signer("import").dumps(data))
+        path = unique_path(source_dir(), f"capycourse_source_{datetime.now():%Y-%m-%d_%H%M%S}")   # 0.14: every import kept
+        name = os.path.basename(path)
+        f.save(path)
+        data["_file"] = f"source/{name}"
+    from .change_notes import import_note
+    entries = import_note(get_db(), data)       # 0.14: what this import would change, item by item
+    return render_template("import_preview.html", p=plan(get_db(), data), data=data, entries=entries,
+                           payload=_signer("import").dumps(data), **note_helpers())
 
 
 @bp.post("/import/save")
@@ -111,15 +218,18 @@ def import_save():
         flash(t("import.expired"), "error")
         return redirect(url_for("data.page"))
     db = get_db()
+    from .change_notes import import_note, log_import
+    entries = import_note(db, data)             # before anything is written: the app now vs the Excel
     make_checkpoint(db, t("checkpoint.before_import"))
     n = apply(db, data, g.user)
+    iid = log_import(db, g.user, data.get("_file"), entries, {k: v for k, v in n.items() if isinstance(v, (int, float))})
     flash(t("import.done", tutors=n["tutors"], students=n["students"], courses=n["courses"], rates=n["rates"]),
           "success")
     if n.get("pay_rows") or n.get("salary"):
         flash(t("import.done_pay", rows=n["pay_rows"], salary=n["salary"]), "success")
     if n.get("expenses") or n.get("hours"):
         flash(t("import.done_school", expenses=n["expenses"], hours=n["hours"]), "success")
-    return redirect(url_for("main.students"))
+    return redirect(url_for("data.import_note_page", row_id=iid))
 
 
 @bp.get("/backup.json")

@@ -39,6 +39,44 @@
   </form>
   {% if not source %}<p class="muted small">{{ t('excel.no_source') }}</p>{% endif %}
 </div>
+{#- 0.14 (owner, 28 Nov 2026): every exported copy and every imported workbook is kept and logged with its change
+    note, until the owner deletes one (one at a time, after a confirm page) -#}
+{% macro log_rows(rows, kind) %}
+  {% for r in rows %}{% set when = r.made_at if kind == 'exports' else r.at %}
+  <tr{% if not r.exists %} class="muted"{% endif %}>
+    <td data-label="#">{{ r.id }}</td>
+    <td data-label="{{ t('log.when') }}">{{ local_time(when) if when else t('log.before_log') }}</td>
+    <td data-label="{{ t('log.by') }}">{{ r.made_by if kind == 'exports' else r.who }}{% if kind == 'exports' and r.practice %} <span class="badge badge-accent">{{ t('practice.badge') }}</span>{% endif %}{% if r.is_base %} <span class="badge badge-active">{{ t('log.base') }}</span>{% endif %}</td>
+    <td data-label="{{ t('log.file') }}"><span class="small file-name">{{ r.file.split('/')[-1] if r.file else '—' }}</span>{% if not r.exists %} <span class="badge">{{ t('log.missing') }}</span>{% endif %}
+      {% if kind == 'exports' and r.size %}<div class="muted small">{{ (r.size / 1048576)|round(1) }} MB</div>{% endif %}</td>
+    <td data-label="{{ t('log.changes') }}">{% if r.n and (r.n.added or r.n.changed or r.n.removed) %}<a href="{{ url_for('data.export_note_page' if kind == 'exports' else 'data.import_note_page', row_id=r.id) }}">{{ t('log.n_changes', added=r.n.added, changed=r.n.changed, removed=r.n.removed) }}</a>
+      {% elif r.note is not none %}<a href="{{ url_for('data.export_note_page' if kind == 'exports' else 'data.import_note_page', row_id=r.id) }}">{{ t('log.no_changes') if (kind == 'imports' or r.previous_id) else t('log.first') }}</a>
+      {% else %}<span class="muted small">{{ t('log.no_note_short') }}</span>{% endif %}</td>
+    <td data-label=""><div class="btn-row">
+      {% if r.exists %}<a class="btn btn-small" href="{{ url_for('data.log_download', kind=kind, row_id=r.id) }}">{{ t('log.download') }}</a>{% endif %}
+      <form method="post" action="{{ url_for('data.log_delete', kind=kind, row_id=r.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <button class="btn btn-small btn-danger" type="submit">{{ t('log.delete') }}</button></form></div></td>
+  </tr>
+  {% endfor %}
+{% endmacro %}
+<div class="card" id="export-log">
+  <h2>{{ t('log.export_log') }}</h2>
+  <p class="muted">{{ t('log.export_log_intro') }}</p>
+  {% if exports %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>#</th><th>{{ t('log.when') }}</th><th>{{ t('log.by') }}</th><th>{{ t('log.file') }}</th><th>{{ t('log.changes') }}</th><th></th></tr></thead>
+    <tbody>{{ log_rows(exports, 'exports') }}</tbody></table></div>
+  {% else %}<p class="muted">{{ t('log.no_exports') }}</p>{% endif %}
+</div>
+<div class="card" id="import-log">
+  <h2>{{ t('log.import_log') }}</h2>
+  <p class="muted">{{ t('log.import_log_intro') }}</p>
+  {% if imports %}
+  <div class="table-wrap"><table class="list stack">
+    <thead><tr><th>#</th><th>{{ t('log.when') }}</th><th>{{ t('log.by') }}</th><th>{{ t('log.file') }}</th><th>{{ t('log.changes') }}</th><th></th></tr></thead>
+    <tbody>{{ log_rows(imports, 'imports') }}</tbody></table></div>
+  {% else %}<p class="muted">{{ t('log.no_imports') }}</p>{% endif %}
+</div>
 {% if practice.people %}
 <div class="card">
   <h2>{{ t('practice.title') }} <span class="badge badge-accent">{{ t('practice.badge') }}</span></h2>

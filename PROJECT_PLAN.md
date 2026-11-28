@@ -1,6 +1,6 @@
 # Project plan: Capy Course Manager
 
-**Status (28 Nov 2026):** version 0.13 runs on this PC with the owner's real data. Milestones 1–11 are built (see `docs/milestones/MILESTONES.md`; 10 Learning and 11 bank balances / currency / WORKFLOW wait for the owner's check). Google (the earlier milestone 11), the sign-up form, going online (Vercel, Neon) and joining the Excel with the control panel are in the backlog. Everything built so far, function by function, and the whole backlog: `docs/PROJECT_SUMMARY.md`. Every build ends with `update_excel.bat` (the updated Excel copy + CHECK OK). GitHub: the owner uploads with `github_signin.bat` when ready (`docs/GITHUB_SIGNIN_EXPLAINED.md`). Brief approved 25 Nov 2026 (`docs/BRIEF.md`).
+**Status (28 Nov 2026):** version 0.14 runs on this PC with the owner's real data. Milestones 1–12 are built (see `docs/milestones/MILESTONES.md`; 10 Learning, 11 bank balances / currency / WORKFLOW and 12 change notes and logs wait for the owner's check). Google (the earlier milestone 11), the sign-up form, going online (Vercel, Neon) and joining the Excel with the control panel are in the backlog. Everything built so far, function by function, and the whole backlog: `docs/PROJECT_SUMMARY.md`. Every build ends with `update_excel.bat` (the updated Excel copy + CHECK OK). GitHub: the owner uploads with `github_signin.bat` when ready (`docs/GITHUB_SIGNIN_EXPLAINED.md`). Brief approved 25 Nov 2026 (`docs/BRIEF.md`).
 
 ## Overview
 

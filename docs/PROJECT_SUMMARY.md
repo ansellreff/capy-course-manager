@@ -1,4 +1,4 @@
-# Capy Course Manager: what has been built so far (version 0.13)
+# Capy Course Manager: what has been built so far (version 0.14)
 
 **Date:** 28 Nov 2026 · **For:** the owner, and whoever continues this project after it is migrated.
 **Status:** everything runs on the owner's PC (`start.bat` → http://127.0.0.1:5055). Nothing is online: no hosting,
@@ -87,7 +87,7 @@ picture of what is connected is in part 3.2).
 | **D. Tutors' pay** | D1 Tutors' pay · D2 Bonus, correction, salary payment · D3 The salary slip · D4 My pay |
 | **E. Finance** | E1 The Finance area · E2 Overview · E3 Revenue · E4 Receivables · E5 Expenses and net income · E6 Cash & accounts (bank balances) |
 | **F. Messages, reports and learning** | F1 Payment reminders and the payment rule · F2 Sharing a lesson report · F3 Inviting · F4 Monthly student report · F5 Learning |
-| **G. Settings, data and safety** | G1 Profile · G2 Settings and the change log · G3 Brand · G4 Salary slip layout · G5 Data page · G6 Practice data · G7 Backups · G8 Installing on the phone · G9 Daily self-check · G10 Help and What's new |
+| **G. Settings, data and safety** | G1 Profile · G2 Settings and the change log · G3 Brand · G4 Salary slip layout · G5 Data page · G6 Practice data · G7 Backups · G8 Installing on the phone · G9 Daily self-check · G10 Help and What's new · G11 Import note, export note and the logs |
 
 ### A. People and courses
 
@@ -628,14 +628,15 @@ picture of what is connected is in part 3.2).
   (hidden, not deleted), the logo in its place and size, the colour on the title and table, the titles from Setup
   AC19 / AC20; H3, H4 and H7 stay where they are.
 
-#### G5. Data page: import, the updated Excel, backups
+#### G5. Data page: import, the updated Excel, the logs, backups
 
 - **What it does:** the one place for data (admin only):
-  - *Import* from the CapyCourse Excel;
+  - *Import* from the CapyCourse Excel, with the **import note** in its preview (G11);
   - **Download updated Excel**: the only Excel download in the app (with the switch *Include the practice data*);
+  - the **Export log** and the **Import log** (G11);
   - *Download backup* / *Restore*;
   - add or remove practice data.
-- **How and rules:** part 3.1 (import and export), G6 (practice data), G7 (backups).
+- **How and rules:** part 3.1 (import and export), G6 (practice data), G7 (backups), G11 (notes and logs).
 
 #### G6. Practice data (guide part 20)
 
@@ -688,6 +689,40 @@ picture of what is connected is in part 3.2).
   that day); *Settings → Self-check → Check now* to check at once.
 - **Rules:** each problem is e-mailed once (again only when it comes back); the e-mail needs the Gmail app password
   (C3).
+
+#### G11. Import note, export note, import log and export log (0.14)
+
+- **What it does:**
+  - **Import note:** the import preview lists, item by item, what the import changes in the app:
+    - *New* (e.g. a student added in the Excel);
+    - *Changed*, with before → after (e.g. Price per session 60,000 → 65,000);
+    - *Removed*: only lesson rows and salary payments deleted in the Excel. Tutors, students and courses are never
+      removed by an import.
+
+    Parts compared: tutors, students and courses (also the currency), course rates, settings, payment accounts with
+    starting balances, teaching hours, the Excel's lesson rows, salary payments and new expenses.
+  - **Import log** (*Data → Import log*): every import, newest first: when, who, the workbook as imported (each
+    import is kept as its own file), the number of changes; open one to read its note.
+  - **Export note:** each updated copy is compared with the previous export: the same parts, plus the app's own
+    lessons, bonuses, corrections, salary payments, expenses, bank balances and counts (lesson reports, syllabus
+    units, tasks, monthly reports shared). It is written into the copy's sheet **WORKFLOW_CHANGE NOTE** (part 2.3),
+    and kept in the export log.
+  - **Export log** (*Data → Export log*): every updated copy, newest first: number, when, made by (the Data page or
+    `update_excel.bat`), real or practice copy, size, changes; open one to read its note.
+- **How:**
+  - read a note: the number of changes in the log (or the note opens by itself after *Import now*);
+  - *Download* a kept file;
+  - *Delete* a file you don't need: a confirm page shows the file and its changes → *Delete this file*.
+- **Rules:**
+  - every file is kept until the owner deletes it; one at a time, after the confirm page; a deleted file cannot be
+    brought back (download it first if it may be needed);
+  - deleting the newest imported workbook is warned about: it is the base of the next updated copy, and the previous
+    one is used instead;
+  - files made before the logs existed are listed too ("made before the log"), so they can be deleted the same way;
+  - the logs are not in backups or safety copies: they describe the files on this PC;
+  - each deletion is in the change log.
+- **In the Excel:** the export note in WORKFLOW_CHANGE NOTE (*CATATAN PERUBAHAN (CHANGE NOTE)*, at most 400 lines;
+  the whole note is in the app).
 
 #### G10. Help and What's new
 
@@ -747,7 +782,7 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
 | **CAPY FINANCE** (new sheet) | 1 ACCOUNT BALANCES (starting balance, total deposits, total withdrawals, current balance, the total, balance at the end of each month) · 2 INCOME STATEMENT PER MONTH (+ operating figures) · 3 REVENUE BY SUBJECT · 4 REVENUE BY STUDENT · 5 RECEIVABLES · 6 OPERATING EXPENSES BY CATEGORY · 7 FROM THE APP (prepaid, no-shows, reminders, the payment rule) | 0.8, part 1 first since **0.13** |
 | **CAPY EXPENSES** (new typed sheet) | every operating expense of the year, with dropdowns for category and account | 0.10 |
 | **CAPY LESSON REPORTS** (new sheet) | every reported lesson (date, teacher, student, subject, attendance, sessions, topic, homework, shared, **unit**; no private notes), PER STUDENT PER MONTH, SYLLABUS UNITS, SYLLABUS PROGRESS, TASKS AND SCORES | 0.9–0.12 |
-| **WORKFLOW** | below the owner's lines (kept word for word): explanations F–K of the newer sheets and blocks, steps 5–9 with the app, in Indonesian; the app's lines are marked in the hidden column D | **0.13** |
+| **WORKFLOW → WORKFLOW_CHANGE NOTE** | renamed in the copy (0.14). Below the owner's lines (kept word for word): explanations F–K of the newer sheets and blocks, steps 5–9 with the app, in Indonesian (0.13), and **CATATAN PERUBAHAN (CHANGE NOTE)**: what changed since the previous export, one line per change (0.14). The app's lines are marked in the hidden column D | **0.13–0.14** |
 | HOW TO START, YEAR, CURRENCY, BANK ACCOUNT | **nothing**: left exactly as they are | — |
 
 ## 2.4 Values or formulas
@@ -783,7 +818,11 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
   - The pay rows of the workbook's year follow the Excel exactly: a row deleted in the Excel goes from the app too.
     Older years are never touched, and rows the app itself wrote ("App #…") are skipped, so they are never read twice.
   - The preview compares the app's salary per tutor per month with the Excel's own summary.
+  - **The import note** lists every difference, item by item, before anything is saved; after *Import now* it is
+    kept in the **import log** with the workbook as imported (G11).
 - **Export (app → Excel):** builds the **updated copy** from the last imported workbook.
+  - **The export note** (what changed since the previous export) goes into the copy's sheet WORKFLOW_CHANGE NOTE;
+    every copy is kept in the **export log** until the owner deletes it (G11).
   - It writes only typed cells and the app's sheets; the owner's dropdowns, formulas and other sheets stay.
   - Only rows of the workbook's year are written.
   - It runs **only when asked**: Data → Download updated Excel (admin only), or `update_excel.bat` on the PC.
@@ -846,7 +885,8 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
   - every NTD rule follows the student's currency;
   - the WORKFLOW sheet has the owner's rows unchanged and each app line once.
 
-  A copy that fails is not handed out. Only the newest passing copy stays in `excel/exports/`.
+  A copy that fails is not handed out. Every passing copy is kept and logged (export log), until the owner deletes
+  it on the Data page.
 - **Checked in the installed Excel** (the owner's real copy, read only, 28 Nov 2026):
   - all 559 formula cells of CAPY FINANCE, CAPY EXPENSES and CAPY LESSON REPORTS equal the app;
   - RECORDS M:O (2,627 rows) have no error, and neither does the slip.
@@ -964,6 +1004,7 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
 | 0.11 | 28 Nov 2026 | The monthly student report |
 | 0.12 | 28 Nov 2026 | Learning: syllabus, materials, tasks |
 | 0.13 | 28 Nov 2026 | Bank balances first (app and CAPY FINANCE part 1, month-end balances), each student's currency (Setup AA), the WORKFLOW sheet |
+| 0.14 | 28 Nov 2026 | Import note and import log, export note (sheet WORKFLOW_CHANGE NOTE) and export log; every imported workbook and every copy kept until deleted |
 
 Every version in detail: `VERSION_LOG.md` (also in the app under *What's new*). Milestones: `docs/milestones/`.
 Problems and how they were handled: `docs/ISSUES.md`. Choices and why: `docs/DECISIONS.md`.
@@ -991,8 +1032,8 @@ separate for parents.
 1. **Type the starting balance of each bank account:** Settings → Payment accounts → Edit → the balance the bank
    shows and its date → Preview → Save. None of the three accounts has one yet, so Finance counts from 0 on the start
    date and warns about it.
-2. **Check versions 0.12 and 0.13** with the lists in `docs/milestones/M10_LEARNING.md` and
-   `docs/milestones/M11_BALANCES_AND_CURRENCY.md`. Milestones 1–3 are still marked "built, waiting for review" in
+2. **Check versions 0.12, 0.13 and 0.14** with the lists in `docs/milestones/M10_LEARNING.md`,
+   `docs/milestones/M11_BALANCES_AND_CURRENCY.md` and `docs/milestones/M12_CHANGE_NOTES_AND_LOGS.md`. Milestones 1–3 are still marked "built, waiting for review" in
    `docs/milestones/MILESTONES.md`.
 3. **Upload to GitHub when ready:** `docs/GITHUB_SIGNIN_EXPLAINED.md` part 4 (about 1 minute, no token):
    - double-click `github_signin.bat` → Enter → *Sign in with your browser* → sign in to GitHub → *Authorize*;

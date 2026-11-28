@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_note.html" import change_note with context %}
+{#- One entry of the export log or the import log (0.14): when, who, the file, and its change note. -#}
+{% block title %}{{ t('log.' ~ kind ~ '_title', n=e.id) }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a href="{{ url_for('data.page', _anchor=kind ~ '-log') }}">← {{ t('nav.data') }}</a>
+  <h1>{{ t('log.' ~ kind ~ '_title', n=e.id) }}</h1>
+  <p class="muted">{{ local_time(e.made_at if kind == 'export' else e.at) if (e.made_at if kind == 'export' else e.at) else t('log.before_log') }}
+    · {{ e.made_by if kind == 'export' else e.who }}{% if kind == 'export' %} · {{ t('log.practice') if e.practice else t('log.real') }}{% endif %}</p></div>
+  <div class="btn-row">
+    {% if e.exists %}<a class="btn" href="{{ url_for('data.log_download', kind=kind ~ 's', row_id=e.id) }}">{{ t('log.download') }}</a>{% endif %}
+    <form method="post" action="{{ url_for('data.log_delete', kind=kind ~ 's', row_id=e.id) }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-danger" type="submit">{{ t('log.delete') }}</button></form>
+  </div>
+</div>
+<div class="card">
+  <p><strong>{{ t('log.file') }}:</strong> {{ e.file or '—' }}{% if not e.exists %} <span class="badge">{{ t('log.missing') }}</span>{% endif %}</p>
+  {% if kind == 'export' and e.previous_id %}<p class="muted small">{{ t('log.compared_with', n=e.previous_id) }}</p>{% endif %}
+  {% if kind == 'import' %}<p class="muted small">{{ t('log.import_help') }}</p>{% else %}<p class="muted small">{{ t('log.export_help') }}</p>{% endif %}
+</div>
+<div class="card note-card">
+  <h2>{{ t('note.title_' ~ kind) }}</h2>
+  {% if e.entries is none %}<p class="muted">{{ t('log.no_note') }}</p>
+  {% else %}{{ change_note(e.entries, t('note.no_changes_' ~ kind) if (kind == 'import' or e.previous_id) else t('note.first_export')) }}{% endif %}
+</div>
+{% endblock %}

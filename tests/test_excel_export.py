@@ -141,20 +141,6 @@ def test_the_updated_copy_writes_typed_columns_only_and_keeps_the_dropdowns(admi
         assert z.read(year) == s.read(year)                                # other sheets byte for byte
 
 
-def test_only_the_newest_copy_stays(admin, app):
-    import_it(admin)
-    exports = os.path.join(app.config["EXCEL_DIR"], "exports")
-    os.makedirs(exports, exist_ok=True)
-    with open(os.path.join(exports, "capycourse_export_2026-01-01_0000.xlsx"), "wb") as f:     # an older copy
-        f.write(b"old")
-    with open(os.path.join(exports, "my own notes.txt"), "w") as f:                          # not a copy: stays
-        f.write("x")
-    assert post(admin, "/data/excel").status_code == 200
-    assert post(admin, "/data/excel").status_code == 200
-    names = sorted(os.listdir(exports))
-    assert len([n for n in names if n.startswith("capycourse_export_")]) == 1 and "my own notes.txt" in names
-
-
 def test_a_lesson_is_never_written_twice_and_on_break_reaches_excel(admin, app, tmp_path):
     import_it(admin)
     cid, lid = report_a_lesson(admin, app)

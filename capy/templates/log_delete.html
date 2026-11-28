@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{#- Confirm before deleting one logged Excel file and its log entry (0.14). One file at a time; nothing else. -#}
+{% block title %}{{ t('log.delete_title') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('log.delete_title') }}</h1><p class="muted">{{ t('log.delete_intro') }}</p></div></div>
+<div class="card">
+  <dl class="facts">
+    <dt>{{ t('log.file') }}</dt><dd>{{ e.file }}{% if not e.exists %} <span class="badge">{{ t('log.missing') }}</span>{% endif %}</dd>
+    <dt>{{ t('log.when') }}</dt><dd>{% set when = e.made_at if kind == 'exports' else e.at %}{{ local_time(when) if when else t('log.before_log') }}</dd>
+    {% if e.entries is not none %}<dt>{{ t('log.changes') }}</dt><dd>{{ e.entries|length }}</dd>{% endif %}
+  </dl>
+  {% if is_base %}<p class="notice">{{ t('log.delete_base') }}</p>{% endif %}
+  <p class="notice">{{ t('log.delete_warning') }}</p>
+  <form method="post" class="btn-row">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="confirm" value="yes">
+    <button class="btn btn-danger" type="submit">{{ t('log.delete_confirm') }}</button>
+    <a class="btn" href="{{ url_for('data.page', _anchor='export-log' if kind == 'exports' else 'import-log') }}">{{ t('form.cancel') }}</a>
+  </form>
+</div>
+{% endblock %}

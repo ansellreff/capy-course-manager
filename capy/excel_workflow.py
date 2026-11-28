@@ -7,9 +7,12 @@ import html
 import math
 import re
 
-SHEET = "WORKFLOW"
+SHEET = "WORKFLOW_CHANGE NOTE"                    # its name in the updated copy (owner, 28 Nov 2026)
+OLD_SHEET = "WORKFLOW"                            # its name in the owner's workbook
 MARK = "app"
 STEP_HEADER = "ALUR KERJA"
+NOTE_HEADER = "CATATAN PERUBAHAN (CHANGE NOTE)"
+NOTE_MAX = 400                                    # lines in the sheet; the whole note is in the app (Data → Export log)
 
 LETTERS = (
     "CAPYCOURSE SETUP mendapat blok baru dari aplikasi Capy Course Manager: rekening pembayaran (AV:AZ), jam mengajar "
@@ -107,9 +110,10 @@ def _line(n: int, label, text: str, s_label: str, s_text: str, s_mark: str) -> s
             f'<c r="D{n}" s="{s_mark}" t="inlineStr"><is><t>{MARK}</t></is></c></row>')
 
 
-def build(xml: str, shared: list[str]) -> tuple[str, int] | None:
+def build(xml: str, shared: list[str], note: dict | None = None) -> tuple[str, int] | None:
     """-> (the new sheet XML, the number of lines the app added), or None when the sheet does not look like the
-    owner's (no ALUR KERJA header): then it is left as it is."""
+    owner's (no ALUR KERJA header): then it is left as it is. note: {"title": str, "lines": [str]}: the change note
+    since the previous export (0.14), below the steps."""
     rows = owner_rows(xml, shared)
     head = next((i for i, (_n, x) in enumerate(rows) if _text(_cell(x, "B"), shared).strip().upper() == STEP_HEADER),
                 None)
@@ -137,6 +141,23 @@ def build(xml: str, shared: list[str]) -> tuple[str, int] | None:
     for i, text in enumerate(STEPS):
         n += 1
         out.append(_line(n, (max(numbers) if numbers else 0) + 1 + i, text, s_step, s_text, s_label))
+    added = len(LETTERS) + len(STEPS)
+    if note is not None:                                 # 0.14: what changed since the previous export
+        head_cell = next((_cell(x, "B") for _n, x in steps if _text(_cell(x, "B"), shared).strip().upper()
+                          == STEP_HEADER), None)
+        s_head = _style(head_cell)
+        n += 2
+        out.append(f'<row r="{n}" spans="2:4"><c r="B{n}" s="{s_head}" t="inlineStr"><is><t>{_esc(NOTE_HEADER)}</t>'
+                   f'</is></c><c r="D{n}" s="{s_label}" t="inlineStr"><is><t>{MARK}</t></is></c></row>')
+        n += 1
+        out.append(_line(n, "", note["title"], s_label, s_text, s_label))
+        lines = note["lines"][:NOTE_MAX]
+        if len(note["lines"]) > NOTE_MAX:
+            lines.append(f"... dan {len(note['lines']) - NOTE_MAX} perubahan lagi: lihat aplikasi, Data > Export log.")
+        for i, text in enumerate(lines, start=1):
+            n += 1
+            out.append(_line(n, i, text, s_step, s_text, s_label))
+        added += 2 + len(lines)
     new = re.sub(r"<sheetData>.*</sheetData>|<sheetData/>", lambda _m: f"<sheetData>{''.join(out)}</sheetData>",
                  xml, count=1, flags=re.S)
     new = re.sub(r'<dimension ref="[^"]*"/>', f'<dimension ref="B3:D{n}"/>', new, count=1)
@@ -144,11 +165,12 @@ def build(xml: str, shared: list[str]) -> tuple[str, int] | None:
     if 'min="4" max="4"' not in new:                     # the app's mark column stays hidden
         new = new.replace("</cols>", hidden + "</cols>", 1) if "</cols>" in new else \
             new.replace("<sheetData>", f"<cols>{hidden}</cols><sheetData>", 1)
-    return new, len(LETTERS) + len(STEPS)
+    return new, added
 
 
-def check(exp_xml: str, exp_shared: list[str], src_xml: str, src_shared: list[str]) -> list[str]:
-    """The owner's rows all still there, in the same order and words; every app line exactly once."""
+def check(exp_xml: str, exp_shared: list[str], src_xml: str, src_shared: list[str], with_note: bool = True) -> list[str]:
+    """The owner's rows all still there, in the same order and words; every app line exactly once; the change note
+    header once (0.14)."""
     mine = lambda xml, shared: [(_text(_cell(x, "B"), shared), _text(_cell(x, "C"), shared))
                                 for _n, x in owner_rows(xml, shared)]
     problems = []
@@ -158,6 +180,9 @@ def check(exp_xml: str, exp_shared: list[str], src_xml: str, src_shared: list[st
     missing = [t for t in LETTERS + STEPS if texts.count(t) != 1]
     if missing:
         problems.append(f"{SHEET}: {len(missing)} of the app's lines are missing or twice")
+    heads = sum(1 for _n, x in _rows(exp_xml) if _text(_cell(x, "B"), exp_shared) == NOTE_HEADER)
+    if with_note and heads != 1:
+        problems.append(f"{SHEET}: the change note is missing or twice")
     if 'min="4" max="4"' not in exp_xml or 'hidden="1"' not in exp_xml:
         problems.append(f"{SHEET}: the app's mark column D is not hidden")
     return problems

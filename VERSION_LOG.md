@@ -2,6 +2,13 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
+## 0.14 · 28 Nov 2026 · Import note, export note, import log and export log
+- Import note: before you import, the preview lists item by item what the import changes in the app: new, changed (before → after) and removed (only lesson rows and salary payments deleted in the Excel). Tutors, students and courses are never removed by an import.
+- Import log (Data page): every import is kept, newest first, with the workbook as you imported it and its note. Open a note, download the workbook, or delete it (one at a time, after a confirm page).
+- Export note: each updated Excel copy is compared with the previous export. The copy's WORKFLOW sheet is now called WORKFLOW_CHANGE NOTE and lists below your lines what changed (CATATAN PERUBAHAN), one line per change.
+- Export log (Data page): every updated copy is kept (no longer only the newest), with its number, date, who made it, real or practice copy, size and its note. Download or delete each one (one at a time, after a confirm page).
+- Copies made before the logs are listed too, so you can delete the ones you don't need.
+
 ## 0.13 · 28 Nov 2026 · Bank balances first, the students' currency, the WORKFLOW sheet
 - Finance → Overview now starts with your bank balances: the total current balance and each account's current balance. An account without a starting balance is marked, with a note on how to type it (Settings → Payment accounts → Edit).
 - Finance → Cash & accounts starts with each account like your BANK ACCOUNT sheet: starting balance (with its date) + total deposits − total withdrawals (salaries and operating expenses) = current balance, the total of all accounts, and a new table: the balance at the end of each month of the year.

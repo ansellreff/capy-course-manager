@@ -1,0 +1,20 @@
+{#- A change note (0.14, change_notes.py): entries grouped by section; each one New / Changed / Removed with its fields
+    before → after. Used by the import preview, the import log and the export log. -#}
+{% macro change_note(entries, empty_text) %}
+{% if entries %}
+{% for section, items in grouped(entries) %}
+<section class="note-section">
+  <h3>{{ section }} <span class="muted small">({{ items|length }})</span></h3>
+  <ul class="note-list">
+  {% for e in items %}
+    <li><span class="badge badge-note-{{ e.kind }}">{{ t('note.' ~ e.kind) }}</span> <strong>{{ e['item'] }}</strong>
+      {% if e.changes %}<ul class="note-fields">{% for f, before, after in e.changes %}
+        <li><span class="muted">{{ field_word(f) }}:</span>
+          {% if e.kind == 'changed' %}<del>{{ show(before) }}</del> → <ins>{{ show(after) }}</ins>{% else %}{{ show(after) }}{% endif %}</li>
+      {% endfor %}</ul>{% endif %}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% else %}<p class="muted">{{ empty_text }}</p>{% endif %}
+{% endmacro %}

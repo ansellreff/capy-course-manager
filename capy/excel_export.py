@@ -80,21 +80,6 @@ def newest(folder: str, pattern: str = "*.xlsx") -> str | None:
     return found[-1] if found else None
 
 
-def keep_only(newest_copy: str) -> int:
-    """After a copy passed its check, the older updated copies next to it are removed (owner, 27 Nov 2026: "I only
-    need the final one"). Only files named capycourse_export_*.xlsx in that folder. Returns how many were removed."""
-    folder = os.path.dirname(newest_copy)
-    removed = 0
-    for path in glob.glob(os.path.join(folder, "capycourse_export_*.xlsx")):
-        if os.path.abspath(path) != os.path.abspath(newest_copy):
-            try:
-                os.remove(path)
-                removed += 1
-            except PermissionError:                  # open in Excel right now: left for the next time
-                pass
-    return removed
-
-
 FORMULA_REF = re.compile(r"(?<![A-Za-z0-9_.])(\$?)([A-Z]{1,3})(\$?)([0-9]+)(?![0-9A-Za-z_(])")
 
 
@@ -1108,12 +1093,20 @@ def export(db, source: str, out: str, practice: bool = False) -> dict:
                     changed[paths[sheet]] = xml.encode("utf-8")
                     report["currency_formulas"] += n
         # 0.13 (owner, 28 Nov 2026): the WORKFLOW sheet explains the newer sheets and the steps with the app too
+        # 0.14 (owner, 28 Nov 2026): the sheet is called WORKFLOW_CHANGE NOTE in the copy and carries the change
+        # note: what changed since the previous export (change_notes; the export log keeps it too)
         from . import excel_workflow as xw
-        if xw.SHEET in paths:
-            made = xw.build(z.read(paths[xw.SHEET]).decode("utf-8"), shared_strings(z))
+        from .change_notes import export_note
+        note = export_note(db, practice)
+        report["note"] = note
+        wf_part = paths.get(xw.SHEET) or paths.get(xw.OLD_SHEET)
+        if wf_part:
+            made = xw.build(z.read(wf_part).decode("utf-8"), shared_strings(z), note=note_for_sheet(note))
             if made:
-                changed[paths[xw.SHEET]] = made[0].encode("utf-8")
+                changed[wf_part] = made[0].encode("utf-8")
                 report["workflow"] = f"{xw.SHEET}: {made[1]} lines from the app"
+                if xw.SHEET not in paths:                 # the owner's WORKFLOW: renamed in the copy
+                    workbook_xml = rename_sheet(workbook_xml, xw.OLD_SHEET, xw.SHEET)
             else:
                 report["warnings"].append(f"{xw.SHEET}: not in the expected layout (no ALUR KERJA): left as it is")
         os.makedirs(os.path.dirname(out), exist_ok=True)
@@ -1152,6 +1145,32 @@ def export(db, source: str, out: str, practice: bool = False) -> dict:
 
 
 APP_LOGO = "xl/media/capy_app_logo"              # + .png / .jpeg: the app's logo in the copy
+
+
+def rename_sheet(workbook_xml: str, old: str, new: str) -> str:
+    """A sheet's name in workbook.xml, and the defined names that point at it."""
+    workbook_xml = workbook_xml.replace(f'name="{old}"', f'name="{new}"', 1)
+    q = new.replace("'", "''")
+    return re.sub(rf"(<definedName[^>]*>[^<]*?)(?:'{re.escape(old)}'|(?<![A-Za-z_'])\b{re.escape(old)})!",
+                  lambda m: f"{m.group(1)}'{q}'!", workbook_xml)
+
+
+def note_for_sheet(note: dict) -> dict:
+    """The change note in the sheet's words: a title (when, compared with which export, how many changes) and one
+    line per change."""
+    from .change_notes import line, summary
+    from datetime import timedelta, timezone
+    when = datetime.now(timezone(timedelta(hours=7))).strftime("%d %b %Y %H:%M")          # Indonesia time
+    n = summary(note["entries"])
+    prev = note.get("previous")
+    if not prev:
+        title = (f"Ekspor {when}: ekspor pertama dengan catatan perubahan. Ekspor berikutnya dibandingkan dengan "
+                 "ekspor ini.")
+        return {"title": title.replace("  ", " "), "lines": []}
+    title = (f"Ekspor {when}, dibandingkan dengan ekspor #{prev['id']} ({(prev.get('made_at') or '')[:16].replace('T', ' ')} UTC): "
+             f"{n['added']} baru, {n['changed']} berubah, {n['removed']} dihapus.")
+    lines = [line(e) for e in note["entries"]] or ["Tidak ada perubahan sejak ekspor sebelumnya."]
+    return {"title": title.replace("  ", " "), "lines": lines}
 
 
 def money_numbers(db, year, practice: bool = False) -> dict:
@@ -1264,8 +1283,8 @@ def verify(db, export_path: str, source_path: str, practice: bool = False) -> li
     with zipfile.ZipFile(source_path) as src, zipfile.ZipFile(export_path) as exp:
         paths = sheet_paths(src)
         from . import excel_workflow as xw
-        allowed = MODIFIED_PARTS | {paths[SETUP], paths[LESSONS]} | {paths[s] for s in (RECORDS, SLIP, xw.SHEET)
-                                                                      if s in paths}
+        allowed = MODIFIED_PARTS | {paths[SETUP], paths[LESSONS]} | {paths[s] for s in (RECORDS, SLIP, xw.SHEET,
+                                                                                        xw.OLD_SHEET) if s in paths}
         if SLIP in paths:                                # the slip's look and logo (0.6): styles, its drawing
             from . import excel_slip as xs
             allowed.add("xl/styles.xml")
@@ -1302,9 +1321,14 @@ def verify(db, export_path: str, source_path: str, practice: bool = False) -> li
                 problems.append(f"a changed part is not readable: {name}")
             except KeyError:
                 problems.append(f"a part is missing: {name}")
-        if xw.SHEET in paths and xw.build(src.read(paths[xw.SHEET]).decode("utf-8"), shared_strings(src)):
-            problems += xw.check(exp.read(sheet_paths(exp)[xw.SHEET]).decode("utf-8"), shared_strings(exp),
-                                 src.read(paths[xw.SHEET]).decode("utf-8"), shared_strings(src))
+        wf_src = paths.get(xw.SHEET) or paths.get(xw.OLD_SHEET)
+        if wf_src and xw.build(src.read(wf_src).decode("utf-8"), shared_strings(src)):
+            exp_paths = sheet_paths(exp)
+            if xw.SHEET not in exp_paths or xw.OLD_SHEET in exp_paths:
+                problems.append(f"the WORKFLOW sheet is not named {xw.SHEET} in the copy")
+            else:
+                problems += xw.check(exp.read(exp_paths[xw.SHEET]).decode("utf-8"), shared_strings(exp),
+                                     src.read(wf_src).decode("utf-8"), shared_strings(src))
         for sheet in (SETUP, LESSONS, RECORDS):
             if sheet not in paths:
                 continue
