@@ -35,3 +35,4 @@ GitHub: prepared, the owner pushes.
 - `update_excel.bat` CHECK OK on the owner's copy (3 NTD formulas switched, 11 WORKFLOW lines).
 - In the installed Excel (the owner's real copy, read only): all 559 formula cells equal the app; RECORDS M:O (2,627
   rows) without an error; the slip without an error; the AA dropdown IDR / NTD; one student course in NTD.
+- **Round trip with the owner's real files (28 Nov 2026):** importing the newest updated copy as a preview changed nothing (18 tutors, 217 courses, 9 rates, 2,635 pay rows, 74 salary payments all the same; salary and money checks equal). On a temporary copy of the database, 8 changes typed and saved in the installed Excel (a student's note and currency, a course rate, healthy hours, a starting balance, teaching hours, a lesson row, a salary payment, an expense) all arrived; importing again changed nothing; exporting again gave CHECK OK; importing that export added nothing twice. The temporary copies were deleted.

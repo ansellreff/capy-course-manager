@@ -853,6 +853,7 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
 
   The one known difference: *revenue by subject* for a substitute's lesson (RECORDS takes the substitute's subject;
   the totals are equal), in `docs/FINANCE_TERMS.md` §5.
+- **Both directions tested: round trip with the owner's real files (28 Nov 2026):** importing the newest updated copy as a preview changed nothing (18 tutors, 217 courses, 9 rates, 2,635 pay rows, 74 salary payments all the same; salary and money checks equal). On a temporary copy of the database, 8 changes typed and saved in the installed Excel (a student's note and currency, a course rate, healthy hours, a starting balance, teaching hours, a lesson row, a salary payment, an expense) all arrived; importing again changed nothing; exporting again gave CHECK OK; importing that export added nothing twice. The temporary copies were deleted.
 - **A copy of a copy:** the owner may use an updated copy as the next workbook to import and export. Nothing is
   written twice: lessons by "App #…", WORKFLOW lines by their mark, NTD rules by their new form, sheet names
   (CAPY BILLED MONEY → CAPY FINANCE).
