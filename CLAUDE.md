@@ -23,7 +23,8 @@ Local app: `start.bat` → http://127.0.0.1:5055. Release: `release.bat` (tests,
 - `D:\Claude Project\Financial Plan Automation`: **read only**, and only its CapyCourse part (lesson, price,
   admin fee, payroll rules). Never change that project or its Excel file from here.
 - The reference site damping.asia: same kind of features, never its name, look, texts or images. Visit it only
-  with the owner's OK, through the separate study window (`scripts/study/`), slowly, demo account only.
+  with the owner's OK, slowly, demo account only. The study is finished: its window (`scripts/study/`) and captures
+  (`materials/reference/`) were removed on 28 Nov 2026 (owner); a new visit needs a new plan approved by the owner.
 - `materials/` holds private captures and the owner's files: never committed, uploaded or quoted with names.
 - Real CapyCourse data may be used in the app (owner, 25 Nov 2026); it stays in the app's database only. Tests and
   screenshots use made-up data.

@@ -33,7 +33,8 @@ def health():
 
 @bp.get("/cron/self-check")
 def cron_self_check():
-    """Called once a day by Vercel's timer (vercel.json). Vercel sends 'Authorization: Bearer <CRON_SECRET>'."""
+    """Called once a day by Vercel's timer (vercel.json, made again on the day the app goes online:
+    docs/ONLINE_STORAGE_EXPLAINED.md part 5). Vercel sends 'Authorization: Bearer <CRON_SECRET>'."""
     secret = os.environ.get("CRON_SECRET", "")
     if not secret or request.headers.get("Authorization", "") != f"Bearer {secret}":
         abort(403)

@@ -16,7 +16,8 @@ CSRF = "test-csrf"
 @pytest.fixture
 def app(tmp_path):
     return create_app({"TESTING": True, "SQLITE_PATH": str(tmp_path / "test.sqlite3"), "DATABASE_URL": None,
-                       "EXCEL_DIR": str(tmp_path / "excel")})          # never the owner's excel/ folder
+                       "EXCEL_DIR": str(tmp_path / "excel"),           # never the owner's excel/ folder
+                       "UPLOAD_DIR": str(tmp_path / "uploads")})       # never the owner's data/uploads (28 Nov 2026)
 
 
 @pytest.fixture

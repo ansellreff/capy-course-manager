@@ -1,7 +1,7 @@
 # Where the app's data and photos go when it goes online, explained
 
 **Date:** 27 Nov 2026 · **Nothing to do now.** You put going online on hold (Q1 and Q2 in
-`docs/studies/GOING_LIVE_STUDY.md`). This page is the plan for that day, so nothing has to be decided again.
+`docs/archive/GOING_LIVE_STUDY.md`). This page is the plan for that day, so nothing has to be decided again.
 
 ---
 
@@ -48,3 +48,33 @@ SETUP_CODE, Data → *Restore backup* → the file. The photos on this PC are no
 3. Connect GitHub (the token, `docs/GITHUB_SIGNIN_EXPLAINED.md`): Vercel takes the app from there.
 
 Then I write the click-by-click steps and do the rest with you.
+
+## 5. The two Vercel files to make again on that day
+
+They were removed on 28 Nov 2026 (owner: no hosting for now). Put them back in the main folder, exactly like this:
+
+`vercel.json` (Flask, region Singapore, the daily self-check at 06:00 Indonesia time = 23:00 UTC):
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "flask",
+  "regions": ["sin1"],
+  "crons": [{ "path": "/cron/self-check", "schedule": "0 23 * * *" }]
+}
+```
+
+`.vercelignore` (only the app goes online):
+
+```
+# Only the app goes online: never the owner's materials, local data, tools or tests.
+materials/
+data/
+.tools/
+.venv/
+tests/
+scripts/
+docs/
+*.bat
+*.ps1
+```

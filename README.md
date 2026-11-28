@@ -14,7 +14,7 @@ Close the black window to stop it.
 | `start.bat` | Runs the app on this PC |
 | `test.bat` | Runs all automatic tests (made-up test data only) |
 | `update_excel.bat` | Makes the updated Excel copy from the app's data (`excel/exports/`) and checks it |
-| `release.bat` | Tests → privacy check → saves to GitHub; Vercel then publishes the new version (later) |
+| `release.bat` | Tests → privacy check → saves the version; uploads to GitHub once it is connected |
 | `github_signin.bat` | Once, later: connects the project to GitHub (see `docs/GITHUB_SIGNIN_EXPLAINED.md`) |
 
 ## The documents, and what each one is for
@@ -34,10 +34,9 @@ Close the black window to stop it.
 | `docs/ACCOUNTS.md` | You | Outside services (GitHub, Vercel, Neon …), their free limits and renewals |
 | `docs/studies/CAPYCOURSE_EXCEL_STUDY.md` | Claude | Which Excel columns are typed and which are automatic, and the money rules the app copies |
 | `docs/studies/REFERENCE_STUDY.md` | You and Claude | What damping.asia does, feature by feature, with the plan (first version / later / left out) |
-| `docs/studies/EXCEL_AND_APP_STUDY.md` | **You (open questions)** | The Excel file vs. the reference vs. the app, and how they work together |
 | `docs/GITHUB_SIGNIN_EXPLAINED.md` | You | Why GitHub needs a token, step by step (only needed at the end) |
 | `docs/ONLINE_STORAGE_EXPLAINED.md` | You | Where the data, photos and Excel copy go on the day the app goes online |
-| `docs/archive/` | Record | Answered question files (the answers are in the brief and the decision log) |
+| `docs/archive/` | Record | Answered question files (brief, schedule, tutors' pay, next milestones, Excel and app, going live); the answers are in the brief and the decision log |
 | `CLAUDE.md`, `CLAUDE-Ansell.md` | Claude | Your guideline and this project's own rules; Claude reads them every session |
 
 The **user guide** is inside the app (menu *User guide*), in English and Indonesian.
@@ -48,11 +47,11 @@ The **user guide** is inside the app (menu *User guide*), in English and Indones
 |---|---|
 | `capy/` | The app: pages (`templates/`), look (`static/app.css`), texts in two languages (`i18n/`) |
 | `tests/` | Automatic tests |
-| `scripts/` | Helpers: screenshots, privacy check, the updated Excel copy, the tutors' pay import, practice data, GitHub sign-in, the reference study |
+| `scripts/` | Helpers: screenshots, privacy check, the updated Excel copy, practice data, GitHub sign-in |
 | `data/` | The app's database on this PC, and `data/uploads/` the payment proofs (private, never uploaded) |
 | `excel/source/` | Your copy of the CapyCourse workbook, as you gave it (private, never uploaded, never changed) |
 | `excel/exports/` | The updated copies the app makes for you (`capycourse_export_<date>_<time>.xlsx`) |
-| `materials/` | Private captures of the reference site (never uploaded) |
+| `materials/` | Private files of the owner (never uploaded; empty since the reference captures were removed, 28 Nov 2026) |
 | `.venv/`, `.tools/` | Python libraries and portable tools, inside the project only |
 
 ## When something doesn't work

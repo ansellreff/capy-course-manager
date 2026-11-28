@@ -14,7 +14,7 @@ switch on the slip, also in the Excel).
 - **Import of the Excel's pay rows** (`capy/importer.py`): every row of the 30 tutor areas and RECORDS U:Z of the
   Excel's year, typed columns only; rows the app wrote itself are skipped; rows deleted in the Excel go (that year
   only). The preview checks the app's salary per tutor per month against RECORDS AG6:AS55.
-  Done for the owner on 27 Nov 2026 (checkpoint #5 first, `scripts/import_tutor_pay.py`, pay part only):
+  Done for the owner on 27 Nov 2026 (checkpoint #5 first, `scripts/import_tutor_pay.py`, pay part only; the script was removed on 28 Nov 2026, Data → Import does the same):
   2,635 rows, 74 salary payments; the check: 0 tutor-months differ.
 - **Pages** (`capy/tutor_pay_pages.py`): Tutors' pay (month, tutors, totals, earlier months still to pay), a tutor's
   month (how the salary is made, per student, every row, salary payments), the salary slip (EN / ID switch, print /

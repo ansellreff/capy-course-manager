@@ -37,4 +37,4 @@ Your answers (26 Nov 2026, all **a**, as built): only Present counts, "can't com
 
 ## Next
 
-The owner's review; the questions in `docs/studies/EXCEL_AND_APP_STUDY.md`; then milestone 3 (money in).
+The owner's review; the questions in `docs/archive/EXCEL_AND_APP_STUDY.md`; then milestone 3 (money in).

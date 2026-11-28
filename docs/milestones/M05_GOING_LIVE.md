@@ -3,7 +3,7 @@
 **Built:** 27 Nov 2026 · **Status:** the local part is done (owner approved 0.7 on 27 Nov 2026).
 Going online (Vercel, Neon, photo store) and GitHub are on hold (owner, 27 Nov 2026). Version **1.0** is kept for
 the day the app is online and in real use.
-Questions and answers: `docs/studies/GOING_LIVE_STUDY.md` (Q1 a + hold, Q2 hold + a storage guide, Q3 a, Q4 a, Q5 a,
+Questions and answers: `docs/archive/GOING_LIVE_STUDY.md` (Q1 a + hold, Q2 hold + a storage guide, Q3 a, Q4 a, Q5 a,
 Q6 a; the token skipped for now).
 
 ## What was built
@@ -22,7 +22,8 @@ Q6 a; the token skipped for now).
   WhatsApp link (an Indonesian 08… number becomes 62…), Copy; Settings → Brand → App address (checked: https://).
 - **`release.bat`**: saves the version on this PC; uploads only once GitHub is connected.
 - **`docs/ONLINE_STORAGE_EXPLAINED.md`**: where data, photos and the Excel copy go on the day it goes online.
-- `vercel.json`: region Singapore (`sin1`), the daily timer (used once online).
+- `vercel.json`: region Singapore (`sin1`), the daily timer (used once online). Removed on 28 Nov 2026 (no hosting
+  for now); its exact content is in `docs/ONLINE_STORAGE_EXPLAINED.md` part 5.
 
 ## How to check it (acceptance checklist)
 
