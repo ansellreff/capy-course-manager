@@ -865,7 +865,8 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
   - private tutor notes;
   - materials links and handed-in work links;
   - each person's profile choices;
-  - the change log, backups and the e-mail settings.
+  - the change log, backups and the e-mail settings;
+  - the import log and the export log with their notes (the Excel copy carries only its own export note).
 - **Only in the Excel**, never read by the app:
   - the automatic columns and summaries (RECORDS rows, rows 114–130, history; Setup X:Z);
   - the Financial Management sheets (HOW TO START, YEAR, CURRENCY, BANK ACCOUNT);
@@ -968,6 +969,7 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
   - the money rules `money.py`, `tutor_pay.py`, `money_overview.py`;
   - the Excel: `excel_export.py` (copy + check), `excel_money.py`, `excel_reports.py`, `excel_expenses.py`,
     `excel_slip.py`, `excel_workflow.py`; the import `importer.py`;
+  - the change notes and the two logs: `change_notes.py` (snapshot, diff, import note, export note);
   - also `learning.py`, `monthly_report.py`, `practice.py`, `backup.py`.
 - **Folders:**
   - `capy/`, `tests/` (135 automatic tests), `scripts/`, `docs/`;
