@@ -1,10 +1,14 @@
 {% extends "base.html" %}
 {% from "_finance_head.html" import finance_head with context %}
-{#- Finance → Cash & accounts: cash received in the period (every payment, per account), balances per account (from the
-    start date, like RECORDS 125+, minus the operating expenses paid from it), prepaid lessons, unpaid no-shows. -#}
+{#- Finance → Cash & accounts: the bank balances first (starting balance + deposits − withdrawals = current balance,
+    and each month's end balance), then cash received in the period (every payment, per account), prepaid lessons,
+    unpaid no-shows. -#}
 {% block title %}{{ t('fin.tab.cash') }} · {{ per.label }}{% endblock %}
 {% block content %}
 {{ finance_head(t('fin.intro.cash')) }}
+
+{#- first: each account's statement and its balance at each month's end (owner, 28 Nov 2026) -#}
+{% include "_balances.html" %}
 
 <div class="grid kpi-grid">
   <div class="stat"><div class="label">{{ t('fin.line.received') }}</div><div class="value amount">{% set x = money(pm.received) %}{{ x.main }}<span class="other">{{ x.other }}</span></div>
@@ -36,7 +40,6 @@
   </section>
 </div>
 
-{% set short = false %}{% include "_balances.html" %}
 
 <section class="card" aria-labelledby="pay-title">
   <h2 id="pay-title">{{ t('fin.payments_title', period=per.label) }}</h2>

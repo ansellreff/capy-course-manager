@@ -1,7 +1,7 @@
 <div class="table-wrap"><table class="list stack">
   <thead><tr>
     <th>{{ t('field.name') }}</th>{% if g.user.role == 'admin' %}<th>{{ t('field.tutor_id') }}</th>{% endif %}
-    <th>{{ t('field.subject') }}</th><th>{{ t('field.class_type') }}</th>
+    <th>{{ t('field.subject') }}</th><th>{{ t('field.class_type') }}</th><th>{{ t('field.price_currency') }}</th>
     {% if g.user.role == 'admin' %}<th class="num">{{ t('student.price_per_session') }}</th>{% endif %}<th class="num">{{ t('student.tutor_fee') }}</th>
     <th>{{ t('field.status') }}</th></tr></thead>
   <tbody>
@@ -12,6 +12,7 @@
     {% if g.user.role == 'admin' %}<td data-label="{{ t('field.tutor_id') }}">{{ s.tutor_name or '—' }}</td>{% endif %}
     <td data-label="{{ t('field.subject') }}">{{ s.terms.subject or '—' }}</td>
     <td data-label="{{ t('field.class_type') }}">{{ s.class_type or '—' }}</td>
+    <td data-label="{{ t('field.price_currency') }}"><span class="badge{% if s.price_currency == 'NTD' %} badge-ntd{% endif %}">{{ s.price_currency or 'IDR' }}</span></td>
     {% if g.user.role == 'admin' %}<td class="num" data-label="{{ t('student.price_per_session') }}">{% set m = money(s.terms.price) %}<span class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></span></td>{% endif %}
     <td class="num" data-label="{{ t('student.tutor_fee') }}">{% set m = money(s.terms.tutor_fee) %}<span class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></span></td>
     <td data-label="{{ t('field.status') }}"><span class="badge badge-{{ s.status }}">{{ t('status.' ~ s.status) }}</span></td>

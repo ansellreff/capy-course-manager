@@ -134,7 +134,8 @@ def test_the_updated_copy_writes_typed_columns_only_and_keeps_the_dropdowns(admi
     assert ws["C6"].value.startswith("=TEXTJOIN") and ws["X6"].value == "=S6-T6"
     with zipfile.ZipFile(out) as z, zipfile.ZipFile(source) as s:
         setup_xml = z.read(sheet_paths(z)[SETUP]).decode()
-        assert setup_xml.count("<dataValidation ") == s.read(sheet_paths(s)[SETUP]).decode().count("<dataValidation ")
+        assert setup_xml.count("<dataValidation ") == s.read(sheet_paths(s)[SETUP]).decode().count("<dataValidation ") + 1
+        assert 'sqref="AA6:AA505"><formula1>"IDR,NTD"</formula1>' in setup_xml           # 0.13: the currency
         assert '"Yes,No,Break"' in setup_xml                               # E1
         year = sheet_paths(s)["YEAR"]
         assert z.read(year) == s.read(year)                                # other sheets byte for byte

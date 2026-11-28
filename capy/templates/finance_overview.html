@@ -8,6 +8,9 @@
 {% if pm.practice_billed or ex.practice %}<p class="notice">{{ t('fin.practice_included', amount=fmt(pm.practice_billed + ex.practice, 'IDR', g.lang)) }} <a href="{{ url_for('data.page') }}">{{ t('nav.data') }}</a></p>{% endif %}
 {%- set net = (ex_year.net_total if ex_year else ex.net) %}
 
+{#- first: each bank account's current balance (owner, 28 Nov 2026) -#}
+{% include "_balance_cards.html" %}
+
 {#- the key figures -#}
 <div class="grid kpi-grid">
   {% for key, value, href, warn in (('billed', pm.billed, tab_link('revenue'), false), ('received', pm.received, tab_link('cash'), false),
@@ -74,5 +77,4 @@
 </section>
 {% endif %}
 
-{% set short = true %}{% include "_balances.html" %}
 {% endblock %}

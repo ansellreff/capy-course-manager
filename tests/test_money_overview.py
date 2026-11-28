@@ -142,7 +142,8 @@ def test_the_money_is_one_formatted_sheet_in_the_updated_excel(admin, app, tmp_p
                         rows["Net income IDR (gross profit − operating expenses)"])
     assert gross < opex < net < rows["Operating figures"] < rows["Sessions"]          # the income statement first
     assert ws[f"K{net}"].value == f"=K{gross}-K{opex}"
-    assert rows["1 · INCOME STATEMENT PER MONTH (RECORDS rows 114-122, CAPY EXPENSES)"] == 4
+    assert rows["1 · ACCOUNT BALANCES (starting balance + total deposits − total withdrawals = current balance)"] == 4
+    assert rows["2 · INCOME STATEMENT PER MONTH (RECORDS rows 114-122, CAPY EXPENSES)"] > 4
     assert ws[f"N{billed}"].value == f"=SUM(B{billed}:M{billed})"
     assert ws["A1"].value.startswith("CAPY FINANCE") and ws["A1"].font.b and ws["A1"].fill.fill_type == "solid"
     assert ws[f"K{billed}"].number_format.startswith('"Rp "') and ws[f"A{billed}"].border.left.style == "thin"

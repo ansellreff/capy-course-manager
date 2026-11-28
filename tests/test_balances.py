@@ -130,3 +130,37 @@ def test_writing_over_a_shared_formula_keeps_its_group_working():
     assert shared_orphans(out) == 0 and 'App · Tutor' in out
     assert '<f>IF(B7="","","Manual")</f>' in out and '<f>IF(B8="","","Manual")</f>' in out
     assert '<c r="B7"><v>1</v></c>' in out                      # the cell before it is untouched
+
+def test_the_bank_balances_come_first_with_each_month_end(admin, app):
+    """0.13 (owner, 28 Nov 2026: "I cannot find the current balance of each bank account"): Overview starts with the
+    current balances, Cash & accounts has the statement (starting balance + deposits − withdrawals) and the balance at
+    the end of each month; the same in CAPY FINANCE part 1."""
+    from test_excel_export import workbook
+    import_bytes(admin, workbook())
+    month = today()[:7]
+    add(admin, "account", {**ACCOUNT, "opening_balance": "1.000.000", "opening_date": f"{month}-01"})
+    add(admin, "account", {**ACCOUNT, "name": "Made-up Bank Two", "account_number": "456"})       # no starting balance
+    add(admin, "expense", {"day": today(), "category": "Rent", "what": "Room", "amount": "100000",
+                           "paid_from": ACCOUNT["name"], "note": ""})
+    page = admin.get("/money").data.decode()
+    top = page.index("Bank balances")
+    assert top < page.index("Income statement") and top < page.index("Gross profit")     # first on the page
+    assert "Total current balance" in page and "Rp 900,000" in page and "No starting balance yet" in page
+    assert "1 account(s) have no starting balance yet" in page
+    cash = admin.get("/money/cash").data.decode()
+    assert "Total deposits" in cash and "Total withdrawals" in cash and "Current balance" in cash
+    me = cash[cash.index("Balance at the end of each month"):]
+    assert "Rp 900,000" in me and "(so far)" in me and "—" in me                  # earlier months: before the start
+    wb = load_workbook(BytesIO(post(admin, "/data/excel").data))
+    values = load_workbook(BytesIO(post(admin, "/data/excel").data), data_only=True)["CAPY FINANCE"]
+    fin = wb["CAPY FINANCE"]
+    labels = [fin.cell(i, 1).value for i in range(1, fin.max_row + 1)]
+    assert labels.index("1 · ACCOUNT BALANCES (starting balance + total deposits − total withdrawals = current balance)") == 3
+    total = labels.index("TOTAL CURRENT BALANCE IDR (all accounts)") + 1
+    assert str(fin.cell(total, 9).value).startswith("=SUM(") and values.cell(total, 9).value == 900000
+    head = next(i for i, v in enumerate(labels, 1) if str(v).startswith("Balance at the end of each month"))
+    row = head + 1
+    m = int(month[5:])
+    assert str(fin.cell(row, m + 1).value).startswith("=IF(OR(") and values.cell(row, m + 1).value == 900000
+    if m > 1:
+        assert values.cell(row, m).value in ("", None)                          # before the starting date

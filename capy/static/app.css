@@ -666,3 +666,4 @@ table.list.statement-table th:first-child { position: sticky; left: 0; backgroun
 .badge-task-scored { background: var(--ok-soft); color: var(--ok); }
 .copy-form { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .copy-form select { max-width: 100%; }
+.badge-ntd { background: var(--warn-soft); color: var(--warn); }   /* a course paid in NTD (0.13) */

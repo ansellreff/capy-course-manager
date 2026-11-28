@@ -37,7 +37,8 @@
       <dt>{{ t('student.tutor_fee') }}</dt>
       <dd>{% set m = money(c.terms.tutor_fee) %}<strong class="amount">{{ m.main }}<span class="other">{{ m.other }}</span></strong>
         <span class="muted small">{{ t('student.auto') }}</span></dd>
-      {% if c.price_currency == 'NTD' %}<dt>{{ t('field.price_currency') }}</dt><dd>NTD</dd>{% endif %}
+      <dt>{{ t('field.price_currency') }}</dt><dd><span class="badge{% if c.price_currency == 'NTD' %} badge-ntd{% endif %}">{{ c.price_currency or 'IDR' }}</span>
+        <span class="muted small">{{ t('student.currency_note') }}</span></dd>
       {% if c.start_date %}<dt>{{ t('field.start_date') }}</dt><dd>{{ nice_date(c.start_date) }}</dd>{% endif %}
       {% if c.note and g.user.role == 'admin' %}<dt>{{ t('field.note') }}</dt><dd>{{ c.note }}</dd>{% endif %}
     </dl>

@@ -271,64 +271,98 @@ def in_the_excel(p: dict) -> bool:
     return p["attendance"] == "present" and p["status"] != "cancelled" and bool(p["tutor_id"])
 
 
-def per_account(db, rules, real_only: bool = False) -> list[dict]:
-    """The ACTUAL balance of each account (owner, 27 Nov 2026: "keep track of my real balance in my bank account"):
-    the opening balance typed for a date (in the account's currency), + cash received into it after that date, −
-    salaries paid from it, − operating expenses paid from it = the balance now (in rupiah and in the account's
-    currency). Without an opening balance: from 0 on the start date (like RECORDS rows 125+). Cash in is split into
-    what the Excel's RECORDS holds and what only the app knows (paid lessons not taught yet), so the Excel copy can
-    show the same balance (CAPY FINANCE part 4)."""
+def account_moves(db, rules, real_only: bool = False) -> tuple[dict, list[dict]]:
+    """Every movement of money in or out of a payment account, once: deposits = cash received into it (what the
+    Excel's RECORDS holds, and paid app lessons not in RECORDS yet), withdrawals = salaries paid from it and operating
+    expenses paid from it. -> (the accounts by name, the moves: account, day, kind in_excel / in_app / out / spent,
+    value in rupiah). Cash (no account) is not an account's money."""
     from .expenses import rows as expense_rows
+
+    def make():
+        people = practice_ids(db)[1] if real_only else set()
+        accounts = {a["name"]: a for a in db.all("SELECT * FROM payment_accounts ORDER BY id")}
+        moves = []
+        rows = all_rows(db, rules, real_only)
+        for x in received_rows([r for r in rows if r["source"] == "excel"], []):
+            if x["account"]:
+                moves.append({"account": x["account"], "day": (x["day"] or "")[:10], "kind": "in_excel",
+                              "value": x["value"]})
+        for pl in paid_lessons(db, rules):
+            if pl["paid_into"] and pl["paid_at"] and pl["person_id"] not in people:
+                moves.append({"account": pl["paid_into"], "day": pl["paid_at"][:10],
+                              "kind": "in_excel" if in_the_excel(pl) else "in_app", "value": pl["value"]})
+        counted = real_tutor(db, real_only)
+        for tid, ps in salary_payments(db, "").items():
+            if counted(tid):
+                for x in ps:
+                    if x["paid_from"]:
+                        moves.append({"account": x["paid_from"], "day": (x["paid_on"] or "")[:10], "kind": "out",
+                                      "value": x["amount"] or 0})
+        for e in expense_rows(db, "", rules.rate, real_only):
+            if e["paid_from"]:
+                moves.append({"account": e["paid_from"], "day": e["day"], "kind": "spent", "value": e["idr"]})
+        return accounts, moves
+    return _once(("moves", rules.rate, real_only), make)
+
+
+def per_account(db, rules, real_only: bool = False, until: str | None = None, moves=None) -> list[dict]:
+    """The ACTUAL balance of each account (owner, 27 Nov 2026: "keep track of my real balance in my bank account"; 28
+    Nov 2026: the words of the owner's BANK ACCOUNT sheet): the starting balance typed for a date (in the account's
+    currency) + total deposits after that date (cash received into it) − total withdrawals (salaries paid from it,
+    operating expenses paid from it) = the current balance, in rupiah and in the account's currency. Without a
+    starting balance: from 0 on the start date (like RECORDS rows 125+). until: the balance at the end of that day
+    (the month-end table); None = everything (today). Deposits are split into what the Excel's RECORDS holds and what
+    only the app knows (paid lessons not taught yet), so the Excel copy can show the same balance (CAPY FINANCE part
+    1)."""
     rate = rules.rate
     first = start_day(db)
-    people = practice_ids(db)[1] if real_only else set()
-    accounts = {a["name"]: a for a in db.all("SELECT * FROM payment_accounts ORDER BY id")}
+    accounts, moves = moves or account_moves(db, rules, real_only)
 
     def since(name):
         return (accounts.get(name) or {}).get("opening_date") or first or ""
-    cash_in: dict[str, int] = {}
-    app_only: dict[str, int] = {}
-    rows = all_rows(db, rules, real_only)
-    for x in received_rows([r for r in rows if r["source"] == "excel"], []):
-        if x["account"] and x["day"] >= since(x["account"]):
-            cash_in[x["account"]] = cash_in.get(x["account"], 0) + x["value"]
-    for p in paid_lessons(db, rules):
-        acc = p["paid_into"]
-        if not acc or not p["paid_at"] or p["person_id"] in people or p["paid_at"] < since(acc):
-            continue
-        box = cash_in if in_the_excel(p) else app_only
-        box[acc] = box.get(acc, 0) + p["value"]
-    paid_out: dict[str, int] = {}
-    counted = real_tutor(db, real_only)
-    for tid, ps in salary_payments(db, "").items():
-        if counted(tid):
-            for x in ps:
-                acc = x["paid_from"]
-                if acc and (x["paid_on"] or "") >= since(acc):
-                    paid_out[acc] = paid_out.get(acc, 0) + (x["amount"] or 0)
-    spent: dict[str, int] = {}
-    for e in expense_rows(db, "", rate, real_only):
-        acc = e["paid_from"]
-        if acc and e["day"] >= since(acc):               # cash (no account) is not taken from an account
-            spent[acc] = spent.get(acc, 0) + e["idr"]
-    names = list(accounts) + sorted(n for n in set(cash_in) | set(app_only) | set(paid_out) | set(spent)
-                                     if n not in accounts)
+    sums: dict[str, dict] = {}
+    for m in moves:
+        if m["day"] >= since(m["account"]) and (until is None or m["day"] <= until):
+            box = sums.setdefault(m["account"], {"in_excel": 0, "in_app": 0, "out": 0, "spent": 0})
+            box[m["kind"]] += m["value"]
+    names = list(accounts) + sorted(n for n in {m["account"] for m in moves} if n not in accounts)
     out = []
     for n in names:
         a = accounts.get(n) or {}
-        if not a and not (cash_in.get(n) or app_only.get(n) or paid_out.get(n) or spent.get(n)):
+        x = sums.get(n, {"in_excel": 0, "in_app": 0, "out": 0, "spent": 0})
+        if not a and not any(x.values()):
             continue
         cur = a.get("currency") or "IDR"
         opening = a.get("opening_balance")
         opening_idr = round((opening or 0) * rate) if cur == "NTD" else (opening or 0)
-        total_in = cash_in.get(n, 0) + app_only.get(n, 0)
-        balance_idr = opening_idr + total_in - paid_out.get(n, 0) - spent.get(n, 0)
+        total_in = x["in_excel"] + x["in_app"]
+        balance_idr = opening_idr + total_in - x["out"] - x["spent"]
         out.append({"account": n, "id": a.get("id"), "active": a.get("active", 1), "currency": cur,
                     "opening": opening, "opening_idr": opening_idr, "opening_date": a.get("opening_date"),
-                    "since": since(n), "in_excel": cash_in.get(n, 0), "in_app": app_only.get(n, 0), "in": total_in,
-                    "out": paid_out.get(n, 0), "spent": spent.get(n, 0), "balance_idr": balance_idr,
+                    "since": since(n), "in_excel": x["in_excel"], "in_app": x["in_app"], "in": total_in,
+                    "out": x["out"], "spent": x["spent"], "withdrawals": x["out"] + x["spent"],
+                    "balance_idr": balance_idr,
                     "balance": round(balance_idr / rate, 2) if cur == "NTD" and rate else balance_idr})
     return [x for x in out if x["active"] or x["in"] or x["out"] or x["spent"] or x["opening"]]
+
+
+def month_end_balances(db, rules, year: str, today: date, real_only: bool = False) -> dict:
+    """The balance of each account at the end of each month of the year (the owner's BANK ACCOUNT sheet: "balance at
+    the end of each month"): None before the account's starting date and for months still to come. -> {"months":
+    [YYYY-MM ...], "accounts": [{account, currency, balances: {YYYY-MM: value in the account's currency or None}}]}."""
+    import calendar
+    months = [f"{year}-{m:02d}" for m in range(1, 13)]
+    rows: dict[str, dict] = {}
+    moves = account_moves(db, rules, real_only)          # worked out once for the 12 months
+    for mm in months:
+        y, m = int(mm[:4]), int(mm[5:])
+        end = f"{mm}-{calendar.monthrange(y, m)[1]:02d}"
+        for a in per_account(db, rules, real_only, until=end, moves=moves):
+            r = rows.setdefault(a["account"], {"account": a["account"], "currency": a["currency"], "balances": {},
+                                               "in_app": {}})
+            r["balances"][mm] = None if (f"{mm}-01" > today.isoformat() or end < (a["since"] or "")) else a["balance"]
+            r["in_app"][mm] = a["in_app"]                 # the Excel's month-end formula adds it as a number
+    return {"months": months, "accounts": list(rows.values())}
 
 
 def per_student(db, rules, prefix: str, real_only: bool = False) -> list[dict]:
@@ -394,6 +428,7 @@ def sheet_numbers(db, rules, year: str, today: date, rate: float, real_only: boo
         if unpaid(r) and (r["day"] or "") >= first:
             owed[r["day"][:7]] += r["billed"]
     accounts = per_account(db, rules, real_only)
+    month_end = month_end_balances(db, rules, year, today, real_only)     # 0.13: CAPY FINANCE part 1
     people = practice_ids(db)[1] if real_only else set()
     ahead = [p for p in paid_lessons(db, rules) if p["person_id"] not in people and p["day"] > today.isoformat()
              and p["status"] != "cancelled" and not p["attendance"]]
@@ -422,7 +457,7 @@ def sheet_numbers(db, rules, year: str, today: date, rate: float, real_only: boo
     return {"year": year, "made": f"{today.day} {today.strftime('%b %Y')}", "today": today.isoformat(),
             "year_money": ym, "expenses": ex,
             "received": received, "owed": owed, "students": per_student(db, rules, year, real_only), "practice": not real_only,
-            "accounts": accounts, "owing": owing_list, "ahead": sum(p["value"] for p in ahead),
+            "accounts": accounts, "month_end": month_end, "owing": owing_list, "ahead": sum(p["value"] for p in ahead),
             "ahead_n": len(ahead), "noshow": noshow or 0,
             "reminders": sorted(sent.values(), key=lambda s: s["name"].casefold()),
             "overdue": sorted(({"name": names.get(pid, ""), "days": d} for pid, d in late.items() if pid not in people),

@@ -8,7 +8,7 @@
       {% if p.is_practice %}<span class="badge badge-accent">{{ t('practice.badge') }}</span>{% endif %}
       {% if p.level %}<div class="muted small">{{ p.level }}</div>{% endif %}</td>
     <td data-label="{{ t('student.courses') }}">
-      {% for c in p.courses %}<div{% if c.status == 'stopped' %} class="muted"{% endif %}>{{ c.terms.subject or '—' }} · {{ c.class_type or '—' }} · {{ c.tutor_name or t('course.no_tutor') }}{% if c.status != 'active' %} <span class="badge badge-{{ c.status }}">{{ t('status.' ~ c.status) }}</span>{% endif %}</div>
+      {% for c in p.courses %}<div{% if c.status == 'stopped' %} class="muted"{% endif %}>{{ c.terms.subject or '—' }} · {{ c.class_type or '—' }} · {{ c.tutor_name or t('course.no_tutor') }}{% if c.price_currency == 'NTD' %} <span class="badge badge-ntd" title="{{ t('field.price_currency') }}">NTD</span>{% endif %}{% if c.status != 'active' %} <span class="badge badge-{{ c.status }}">{{ t('status.' ~ c.status) }}</span>{% endif %}</div>
       {% else %}<span class="muted">{{ t('course.none_short') }}</span>{% endfor %}</td>
     <td data-label="{{ t('field.status') }}"><span class="badge badge-{{ p.status }}">{{ t('status.' ~ p.status) }}</span></td>
   </tr>

@@ -82,7 +82,7 @@ def read_workbook(file) -> dict:
                            "courses": courses.get(name.casefold(), [])})
         tutor_names = {t["name"].casefold() for t in tutors}
         students = []
-        for r in _rows(ws, 6, 505, 16, 23):                        # P:W
+        for r in _rows(ws, 6, 505, 16, 27):                        # P:W typed, AA the currency (0.13)
             name = _text(r[0])
             if not name:
                 continue
@@ -92,7 +92,8 @@ def read_workbook(file) -> dict:
             students.append({"name": name, "tutor": tutor, "class_type": _text(r[2]) or None,
                              "price": _amount(r[3]), "admin_fee": _amount(r[4]),
                              "status": {"no": "stopped", "break": "break"}.get(_text(r[5]).lower(), "active"),
-                             "subject": _text(r[6]) or None, "note": _text(r[7]) or None, "price_currency": "IDR"})
+                             "subject": _text(r[6]) or None, "note": _text(r[7]) or None, "price_currency": "IDR",
+                             "currency_typed": _text(r[11]).upper() if _text(r[11]).upper() in ("IDR", "NTD") else None})
         rates = []
         for r in _rows(ws, 6, 25, 37, 40):                         # AK:AN
             if _text(r[0]) and _text(r[1]):
@@ -148,8 +149,13 @@ def read_workbook(file) -> dict:
             if not d.get("currency"):
                 d["currency"] = "NTD" if ntd_account and n.casefold() == ntd_account.casefold() else "IDR"
             accounts.append({"name": n, **d})
-        if ntd_account and LESSONS in wb.sheetnames:
+        for st in students:                              # 0.13: the currency typed in Setup AA comes first
+            if st.get("currency_typed"):
+                st["price_currency"] = st["currency_typed"]
+        if ntd_account and LESSONS in wb.sheetnames:     # not typed: guessed from the lessons paid into NTD
             _mark_ntd_students(wb[LESSONS], students, ntd_account)
+        for st in students:
+            st.pop("currency_typed", None)
         pay_rows = _pay_rows(wb[LESSONS]) if LESSONS in wb.sheetnames else []
         salary, summary, money = ([], {}, {})
         if RECORDS in wb.sheetnames:
@@ -327,8 +333,10 @@ def _mark_ntd_students(ws, students, ntd_account):
                 c[0] += 1
                 c[1] += _text(row[s * AREA_WIDTH + 6]) == ntd_account
     for st in students:
+        if st.get("currency_typed"):                     # 0.13: typed in Setup AA (a dropdown): that one
+            continue
         n, ntd = counts.get((st["tutor"].casefold(), st["name"].casefold()), (0, 0))
-        if n and ntd * 2 > n:
+        if n and ntd * 2 > n:                            # not typed: guessed from the lessons paid into NTD
             st["price_currency"] = "NTD"
 
 

@@ -2,6 +2,15 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
+## 0.13 · 28 Nov 2026 · Bank balances first, the students' currency, the WORKFLOW sheet
+- Finance → Overview now starts with your bank balances: the total current balance and each account's current balance. An account without a starting balance is marked, with a note on how to type it (Settings → Payment accounts → Edit).
+- Finance → Cash & accounts starts with each account like your BANK ACCOUNT sheet: starting balance (with its date) + total deposits − total withdrawals (salaries and operating expenses) = current balance, the total of all accounts, and a new table: the balance at the end of each month of the year.
+- The words are those of your BANK ACCOUNT sheet: Starting balance, Total deposits, Total withdrawals, Current balance (were Opening balance, Cash in, Balance now).
+- Students: each course shows its currency (IDR or NTD) in the students list and on the student's page.
+- In your Excel (the one updated file, Data page): CAPY FINANCE now starts with part 1 ACCOUNT BALANCES (the same words, the total current balance and the balance at the end of each month, all formulas); the other parts follow as 2 to 7.
+- CAPYCOURSE SETUP has a new column AA "Currency of S and T" with a dropdown (IDR / NTD) for every student; it comes back with the next import. RECORDS (price used, admin fee) and the salary slip's "(NTD)" lines now follow the student's currency instead of guessing it from the account paid into.
+- The WORKFLOW sheet explains the newer sheets (CAPY FINANCE, CAPY EXPENSES, CAPY LESSON REPORTS, the new Setup blocks, the Financial Management sheets, the practice copy) and the steps with the app, below your own lines, which stay word for word.
+
 ## 0.12 · 28 Nov 2026 · Learning: syllabus, materials, tasks
 - Learning: every student course has its own Learning page (the student's page → Learning) with three tabs: Syllabus, Materials and Tasks.
 - Syllabus: the student's own list of units, in order. Add, edit, remove (Undo) and move them up or down. "Copy from another student" copies their units and materials to save typing; the two lists are separate afterwards. A unit is done once a lesson report names it (new field "Unit taught" in the report); the page shows "3 of 12 units done" and the dates each unit was taught.

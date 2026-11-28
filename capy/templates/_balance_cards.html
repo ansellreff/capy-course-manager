@@ -1,0 +1,24 @@
+{#- Finance → Overview, first thing on the page (owner, 28 Nov 2026: "I cannot find the current balance of each
+    bank account"): the total current balance and one card per account, each opening Cash & accounts. An account
+    without a starting balance says so (it is then counted from 0 on the start date, not the bank's balance).
+    Needs: accounts (money_overview.per_account). -#}
+{%- if accounts %}
+{%- set missing = accounts|selectattr('opening', 'none')|selectattr('id')|list %}
+<section aria-labelledby="bank-title" class="bank-balances">
+  <div class="card-head"><h2 id="bank-title">{{ t('fin.balances_now') }}</h2><a class="small" href="{{ tab_link('cash') }}#balances">{{ t('fin.details') }}</a></div>
+  <div class="grid kpi-grid">
+    <a class="stat stat-link" href="{{ tab_link('cash') }}#balances">
+      <div class="label">{{ t('fin.acc.total') }}</div>
+      {%- set total = accounts|sum(attribute='balance_idr') %}
+      <div class="value amount{% if total < 0 %} warn-text{% endif %}">{% set x = money(total) %}{{ x.main }}<span class="other">{{ x.other }}</span></div>
+      <div class="muted small">{{ t('fin.acc.total_note') }}</div></a>
+    {% for a in accounts %}
+    <a class="stat stat-link{% if a.opening is none and a.id %} stat-warn{% endif %}" href="{{ tab_link('cash') }}#acc-{{ loop.index }}">
+      <div class="label">{{ a.account }}</div>
+      <div class="value amount{% if a.balance_idr < 0 %} warn-text{% endif %}">{{ fmt(a.balance, a.currency, g.lang) }}{% if a.currency != 'IDR' %}<span class="other">{{ fmt(a.balance_idr, 'IDR', g.lang) }}</span>{% endif %}</div>
+      <div class="muted small">{% if a.opening is not none %}{{ t('fin.acc.since', day=nice_date(a.opening_date)) }}{% elif a.id %}{{ t('fin.acc.no_start_short') }}{% endif %}</div></a>
+    {% endfor %}
+  </div>
+  {% if missing %}<p class="notice">{{ t('fin.acc.missing', n=missing|length) }} <a href="{{ url_for('main.settings', _anchor='accounts') }}">{{ t('fin.acc.set_opening') }}</a></p>{% endif %}
+</section>
+{%- endif %}

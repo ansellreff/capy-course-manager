@@ -32,23 +32,28 @@ TEXTS = {
              "Students paid, Tutor fees = Teachers' pay, Gross profit = CapyCourse keeps, Cash received = Received. "
              "The numbers are formulas on CAPYCOURSE RECORDS and CAPY EXPENSES and update when Excel recalculates. "
              "Lines marked (app) are from the app on that day. Practice (made-up) data is never in this file."),
-    "s_month": "1 · INCOME STATEMENT PER MONTH (RECORDS rows 114-122, CAPY EXPENSES)",
+    "s_account": "1 · ACCOUNT BALANCES (starting balance + total deposits − total withdrawals = current balance)",
+    "s_month": "2 · INCOME STATEMENT PER MONTH (RECORDS rows 114-122, CAPY EXPENSES)",
     "s_operations": "Operating figures",
-    "s_subject": "2 · REVENUE BY SUBJECT",
-    "s_student": "3 · REVENUE BY STUDENT, {year}",
-    "s_account": "4 · ACCOUNT BALANCES (opening balance + cash in − salaries paid − operating expenses)",
+    "s_subject": "3 · REVENUE BY SUBJECT",
+    "s_student": "4 · REVENUE BY STUDENT, {year}",
     "s_owing": "5 · RECEIVABLES (app, {day})",
     "s_expenses": "6 · OPERATING EXPENSES BY CATEGORY (CAPY EXPENSES)",
     "s_app": "7 · FROM THE APP ({day})",
     "line": "Line item", "total": "Total", "subject": "Subject", "student": "Student", "sessions": "Sessions",
     "paid": "Paid IDR", "owed": "Outstanding IDR", "account": "Account", "currency": "Currency",
-    "opening": "Opening balance (account currency; Setup BI)", "opening_date": "Balance date (Setup BJ)",
-    "in": "Cash in IDR (RECORDS, after the date)", "in_app": "(app) Cash in IDR, not in RECORDS yet",
-    "out": "Salaries paid IDR (RECORDS U:Z)", "lesson_day": "Lesson",
-    "balance_idr": "Balance IDR", "balance": "Balance (account currency)",
-    "accounts_note": ("Balance = opening balance (typed in Setup BH:BJ or in the app, on its date; none = from the "
-                      "start date) + cash received into the account after that date − salaries paid from it − "
-                      "operating expenses paid from it. (app): lessons paid but not taught yet are not in RECORDS."),
+    "opening": "Starting balance (account currency; Setup BI)", "opening_date": "Starting balance date (Setup BJ)",
+    "in": "Total deposits IDR (RECORDS: cash received after the date)", "in_app": "(app) Deposits IDR, not in RECORDS yet",
+    "out": "Withdrawals: salaries paid IDR (RECORDS U:Z)", "lesson_day": "Lesson",
+    "balance_idr": "Current balance IDR", "balance": "Current balance (account currency)",
+    "accounts_note": ("Current balance = starting balance (typed in Setup BH:BJ or in the app, on its date; none = "
+                      "from 0 on the start date, which is not the bank's balance) + total deposits after that date "
+                      "(cash received into the account) − total withdrawals (salaries and operating expenses paid "
+                      "from it). (app): lessons paid but not taught yet are not in RECORDS."),
+    "total_balance": "TOTAL CURRENT BALANCE IDR (all accounts)",
+    "month_end": "Balance at the end of each month (account currency)",
+    "month_end_app": ("Empty = before the starting date, or a month still to come. (app) deposits not in RECORDS yet "
+                      "are included as numbers."),
     "no_accounts": "(app) No payment account yet.",
     "tutor": "Tutor", "amount": "Amount IDR", "age": "Age (days)",
     "nobody": "(app) Nothing outstanding: every lesson that took place is paid.",
@@ -63,7 +68,7 @@ TEXTS = {
                "late14": "14 days late", "manual": "Reminded now"},
     "expenses": "Operating expenses IDR (CAPY EXPENSES)", "net_income": "Net income IDR (gross profit − operating expenses)",
     "per_category": "Category",
-    "spent_acc": "Operating expenses IDR (CAPY EXPENSES)",
+    "spent_acc": "Withdrawals: operating expenses IDR (CAPY EXPENSES)",
     "no_expenses": "(app) No operating expense this year yet.",
     "months": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
     "lines": {"billed": "Revenue IDR (RECORDS: Students paid)",
@@ -234,9 +239,92 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
 
     band(1, tx["title"].format(year=year) + (tx["practice_title"] if numbers.get("practice") else ""), s_title, 30)
     band(2, tx["note"].format(day=made), s_note, 42)
+    from .excel_expenses import ref as xref
 
-    # 1. per month
+    # 1. account balances (owner, 28 Nov 2026: first, in the words of the BANK ACCOUNT sheet): the starting balance (Setup BH:BJ) on its date + cash in after it (RECORDS O by H "paid
+    # into" and T "received"; ✓ / 0 = the lesson's date A) + what only the app knows − salaries paid (RECORDS U:Z) −
+    # operating expenses (CAPY EXPENSES) = the balance, in rupiah and in the account's currency (NTD × Setup AC16)
     r = 4
+    band(r, tx["s_account"], s_section, 22)
+    r += 1
+    band(r, tx["accounts_note"], s_note, 30)
+    r += 1
+    heads = (tx["account"], tx["currency"], tx["opening"], tx["opening_date"], tx["in"], tx["in_app"], tx["out"],
+             tx["spent_acc"], tx["balance_idr"], tx["balance"])
+    for c, h in zip("ABCDEFGHIJ", heads):
+        g.text(f"{c}{r}", h, s_head_l if c == "A" else s_head)
+    g.heights[r] = 66
+    accounts = numbers["accounts"]
+    if not accounts:
+        r += 1
+        g.text(f"A{r}", tx["no_accounts"], s_app)
+    s_date = st.get(h="center", fmt='d mmm yyyy;;""')
+    pay_rows = "'CAPYCOURSE RECORDS'!${0}$6:${0}$1005"          # RECORDS salary payments U:Z (rows 6-1005)
+    for a in accounts:
+        r += 1
+        since = f"IF(N($D{r})=0,N({S}$AC$7),$D{r})"
+        g.text(f"A{r}", a["account"], s_label)
+        g.formula(f"B{r}", f'IFERROR(INDEX({S}$AZ$6:$AZ$25,MATCH($A{r},{S}$AV$6:$AV$25,0))&"","")', a["currency"],
+                  s_label, text=True)
+        g.formula(f"C{r}", f"IFERROR(N(INDEX({S}$BI$6:$BI$25,MATCH($A{r},{S}$BH$6:$BH$25,0))),0)",
+                  a["opening"] or 0, s_ntd if a["currency"] == "NTD" else s_money)
+        g.formula(f"D{r}", f"IFERROR(N(INDEX({S}$BJ$6:$BJ$25,MATCH($A{r},{S}$BH$6:$BH$25,0))),0)",
+                  serial(a["opening_date"]) if a["opening_date"] else 0, s_date)
+        g.formula(f"E{r}", f'SUMIFS({used("O")},{used("H")},$A{r},{used("T")},">="&MAX(1,{since}))'
+                           f'+SUMIFS({used("O")},{used("H")},$A{r},{used("T")},"✓",{used("A")},">="&{since})'
+                           f'+SUMIFS({used("O")},{used("H")},$A{r},{used("T")},0,{used("A")},">="&{since})',
+                  a["in_excel"], s_money)
+        g.num(f"F{r}", a["in_app"], s_money)
+        g.formula(f"G{r}", f'SUMIFS({pay_rows.format("X")},{pay_rows.format("Y")},$A{r},'
+                           f'{pay_rows.format("W")},">="&{since})', a["out"], s_money)
+        g.formula(f"H{r}", f'SUMIFS({xref("G")},{xref("E")},$A{r},{xref("A")},">="&{since})', a["spent"], s_money)
+        g.formula(f"I{r}", f'IF($B{r}="NTD",$C{r}*{S}$AC$16,$C{r})+E{r}+F{r}-G{r}-H{r}', a["balance_idr"], s_money_b)
+        g.formula(f"J{r}", f'IF($B{r}="NTD",IF(N({S}$AC$16)=0,0,I{r}/{S}$AC$16),I{r})', a["balance"],
+                  s_ntd if a["currency"] == "NTD" else s_money_b)
+    if accounts:
+        r += 1
+        first_acc, last_acc = r - len(accounts), r - 1
+        g.text(f"A{r}", tx["total_balance"], s_tot_l)
+        for c in "BCDEFGHJ":
+            g.blank(f"{c}{r}", s_tot_blank)
+        g.formula(f"I{r}", f"SUM(I{first_acc}:I{last_acc})", sum(a["balance_idr"] for a in accounts), s_tot_m)
+        # the balance at the end of each month (the BANK ACCOUNT sheet's month-end table): the same rule up to the
+        # month's last day; empty before the starting date and for months still to come
+        r += 2
+        g.text(f"A{r}", tx["month_end"], st.get(bold=True, fill="E7E6E6", h="left", wrap=True))
+        for m in range(1, 13):
+            g.text(f"{col(m + 1)}{r}", tx["months"][m - 1], s_head)
+        g.heights[r] = 30
+        ends = {x["account"]: x for x in (numbers.get("month_end") or {}).get("accounts", [])}
+        for i, a in enumerate(accounts):
+            ar = first_acc + i
+            r += 1
+            g.formula(f"A{r}", f"$A${ar}", a["account"], s_label, text=True)
+            me = ends.get(a["account"], {"balances": {}, "in_app": {}})
+            since = f"IF(N($D${ar})=0,N({S}$AC$7),$D${ar})"
+            for m in range(1, 13):
+                mm = f"{numbers['year']}-{m:02d}"
+                d = month_date(m)
+                end = f"EOMONTH({d},0)"
+                value = (f'IF($B${ar}="NTD",$C${ar}*{S}$AC$16,$C${ar})'
+                         f'+SUMIFS({used("O")},{used("H")},$A${ar},{used("T")},">="&MAX(1,{since}),{used("T")},"<="&{end})'
+                         f'+SUMIFS({used("O")},{used("H")},$A${ar},{used("T")},"✓",{used("A")},">="&{since},{used("A")},"<="&{end})'
+                         f'+SUMIFS({used("O")},{used("H")},$A${ar},{used("T")},0,{used("A")},">="&{since},{used("A")},"<="&{end})'
+                         f'+{me["in_app"].get(mm) or 0}'
+                         f'-SUMIFS({pay_rows.format("X")},{pay_rows.format("Y")},$A${ar},{pay_rows.format("W")},">="&{since},{pay_rows.format("W")},"<="&{end})'
+                         f'-SUMIFS({xref("G")},{xref("E")},$A${ar},{xref("A")},">="&{since},{xref("A")},"<="&{end})')
+                f = (f'IF(OR({d}>TODAY(),{end}<{since}),"",IF($B${ar}="NTD",IF(N({S}$AC$16)=0,0,({value})/{S}$AC$16),{value}))')
+                cached = me["balances"].get(mm)
+                style = s_ntd if a["currency"] == "NTD" else s_money
+                if cached is None:
+                    g.formula(f"{col(m + 1)}{r}", f, "", style, text=True)
+                else:
+                    g.formula(f"{col(m + 1)}{r}", f, cached, style)
+        r += 1
+        g.text(f"A{r}", tx["month_end_app"], s_app)
+
+    # 2. per month
+    r += 2
     band(r, tx["s_month"], s_section, 22)
     r += 1
     g.text(f"A{r}", tx["line"], s_head_l)
@@ -247,7 +335,6 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
     months = numbers["year_money"]["months"]
     ex = numbers.get("expenses") or {"spent": {mm: 0 for mm in months}, "net": {mm: table[mm]["kept"] for mm in months},
                                      "total": 0, "net_total": 0, "categories": []}
-    from .excel_expenses import ref as xref
     # the income statement first (revenue − tutor fees = gross profit − operating expenses = net income), then the
     # operating figures, like the app's Finance → Overview
     lines = ["billed", "pay", "bonus", "kept", "expenses", "net", "sub", "sessions", "tutors", "students",
@@ -306,7 +393,7 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
             g.formula(f"N{r}", f"SUM(B{r}:M{r})", total,
                       s_count if key in COUNTS else (s_tot_m if key == "net" else s_money_b))
 
-    # 2. per subject
+    # 3. per subject
     r += 2
     band(r, tx["s_subject"], s_section, 22)
     r += 1
@@ -331,7 +418,7 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
         g.formula(f"{letter}{r}", f"SUM({letter}{first_subject}:{letter}{r - 1})" if r > first_subject else "0",
                   cached, s_tot_m)
 
-    # 3. per student (the year)
+    # 4. per student (the year)
     r += 2
     band(r, tx["s_student"].format(year=year), s_section, 22)
     r += 1
@@ -353,48 +440,6 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
         cached = sum(p[k] for p in numbers["students"])
         g.formula(f"{c}{r}", f"SUM({c}{first_student}:{c}{r - 1})" if r > first_student else "0", cached,
                   s_tot_c if k == "sessions" else s_tot_m)
-
-    # 4. account balances: the opening balance (Setup BH:BJ) on its date + cash in after it (RECORDS O by H "paid
-    # into" and T "received"; ✓ / 0 = the lesson's date A) + what only the app knows − salaries paid (RECORDS U:Z) −
-    # operating expenses (CAPY EXPENSES) = the balance, in rupiah and in the account's currency (NTD × Setup AC16)
-    r += 2
-    band(r, tx["s_account"], s_section, 22)
-    r += 1
-    band(r, tx["accounts_note"], s_note, 30)
-    r += 1
-    heads = (tx["account"], tx["currency"], tx["opening"], tx["opening_date"], tx["in"], tx["in_app"], tx["out"],
-             tx["spent_acc"], tx["balance_idr"], tx["balance"])
-    for c, h in zip("ABCDEFGHIJ", heads):
-        g.text(f"{c}{r}", h, s_head_l if c == "A" else s_head)
-    g.heights[r] = 45
-    accounts = numbers["accounts"]
-    if not accounts:
-        r += 1
-        g.text(f"A{r}", tx["no_accounts"], s_app)
-    s_date = st.get(h="center", fmt='d mmm yyyy;;""')
-    s_amt = st.get(h="right", fmt='#,##0.##;-#,##0.##;"-"')
-    pay_rows = "'CAPYCOURSE RECORDS'!${0}$6:${0}$1005"          # RECORDS salary payments U:Z (rows 6-1005)
-    for a in accounts:
-        r += 1
-        since = f"IF(N($D{r})=0,N({S}$AC$7),$D{r})"
-        g.text(f"A{r}", a["account"], s_label)
-        g.formula(f"B{r}", f'IFERROR(INDEX({S}$AZ$6:$AZ$25,MATCH($A{r},{S}$AV$6:$AV$25,0))&"","")', a["currency"],
-                  s_label, text=True)
-        g.formula(f"C{r}", f"IFERROR(N(INDEX({S}$BI$6:$BI$25,MATCH($A{r},{S}$BH$6:$BH$25,0))),0)",
-                  a["opening"] or 0, s_amt)
-        g.formula(f"D{r}", f"IFERROR(N(INDEX({S}$BJ$6:$BJ$25,MATCH($A{r},{S}$BH$6:$BH$25,0))),0)",
-                  serial(a["opening_date"]) if a["opening_date"] else 0, s_date)
-        g.formula(f"E{r}", f'SUMIFS({used("O")},{used("H")},$A{r},{used("T")},">="&MAX(1,{since}))'
-                           f'+SUMIFS({used("O")},{used("H")},$A{r},{used("T")},"✓",{used("A")},">="&{since})'
-                           f'+SUMIFS({used("O")},{used("H")},$A{r},{used("T")},0,{used("A")},">="&{since})',
-                  a["in_excel"], s_money)
-        g.num(f"F{r}", a["in_app"], s_money)
-        g.formula(f"G{r}", f'SUMIFS({pay_rows.format("X")},{pay_rows.format("Y")},$A{r},'
-                           f'{pay_rows.format("W")},">="&{since})', a["out"], s_money)
-        g.formula(f"H{r}", f'SUMIFS({xref("G")},{xref("E")},$A{r},{xref("A")},">="&{since})', a["spent"], s_money)
-        g.formula(f"I{r}", f'IF($B{r}="NTD",$C{r}*{S}$AC$16,$C{r})+E{r}+F{r}-G{r}-H{r}', a["balance_idr"], s_money_b)
-        g.formula(f"J{r}", f'IF($B{r}="NTD",IF(N({S}$AC$16)=0,0,I{r}/{S}$AC$16),I{r})', a["balance"],
-                  s_ntd if a["currency"] == "NTD" else s_money_b)
 
     # 5. receivables (the app, on that day), with each lesson's age in days
     r += 2

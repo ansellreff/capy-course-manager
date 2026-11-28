@@ -116,15 +116,17 @@ def expenses():
 @bp.get("/money/cash")
 @login_required("admin")
 def cash():
-    """Cash received in the period (every payment, per account), balances per account (from the start date, like
-    RECORDS 125+), prepaid lessons and unpaid no-shows."""
+    """The bank balances (starting balance + deposits − withdrawals = current balance; each month's end balance of the
+    period's year), cash received in the period (every payment, per account), prepaid lessons and unpaid no-shows."""
     db = get_db()
     per, r = period(), rules(db)
     today = today_of(g.tz)
     pm = period_money(db, r, per["value"], today)
+    from .money_overview import month_end_balances
     return render_template("finance_cash.html", pm=pm, got=received_in(db, r, per["value"]),
                            ahead=prepaid(db, r, per["value"], today), accounts=per_account(db, r),
-                           **head(db, r, "cash", per))
+                           month_end=month_end_balances(db, r, str(per["year"]), today), month_name=month_name,
+                           this_month=today.isoformat()[:7], **head(db, r, "cash", per))
 
 
 # ---------------------------------------------------------------- the addresses of 0.8-0.10 (no link breaks)

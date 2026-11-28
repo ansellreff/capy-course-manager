@@ -347,8 +347,8 @@ def app_data(db, practice: bool = False) -> dict:
         f"AND {real('u')} AND {real('tu')} ORDER BY l.start_utc")
     # A lesson whose price the Excel cannot look up the usual way gets its price written in the row (the typed price
     # column, "blank = usual"), found when the copy was checked in Excel (27 Nov 2026): a substitute's lesson (Excel
-    # looks for the substitute + student course, which does not exist) and an NTD-priced course paid into a rupiah
-    # account (Excel takes NTD from the account paid into). In rupiah, or in NTD when paid into the NTD account.
+    # looks for the substitute + student course, which does not exist). Since 0.13 an NTD course needs nothing: the
+    # Excel converts it by the student's currency (Setup AA). The price is in the course's currency.
     from .money import current_rate
     from .tutor_pay import Rules
     rules = Rules.from_db(db, current_rate(db, fetch=False)["idr_per_ntd"])
@@ -358,10 +358,10 @@ def app_data(db, practice: bool = False) -> dict:
         into_ntd = paid and rules.is_ntd(les.get("paid_into"))
         sub = bool(les["course_tutor_id"]) and les["tutor_id"] != les["course_tutor_id"]
         ntd_course = currency.get(les["student_id"]) == "NTD"
-        if les["price"] is None and (sub or (ntd_course and not into_ntd)):
+        if les["price"] is None and sub:
             idr_price = rules.lesson(les)["price"]
-            if idr_price is not None:
-                les["excel_price"] = (round(idr_price / rules.rate, 2) if into_ntd and rules.rate else idr_price)
+            if idr_price is not None:                    # in the course's currency: the Excel converts it (AA)
+                les["excel_price"] = (round(idr_price / rules.rate, 2) if ntd_course and rules.rate else idr_price)
     hours = db.all("SELECT h.*, u.name AS tutor_name FROM teaching_hours h JOIN tutors t ON t.id = h.tutor_id "
                    f"JOIN users u ON u.id = t.user_id WHERE COALESCE(h.removed, 0) = 0 AND {real('u')} "
                    "ORDER BY u.name, h.weekday, h.start_time, h.id")
@@ -434,7 +434,41 @@ def teacher_cells(t: dict) -> dict:
 def student_cells(c: dict) -> dict:
     active = {"stopped": "No", "break": "Break"}.get(c["status"], "Yes")
     return {"P": c["name"], "Q": c["tutor_name"], "R": c["class_type"], "S": c["price"], "T": c["admin_fee"],
-            "U": active, "V": c["subject"], "W": c["note"]}
+            "U": active, "V": c["subject"], "W": c["note"], "AA": c.get("price_currency") or "IDR"}
+
+
+# 0.13 (owner, 28 Nov 2026): a student course's currency, typed in Setup AA (a dropdown IDR / NTD): the price (S) and
+# admin fee (T) are in it. RECORDS M (price used) and N (admin fee) and the slip's "(NTD)" lines follow it; an empty
+# AA keeps the old rule (NTD when the lesson was paid into the NTD account, Setup AC17).
+CURRENCY_HEAD = "Currency of S and T (IDR / NTD)"
+CURRENCY_VALIDATION = ('<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" '
+                       'errorTitle="Currency" error="Choose IDR or NTD." promptTitle="Currency" '
+                       'prompt="IDR or NTD: the currency of this student&apos;s price (S) and admin fee (T)." '
+                       'sqref="AA6:AA505"><formula1>"IDR,NTD"</formula1></dataValidation>')
+_R, _S = "'CAPYCOURSE RECORDS'!", "'CAPYCOURSE SETUP'!"
+NTD_RULE = re.compile(r"IF\(\((?P<h>'CAPYCOURSE RECORDS'!\$H\$6:(?:INDEX\('CAPYCOURSE RECORDS'!\$H\$6:\$H\$\d+,"
+                      r"'CAPYCOURSE SETUP'!\$AC\$12\)|\$H\$\d+))='CAPYCOURSE SETUP'!\$AC\$17\)\*"
+                      r"\('CAPYCOURSE SETUP'!\$AC\$17&lt;&gt;\"\"\)\*ISNUMBER\('CAPYCOURSE SETUP'!\$AC\$16\),"
+                      r"'CAPYCOURSE SETUP'!\$AC\$16,1\)")
+
+
+def _currency_rule(m: re.Match) -> str:
+    h = m.group("h")
+    c, b = h.replace("$H$", "$C$"), h.replace("$H$", "$B$")
+    return (f"IF(ISNUMBER({_S}$AC$16)*_xlfn.LET(_xlpm.cu,_xlfn.XLOOKUP({c}&amp;\"|\"&amp;{b},"
+            f"{_S}$P$6:$P$505&amp;\"|\"&amp;{_S}$Q$6:$Q$505,{_S}$AA$6:$AA$505&amp;\"\",\"\"),"
+            f"IF(_xlpm.cu=\"NTD\",1,IF(_xlpm.cu=\"IDR\",0,({h}={_S}$AC$17)*({_S}$AC$17&lt;&gt;\"\")))),"
+            f"{_S}$AC$16,1)")
+
+
+def currency_formulas(xml: str) -> tuple[str, int]:
+    """The NTD rule in RECORDS M / N and the slip, with the student's currency first (Setup AA). -> (xml, changed)."""
+    return NTD_RULE.subn(_currency_rule, xml)
+
+
+def follows_currency(xml: str) -> int:
+    """How many formulas already use the students' currency (Setup AA)."""
+    return xml.count(f"{_S}$AA$6:$AA$505")
 
 
 def lesson_cells(les: dict) -> dict:
@@ -615,7 +649,7 @@ def read_typed(path: str) -> dict:
                 range(r1, r2 + 1), ws.iter_rows(min_row=r1, max_row=r2, min_col=c1, max_col=c2, values_only=True))}
             return {r: out.get(r, [None] * (c2 - c1 + 1)) for r in range(r1, r2 + 1)}
         teachers = grid(6, 55, 1, 10)                   # A..J
-        students = grid(6, 505, 16, 23)                 # P..W
+        students = grid(6, 505, 16, 27)                 # P..W typed, X..Z automatic, AA currency (0.13)
         rates = grid(6, 25, 37, 40)                     # AK..AN
         pairs = grid(6, 255, 43, 44)                    # AQ..AR
         settings = {r: v[0] for r, v in grid(6, 26, 29, 29).items()}        # AC6..AC26
@@ -779,7 +813,7 @@ def export(db, source: str, out: str, practice: bool = False) -> dict:
             for col, wanted in student_cells(c).items():
                 current = cur["students"][r][col_number(col) - col_number("P")]
                 if not same(col, current, wanted):
-                    setup.set(f"{col}{r}", wanted)
+                    setup.set(f"{col}{r}", wanted, style=setup.style_of(f"W{r}") if col == "AA" else None)
                     report["student_cells"] += 1
         # Course rates AK:AN
         rows = {(norm(v[0]).lower(), norm(v[1]).lower()): r for r, v in cur["rates"].items() if norm(v[0])}
@@ -880,6 +914,18 @@ def export(db, source: str, out: str, practice: bool = False) -> dict:
         # E1: "Break" in the students' Active dropdown (U6:U505)
         setup.tail = re.sub(r'(<dataValidation [^>]*sqref="U6:U505"[^>]*>\s*<formula1>)"Yes,No"(</formula1>)',
                             r'\1"Yes,No,Break"\2', setup.tail, count=1)        # the dropdowns follow the cells
+        # 0.13: the students' currency AA (typed header like the others, a dropdown IDR / NTD)
+        setup.set("AA5", CURRENCY_HEAD, style=setup.style_of("W5"))
+        if 'sqref="AA6:AA505"' not in setup.tail:
+            if "<dataValidations" in setup.tail:
+                setup.tail = re.sub(r'<dataValidations count="(\d+)">',
+                                    lambda m: f'<dataValidations count="{int(m.group(1)) + 1}">' + CURRENCY_VALIDATION,
+                                    setup.tail, count=1)
+            else:
+                at = setup.tail.find("<pageMargins")
+                at = at if at >= 0 else setup.tail.find("</worksheet>")
+                setup.tail = setup.tail[:at] + f'<dataValidations count="1">{CURRENCY_VALIDATION}</dataValidations>' + \
+                    setup.tail[at:]
 
         # Lessons: Present lessons into their tutor's area, never twice
         areas = list(cur["areas"])
@@ -1052,6 +1098,24 @@ def export(db, source: str, out: str, practice: bool = False) -> dict:
             changed[paths[RECORDS]] = records.xml().encode("utf-8")
         if slip is not None and slip.changed:
             changed[paths[SLIP]] = slip.xml().encode("utf-8")
+        # 0.13 (owner, 28 Nov 2026): RECORDS M / N and the slip follow the students' currency (Setup AA)
+        report["currency_formulas"] = 0
+        for sheet in (RECORDS, SLIP):
+            if sheet in paths:
+                xml = changed.get(paths[sheet], z.read(paths[sheet])).decode("utf-8")
+                xml, n = currency_formulas(xml)
+                if n:
+                    changed[paths[sheet]] = xml.encode("utf-8")
+                    report["currency_formulas"] += n
+        # 0.13 (owner, 28 Nov 2026): the WORKFLOW sheet explains the newer sheets and the steps with the app too
+        from . import excel_workflow as xw
+        if xw.SHEET in paths:
+            made = xw.build(z.read(paths[xw.SHEET]).decode("utf-8"), shared_strings(z))
+            if made:
+                changed[paths[xw.SHEET]] = made[0].encode("utf-8")
+                report["workflow"] = f"{xw.SHEET}: {made[1]} lines from the app"
+            else:
+                report["warnings"].append(f"{xw.SHEET}: not in the expected layout (no ALUR KERJA): left as it is")
         os.makedirs(os.path.dirname(out), exist_ok=True)
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
             for info in z.infolist():
@@ -1199,7 +1263,9 @@ def verify(db, export_path: str, source_path: str, practice: bool = False) -> li
     problems = []
     with zipfile.ZipFile(source_path) as src, zipfile.ZipFile(export_path) as exp:
         paths = sheet_paths(src)
-        allowed = MODIFIED_PARTS | {paths[SETUP], paths[LESSONS]} | {paths[s] for s in (RECORDS, SLIP) if s in paths}
+        from . import excel_workflow as xw
+        allowed = MODIFIED_PARTS | {paths[SETUP], paths[LESSONS]} | {paths[s] for s in (RECORDS, SLIP, xw.SHEET)
+                                                                      if s in paths}
         if SLIP in paths:                                # the slip's look and logo (0.6): styles, its drawing
             from . import excel_slip as xs
             allowed.add("xl/styles.xml")
@@ -1236,11 +1302,15 @@ def verify(db, export_path: str, source_path: str, practice: bool = False) -> li
                 problems.append(f"a changed part is not readable: {name}")
             except KeyError:
                 problems.append(f"a part is missing: {name}")
+        if xw.SHEET in paths and xw.build(src.read(paths[xw.SHEET]).decode("utf-8"), shared_strings(src)):
+            problems += xw.check(exp.read(sheet_paths(exp)[xw.SHEET]).decode("utf-8"), shared_strings(exp),
+                                 src.read(paths[xw.SHEET]).decode("utf-8"), shared_strings(src))
         for sheet in (SETUP, LESSONS, RECORDS):
             if sheet not in paths:
                 continue
             a, b = src.read(paths[sheet]).decode("utf-8"), exp.read(paths[sheet]).decode("utf-8")
-            if dropdown_count(a) != dropdown_count(b):
+            extra = 1 if sheet == SETUP and 'sqref="AA6:AA505"' not in a else 0       # 0.13: the currency dropdown
+            if dropdown_count(a) + extra != dropdown_count(b):
                 problems.append(f"{sheet}: dropdowns {dropdown_count(a)} -> {dropdown_count(b)}")
             if sheet == SETUP and formula_count(a) != formula_count(b):
                 problems.append(f"{sheet}: formulas {formula_count(a)} -> {formula_count(b)}")
@@ -1259,6 +1329,15 @@ def verify(db, export_path: str, source_path: str, practice: bool = False) -> li
             problems += check_reports_sheet(exp, reports_part, db, str(year_now), practice)
             problems += check_expenses_sheet(exp, expenses_part, db, str(year_now), practice)
         setup_xml = exp.read(paths[SETUP]).decode("utf-8")
+        if 'sqref="AA6:AA505"' not in setup_xml:
+            problems.append("Setup AA: the students' currency dropdown is missing")
+        for sheet in (RECORDS, SLIP):                    # 0.13: every NTD rule follows the students' currency
+            if sheet in paths:
+                before_n = len(NTD_RULE.findall(src.read(paths[sheet]).decode("utf-8"))) + \
+                    follows_currency(src.read(paths[sheet]).decode("utf-8"))
+                after = exp.read(paths[sheet]).decode("utf-8")
+                if NTD_RULE.search(after) or follows_currency(after) != before_n:
+                    problems.append(f"{sheet}: not every NTD formula follows the students' currency (Setup AA)")
         if '"Yes,No"' in re.findall(r'<dataValidation [^>]*sqref="U6:U505"[^>]*>\s*<formula1>([^<]*)', setup_xml)[:1]:
             problems.append("students' Active dropdown has no Break (E1)")
     # typed values = the app

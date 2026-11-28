@@ -14,7 +14,8 @@ One at a time; after each one the owner reviews before the next starts.
 | 8 | [Running the school](M08_RUNNING_THE_SCHOOL.md): operating expenses and net income (typed sheet CAPY EXPENSES, CAPY BILLED MONEY part 8); teaching hours, free slots and each tutor's weekly load (Setup BB:BF, AC26) | 0.10 | Done (owner, 27 Nov 2026) |
 | 9 | [Monthly student report](M09_MONTHLY_REPORT.md): one A4 page per student and month (attendance, lessons, payments), print / PDF, shared by WhatsApp; Students → Monthly reports; CAPY LESSON REPORTS per student per month | 0.11 | Done (owner, 28 Nov 2026) |
 | 10 | [Learning](M10_LEARNING.md): per student course a syllabus (own list, copy from another student, done from the lesson reports), materials (links only), tasks (hand in, score 0-100); monthly report and CAPY LESSON REPORTS parts | 0.12 | Built, waiting for the owner's check |
-| 11 | Google: Google sign-in, Google Calendar (after going online) | — | Planned |
+| 11 | [Bank balances, the students' currency, the WORKFLOW sheet](M11_BALANCES_AND_CURRENCY.md): bank balances first in Finance and CAPY FINANCE (starting balance, deposits, withdrawals, current balance, month-end balances), the students' currency (Setup AA, dropdown; RECORDS and the slip follow it), the WORKFLOW sheet | 0.13 | Built, waiting for the owner's check |
+| — | Google: Google sign-in, Google Calendar (after going online; was milestone 11) | — | Backlog (owner, 28 Nov 2026) |
 | — | Sign-up form for new students (N4): a public page, accept / decline | — | Backlog (owner, 28 Nov 2026) |
 | — | Going online | 1.0 | On hold (owner) |
 | — | Joining the CapyCourse Excel file and the control panel, with duplicate prevention | — | Later (owner, Q11; in Financial Plan Automation) |

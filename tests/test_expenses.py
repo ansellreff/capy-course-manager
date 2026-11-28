@@ -110,8 +110,10 @@ def test_expenses_and_net_income_reach_the_one_excel_copy_and_come_back(admin, a
     net_row = labels.index("Net income IDR (gross profit − operating expenses)") + 1
     assert "Teaching materials" in labels                               # part 6, per category
     assert str(money.cell(net_row, 2).value).startswith("=")         # a formula: kept − expenses
-    account_head = labels.index("Account") + 1                        # part 4: the account balances
-    assert money.cell(account_head, 9).value == "Balance IDR" and money.cell(account_head, 3).value.startswith("Opening")
+    account_head = labels.index("Account") + 1                        # part 1: the account balances
+    assert money.cell(account_head, 9).value == "Current balance IDR"
+    assert money.cell(account_head, 3).value.startswith("Starting balance")
+    assert labels.index("1 · ACCOUNT BALANCES (starting balance + total deposits − total withdrawals = current balance)") == 3
     setup = wb["CAPYCOURSE SETUP"]
     assert setup["AB26"].value == "Healthy hours per week" and setup["AC26"].value == 30
     with app.app_context():                                         # the check, and a copy of a copy

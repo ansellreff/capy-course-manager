@@ -24,6 +24,8 @@ Close the black window to stop it.
 | `VERSION_LOG.md` | **You and the app's users** | **The version log**: every version, its date and what changed, in plain words. The app shows it under *What's new* |
 | `README.md` | You | This page: how to start, what every file is for |
 | `PROJECT_PLAN.md` | You and Claude | Where the project stands, its rules, how to run it |
+| `docs/PROJECT_SUMMARY.md` | **You, and whoever continues after the migration** | Everything built so far, function by function with its rules, the Excel copy sheet by sheet, the 0.13 currency change, how it is built, the owner's rules, the whole backlog and what is left to do |
+| `docs/FINANCE_TERMS.md` | You and Claude | The finance words (old → new) and where each Finance / CAPY FINANCE line comes from, for the later move into the Financial Management Excel |
 | `docs/BRIEF.md` | You and Claude | The one-page brief you approved: goal, users, must-haves, out of scope |
 | `docs/milestones/` | You and Claude | One file per milestone (`M01_…`, `M02_…`: what was built, your checklist) + the overview table in `MILESTONES.md` |
 | `docs/DECISIONS.md` | You and Claude | Every important choice and why, so later sessions don't undo it |
