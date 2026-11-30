@@ -37,7 +37,7 @@ def tutor_courses(db) -> dict:
 def students_query(db, where="1 = 1", *args) -> list[dict]:
     """Courses (one row per person + tutor, like the Excel's Students list), with the person's details and the
     automatic price / admin fee / tutor's fee (`terms`)."""
-    rows = db.all("SELECT s.*, u.name, u.code, u.email, u.phone, u.level, u.address, u.birth_date, "
+    rows = db.all("SELECT s.*, u.name, u.code, u.email, u.phone, u.level, u.address, u.birth_date, u.full_name, u.line_id, "
                   "tu.name AS tutor_name, t.admin_fee_free "
                   "FROM students s JOIN users u ON u.id = s.user_id "
                   "LEFT JOIN tutors t ON t.id = s.tutor_id LEFT JOIN users tu ON tu.id = t.user_id "
@@ -60,7 +60,9 @@ def person_status(courses: list[dict]) -> str:
 
 def people_query(db, where="1 = 1", *args) -> list[dict]:
     """Students (one account each, also used by the parents), each with their courses."""
-    people = db.all(f"SELECT * FROM users u WHERE u.role = 'student' AND {where} ORDER BY u.name", *args)
+    # 0.15: a person whose courses were all joined into another (same full name) is not listed; kept, with a note
+    people = db.all(f"SELECT * FROM users u WHERE u.role = 'student' AND {where} AND NOT (COALESCE(u.active, 1) = 0 "
+                    "AND COALESCE(u.note, '') LIKE '%[joined into student #%') ORDER BY u.name", *args)
     courses = {}
     for c in students_query(db):
         courses.setdefault(c["user_id"], []).append(c)
@@ -179,10 +181,11 @@ def students():
     q = request.args.get("q", "").strip().lower()[:60]
     if g.user["role"] == "admin":
         rows = people_query(db)
-        match = lambda r: q in r["name"].lower() or any(q in (c["tutor_name"] or "").lower() for c in r["courses"])
+        match = lambda r: q in r["name"].lower() or q in (r.get("full_name") or "").lower() or \
+            any(q in (c["tutor_name"] or "").lower() or q in (c.get("nickname") or "").lower() for c in r["courses"])
     else:
         rows = students_query(db, "s.tutor_id = ?", my_tutor_id(db))
-        match = lambda r: q in r["name"].lower()
+        match = lambda r: q in r["name"].lower() or q in (r.get("full_name") or "").lower()
     counts = {s: sum(r["status"] == s for r in rows) for s in STATUSES}
     counts["all"] = len(rows)
     if status in STATUSES:

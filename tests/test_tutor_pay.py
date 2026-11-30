@@ -218,3 +218,44 @@ def test_bonus_and_salary_payment_reach_the_excel_copy_once(admin, app, tmp_path
     page = post(admin, "/data/import", {"workbook": (open(second, "rb"), "copy.xlsx")},
                 content_type="multipart/form-data")
     assert b"were written by the app itself" in page.data                    # read again: skipped, not doubled
+
+
+def with_slip_number_column() -> bytes:
+    """The made-up workbook with RECORDS' "Slip number" column right after Paid from (owner, 30 Nov 2026): Note and
+    the automatic columns one place to the right (into the empty separator AF), the summary (AG) where it was."""
+    wb = load_workbook(BytesIO(workbook()))
+    rs = wb["CAPYCOURSE RECORDS"]
+    rs.move_range("Z1:AE1005", cols=1, translate=True)
+    rs["Z5"] = "Slip number (automatic)"
+    rs["Z6"] = '=IF(U6="","","CC-2026-10-"&UPPER(U6))'
+    rs["AA5"], rs["AF5"], rs["AA6"] = "Note", "Entered by", "first transfer"
+    out = BytesIO()
+    wb.save(out)                                                             # a made-up test workbook only
+    return out.getvalue()
+
+
+def test_salary_payments_with_the_slip_number_column(admin, app, tmp_path):
+    page = import_bytes(admin, with_slip_number_column())
+    assert b"the same as your Excel" in page.data
+    with app.app_context():
+        db = get_db()
+        assert db.value("SELECT COUNT(*) FROM salary_payments WHERE source = 'excel'") == 1
+        assert db.value("SELECT note FROM salary_payments WHERE source = 'excel'") == "first transfer"  # Note from AA
+        tina = db.value("SELECT t.id FROM tutors t JOIN users u ON u.id = t.user_id WHERE u.name = 'Tina'")
+    add(admin, "salary", {"tutor_id": str(tina), "month": "2026-10", "paid_on": "2026-10-31", "amount": "100000",
+                          "paid_from": "", "note": "second transfer"})
+    with app.app_context():
+        db = get_db()
+        src_dir = os.path.join(app.config["EXCEL_DIR"], "source")
+        source = os.path.join(src_dir, sorted(os.listdir(src_dir))[-1])
+        first, second = str(tmp_path / "first.xlsx"), str(tmp_path / "second.xlsx")
+        assert export(db, source, first)["salary_added"] == 1
+        assert verify(db, first, source) == []
+        assert export(db, first, second)["salary_added"] == 0              # a copy of a copy: not twice
+        assert verify(db, second, first) == []
+    rs = load_workbook(first)["CAPYCOURSE RECORDS"]
+    assert rs["U7"].value == "Tina" and rs["AA7"].value == "second transfer"          # Note in AA
+    assert rs["AF7"].value.startswith("App · Owner · salary #")                        # Entered by in AF
+    assert rs["Z6"].value.startswith("=IF(") and rs["Z7"].value is None                # the slip column untouched
+    again = import_bytes(admin, open(first, "rb").read())
+    assert b"were written by the app itself" in again.data                             # read again: not doubled

@@ -106,7 +106,7 @@
   "field.name": "Nama",
   "field.slip_name": "Nama di slip gaji",
   "field.email": "E-mail",
-  "field.phone": "Telepon / WhatsApp",
+  "field.phone": "Nomor WhatsApp",
   "field.courses": "Kursus",
   "field.active": "Aktif",
   "field.admin_fee_free": "Bebas biaya admin",
@@ -1411,5 +1411,13 @@
   "log.no_exports": "Belum ada salinan: pakai Unduh Excel terbaru di atas.",
   "log.no_imports": "Belum ada impor.",
   "entity.export_file": "salinan Excel ekspor",
-  "entity.import_file": "workbook impor"
+  "entity.import_file": "workbook impor",
+  "field.full_name": "Nama lengkap",
+  "field.line_id": "ID LINE",
+  "field.nickname": "Nama panggilan di tutor ini",
+  "help.student_nickname": "Nama pendek (panggilan), mis. Budi.",
+  "help.full_name": "mis. Budi Santoso. Les dicatat dengan nama lengkap di Excel (Setup Q).",
+  "help.whatsapp": "mis. 0812 3456 7890 atau +886 912 345 678 (Excel Setup R).",
+  "help.line_id": "ID aplikasi LINE, mis. budi.s (Excel Setup S).",
+  "help.course_nickname": "Hanya bila tutor ini memakai nama panggilan lain dari nama siswa (Excel Setup P). Kosong = nama siswa."
 }

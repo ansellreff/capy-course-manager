@@ -184,7 +184,10 @@ class Student:
     key, list_endpoint = "student", "main.students"
 
     def fields(self, db):
-        return [Field("name", required=True), Field("level"), Field("phone"),
+        # 0.15 (owner, 29 Nov 2026): the full name (how lessons are recorded in the Excel), the WhatsApp number
+        # (phone) and the LINE ID; Excel Setup Q:S. The name stays the short name (nickname).
+        return [Field("name", required=True, help="help.student_nickname"), Field("full_name", help="help.full_name"),
+                Field("level"), Field("phone", help="help.whatsapp"), Field("line_id", help="help.line_id"),
                 Field("email", "email"), Field("address"), Field("birth_date", "date"), Field("note", "textarea")]
 
     def load(self, db, row_id):
@@ -229,7 +232,7 @@ class Course:
                 Field("price", "money", currency_field="price_currency", help="help.price_blank"),
                 Field("admin_fee", "money", currency_field="price_currency", help="help.admin_fee_blank"),
                 Field("status", "select", required=True, options=status), Field("start_date", "date"),
-                Field("note", "textarea")]
+                Field("nickname", help="help.course_nickname"), Field("note", "textarea")]
 
     def load(self, db, row_id):
         r = db.one("SELECT * FROM students WHERE id = ?", row_id)

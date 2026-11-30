@@ -1,4 +1,4 @@
-# Capy Course Manager: what has been built so far (version 0.14)
+# Capy Course Manager: what has been built so far (version 0.15)
 
 **Date:** 28 Nov 2026 · **For:** the owner, and whoever continues this project after it is migrated.
 **Status:** everything runs on the owner's PC (`start.bat` → http://127.0.0.1:5055). Nothing is online: no hosting,
@@ -108,8 +108,12 @@ picture of what is connected is in part 3.2).
 
 - **What it does:**
   - **The list:** every student (person) with their courses: subject · class type · tutor, an **NTD** badge when the
-    course is paid in NT dollars, and a badge for a course on break or stopped.
-  - **Chips and search:** All / Active / On break / Stopped, and a search box (student or tutor).
+    course is paid in NT dollars, and a badge for a course on break or stopped; the **full name** under the nickname
+    (0.15).
+  - **Chips and search:** All / Active / On break / Stopped, and a search box (nickname, full name or tutor).
+  - **Names and contact (0.15):** nickname, **full name**, **WhatsApp number**, **LINE ID** (Edit student); a course
+    may have its own *Nickname with this tutor* (Edit course). **One full name = one student:** the same full name on
+    two Excel rows is one child with two courses; the same nickname with two full names is two children.
   - **The tab Monthly reports** (A15).
   - **A student's page:** every course with its price per session (own price or course rate), admin fee, tutor's fee
     (worked out), **currency** (IDR / NTD, "the price and admin fee are in this currency"), status, start date, note,
@@ -125,7 +129,9 @@ picture of what is connected is in part 3.2).
   - empty subject = the tutor's course (when the tutor has one); empty price = the course rate; empty admin fee = the
     rule in A5;
   - the currency is the currency of the course's own price and admin fee (e.g. a group class in Taiwan pays in NTD).
-- **In the Excel:** Setup P:W (one row per course) and **AA** (the currency, a dropdown); both ways (part 3.2).
+- **In the Excel:** Setup P (nickname), **Q:S** (full name, WA number, LINE ID; the owner's columns since 0.15), then
+  the course columns three places further right (teacher T … currency **AD**, a dropdown); both ways (part 3.2). The
+  lesson rows and RECORDS use the full name (part 2.3).
 
 #### A3. Several courses, switching tutor, substitutes (guide part 14)
 
@@ -745,6 +751,8 @@ The owner's CapyCourse workbook (in OneDrive). The app received a downloaded cop
 | Sheet | What it holds | Typed by the owner | Worked out by the Excel |
 |---|---|---|---|
 | **CAPYCOURSE SETUP** | The master lists and settings | **Teachers** A:J (rows 6–55): short name, slip name, active, admin fee free, bank, account number, holder, started on, note. **Teacher courses** AQ:AR. **Students** P:W (rows 6–505): student, teacher, class type, price per session (S), admin fee (T), active, subject, note. **Course rates** AK:AN. **Settings** AC6 default admin fee, AC7 start date, AC8 school name, AC9 slip footer, AC10 signed by, AC17 the NTD account | C teacher's courses, X teacher's fee (S − T), Y sessions this year, Z students' payments this year, AO rate's teacher fee, AC11 year (from YEAR), AC12–AC15 rows used, **AC16 the NTD rate** (from BANK ACCOUNT), AF the Capycourse accounts |
+| **Since 29 Nov 2026 (the owner's change)** | Three columns inserted after Setup P: **Q Full name, R WA Number, S LINE ID**. Every Setup column right of P is now three places further right (teacher T, price V, admin fee W, currency AD, settings AF6–AF26 …). The letters in this table are the old ones; the app finds the columns by their header in row 5 | Q:S | — |
+| **Since 30 Nov 2026 (the owner's request)** | RECORDS' SALARY PAYMENTS: **Z Slip number (automatic)** after Y Paid from; Note → AA, Month / Salary / Paid for / Still to pay (automatic) → AB:AE, Entered by → AF; the summary stays at AG | — | Z (like SLIP B5: CC-year-month-TEACHER) |
 | **CAPYCOURSE LESSONS** | One area per teacher, 30 areas side by side | Row 1 the teacher; per row: date, student, kind (Lesson / Bonus / Correction), sessions (blank = 1), price (blank = usual), teacher's pay (only when different), paid into, note, Received ✓, Received on | rows used, teacher's pay, check (red when wrong), Entered by |
 | **CAPYCOURSE RECORDS** | Everything worked out | **Salary payments** U:Z: teacher, month, paid on, amount, paid from, note | Rows A:T: every lesson of every area stacked (month, subject, sessions used, price used **M**, admin fee **N**, student paid **O**, teacher's pay **P**, CapyCourse keeps **Q**, received **T**); the summary per month (rows 114–122); money per account (rows 124–130); the teachers' salary per month (AG:AS); the history |
 | **CAPYCOURSE SLIP** | The salary slip | H3 the teacher, H4 the month | everything else |
@@ -770,6 +778,8 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
 |---|---|---|
 | Setup A:J, AQ:AR, P:W, AK:AN | the app's tutors, tutor courses, students and courses, course rates (new ones in free rows) | 0.4 |
 | **Setup AA "Currency of S and T (IDR / NTD)"** | each student course's currency, **with a dropdown** IDR / NTD | **0.13** |
+| **Setup Q:S** (the owner's columns) | each student's full name, WhatsApp number and LINE ID from the app (an empty app value leaves the cell as it is) | **0.15** |
+| **LESSONS student cells, RECORDS, SLIP, Setup SUMIFS, the student dropdowns** | the **full name** instead of the nickname: old lesson rows converted in the copy; "Full name (nickname)" when one full name has two courses with the same teacher; the formulas look students up by that written name (the same rule as `capy/student_names.py`). Only when Setup has the Full name column | **0.15** |
 | Setup AC18–AC26 | AC18 English slip footer, AC19 / AC20 slip titles, AC21 tagline, AC22 contact line, AC23–AC25 the payment rule and reminders, AC26 healthy hours per week | 0.6–0.10 |
 | Setup U6:U505 dropdown | "Break" added to Yes / No | 0.4 |
 | Setup AV:AZ | payment accounts (account, bank, number, holder, currency) | 0.8 |
@@ -837,7 +847,9 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
 |---|---|---|---|---|
 | Tutors (name, slip name, active, admin fee free, bank, number, holder, started on, note) | ✓ | Setup A:J | ✓ | ✓ |
 | Tutor courses | ✓ | Setup AQ:AR | ✓ | ✓ |
-| Students and courses (teacher, class type, price, admin fee, active, subject, note) | ✓ | Setup P:W | ✓ | ✓ |
+| Students and courses (teacher, class type, price, admin fee, active, subject, note) | ✓ | Setup P and T:Z (P:W before 0.15) | ✓ | ✓ (one full name = one student; joins and splits shown in the import note) |
+| **A student's full name, WhatsApp number, LINE ID** (0.15) | ✓ (Edit student) | **Setup Q, R, S** | ✓ | ✓ (an empty cell keeps the app's value) |
+| **How a lesson names its student** (0.15) | — (worked out: the full name, "Full name (nickname)" for two courses with one teacher) | LESSONS student cells | ✓ (old rows converted) | ✓ (matched by that written name) |
 | **A course's currency (IDR / NTD)** | ✓ (the course) | **Setup AA (dropdown)** | ✓ | ✓ (empty = guessed from the lessons paid into NTD) |
 | Course rates | ✓ | Setup AK:AN | ✓ | ✓ |
 | School settings (default admin fee, start date, school name, slip footers, signed by, titles, tagline, contact, payment rule, reminders, healthy hours) | ✓ | Setup AC6–AC10, AC18–AC26 | ✓ | ✓ |
@@ -920,7 +932,8 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
 - **To change it later:** in the app, the student → Edit course → Currency. Or in the Excel, Setup AA → the dropdown,
   then import that copy.
 
-## 3.6 The practice copy
+## 3.6 The practice 
+
 
 Data → *Include the practice data* → Download gives `excel/exports/practice/…_practice.xlsx`, marked **PRACTICE
 COPY**, with the made-up data in every sheet, to try how the sheets work together. The real copy (and
@@ -1007,6 +1020,7 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
 | 0.12 | 28 Nov 2026 | Learning: syllabus, materials, tasks |
 | 0.13 | 28 Nov 2026 | Bank balances first (app and CAPY FINANCE part 1, month-end balances), each student's currency (Setup AA), the WORKFLOW sheet |
 | 0.14 | 28 Nov 2026 | Import note and import log, export note (sheet WORKFLOW_CHANGE NOTE) and export log; every imported workbook and every copy kept until deleted |
+| 0.15 | 29–30 Nov 2026 | Full name, WhatsApp, LINE ID (Setup Q:S, both ways); Setup columns found by header; one full name = one student (joins / splits in the import note); lessons and RECORDS by full name; RECORDS Z Slip number |
 
 Every version in detail: `VERSION_LOG.md` (also in the app under *What's new*). Milestones: `docs/milestones/`.
 Problems and how they were handled: `docs/ISSUES.md`. Choices and why: `docs/DECISIONS.md`.
@@ -1034,11 +1048,15 @@ separate for parents.
 1. **Type the starting balance of each bank account:** Settings → Payment accounts → Edit → the balance the bank
    shows and its date → Preview → Save. None of the three accounts has one yet, so Finance counts from 0 on the start
    date and warns about it.
-2. **Check versions 0.12, 0.13 and 0.14** with the lists in `docs/milestones/M10_LEARNING.md`,
-   `docs/milestones/M11_BALANCES_AND_CURRENCY.md` and `docs/milestones/M12_CHANGE_NOTES_AND_LOGS.md`. Milestones 1–3 are still marked "built, waiting for review" in
+2. **Check versions 0.12 to 0.15** with the lists in `docs/milestones/M10_LEARNING.md`,
+   `docs/milestones/M11_BALANCES_AND_CURRENCY.md`, `docs/milestones/M12_CHANGE_NOTES_AND_LOGS.md` and
+   `docs/milestones/M13_FULL_NAMES.md`. Milestones 1–3 are still marked "built, waiting for review" in
    `docs/milestones/MILESTONES.md`.
-3. **Upload to GitHub when ready:** `docs/GITHUB_SIGNIN_EXPLAINED.md` part 4 (about 1 minute, no token):
+3. **Full names (0.15):** fill in the missing full names, WhatsApp numbers and LINE IDs (in the app or in Setup Q:S),
+   and check the Setup rows the build pointed out (same nickname with different full names; the same full name twice
+   with one teacher, written "Full name (nickname)"): the row numbers are in the 0.15 closing report, not in this file.
+4. **Upload to GitHub when ready:** `docs/GITHUB_SIGNIN_EXPLAINED.md` part 4 (about 1 minute, no token):
    - double-click `github_signin.bat` → Enter → *Sign in with your browser* → sign in to GitHub → *Authorize*;
    - it makes the private repository `capy-course-manager` and uploads the project;
    - from then on `release.bat` uploads each version.
-4. **Before migrating:** copy `data/`, `excel/`, `materials/` and `.env` by hand; they are not on GitHub.
+5. **Before migrating:** copy `data/`, `excel/`, `materials/` and `.env` by hand; they are not on GitHub.

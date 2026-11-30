@@ -382,8 +382,12 @@ def per_student(db, rules, prefix: str, real_only: bool = False) -> list[dict]:
             s["paid"] += r["billed"]
         elif unpaid(r) and (r["day"] or "") >= first:
             s["owed"] += r["billed"]
+    full = {r["id"]: r["full_name"].strip() for r in db.all(
+        "SELECT id, full_name FROM users WHERE role = 'student' AND COALESCE(trim(full_name), '') <> ''")}
     for s in out.values():
         s["owed"] = max(s["owed"], 0)
+        if full.get(s["person_id"]):                     # 0.15: one full name = one student, also in the Excel's
+            s["name"] = full[s["person_id"]]             # RECORDS (lesson rows written with the full name)
     return sorted(out.values(), key=lambda s: (-s["owed"], s["name"].casefold()))
 
 

@@ -106,7 +106,7 @@
   "field.name": "Name",
   "field.slip_name": "Name on the salary slip",
   "field.email": "E-mail",
-  "field.phone": "Phone / WhatsApp",
+  "field.phone": "WhatsApp number",
   "field.courses": "Courses",
   "field.active": "Active",
   "field.admin_fee_free": "Admin fee free",
@@ -1411,5 +1411,13 @@
   "log.no_exports": "No updated copy yet: use Download updated Excel above.",
   "log.no_imports": "No import yet.",
   "entity.export_file": "exported Excel copy",
-  "entity.import_file": "imported workbook"
+  "entity.import_file": "imported workbook",
+  "field.full_name": "Full name",
+  "field.line_id": "LINE ID",
+  "field.nickname": "Nickname with this tutor",
+  "help.student_nickname": "The short name (nickname), e.g. Budi.",
+  "help.full_name": "e.g. Budi Santoso. Lessons are recorded with the full name in the Excel (Setup Q).",
+  "help.whatsapp": "e.g. 0812 3456 7890 or +886 912 345 678 (Excel Setup R).",
+  "help.line_id": "The LINE messenger ID, e.g. budi.s (Excel Setup S).",
+  "help.course_nickname": "Only when this tutor uses another nickname than the student's name (Excel Setup P). Empty = the student's name."
 }

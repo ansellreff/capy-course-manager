@@ -82,9 +82,12 @@ def seed(app):
                   ("Test Student Two with a much longer name", [(1, None, "Kids", 60000, None, "IDR", "break")]),
                   ("Test Student Three", [(2, None, "Group", 400, 30, "NTD", "active")]),
                   ("Test Student Four", [(None, None, "Private", None, None, "IDR", "stopped")])]
+        made_up = {0: ("Test Student One Fullname", "0812 0000 0001", "test.one"),     # 0.15: full name, WA, LINE
+                   2: ("Test Student Three Fullname", "0812 0000 0003", None)}
         for i, (name, courses) in enumerate(people):
+            full, wa, line = made_up.get(i, (None, None, None))
             uid = db.insert("users", {"role": "student", "name": name, "code": f"TESTSTU{i}", "created_at": now_utc(),
-                                      "level": "SMA 2",
+                                      "level": "SMA 2", "full_name": full, "phone": wa, "line_id": line,
                                       **({"password_hash": generate_password_hash("screens123")} if i == 0 else {})})
             for tid, subject, ct, price, admin, cur, status in courses:
                 db.insert("students", {"user_id": uid, "tutor_id": tid, "subject": subject, "class_type": ct,

@@ -3,7 +3,7 @@
 **School management for Capy Course**: tutors, students, schedules, attendance, payments, tutors' pay, finance and
 learning in one bilingual web app (English / Indonesian), kept in step with the school's CapyCourse Excel workbook.
 
-**Version 0.14** · Python 3.12 · Flask · SQLite / PostgreSQL · runs locally; online hosting is planned (free tier)
+**Version 0.15** · Python 3.12 · Flask · SQLite / PostgreSQL · runs locally; online hosting is planned (free tier)
 
 ---
 
@@ -39,7 +39,7 @@ use the student's account).
 
 | Area | What it does |
 |---|---|
-| **People and courses** | Students with several courses each, tutors, course rates per subject and class type, the tutor's fee worked out automatically, IDR or NTD pricing per course |
+| **People and courses** | Students with several courses each, tutors, course rates per subject and class type, the tutor's fee worked out automatically, IDR or NTD pricing per course, each student's full name, WhatsApp number and LINE ID (one full name = one student) |
 | **Schedule and lessons** | Weekly times generate lessons four weeks ahead; move, cancel or substitute single lessons; time zones per person (GMT+7 / GMT+8); students confirm attendance; tutors report attendance, sessions, topic, homework and the syllabus unit |
 | **Payments** | Students pay before the lesson and upload a transfer proof; the admin accepts or rejects it with the receiving account; e-mail notice for each proof; automatic "no show · not paid" handling |
 | **Tutors' pay** | Monthly salary per tutor with the workbook's rules, bonuses and corrections, salary payments after a review, and a bilingual A4 salary slip with a configurable layout |
@@ -63,6 +63,8 @@ The school keeps its records in a CapyCourse Excel workbook. The app works along
     formulas.
   - Typed blocks added in the setup sheet (accounts, starting balances, teaching hours, student currency with a
     dropdown).
+  - Lesson rows and records written with the student's full name; the setup sheet's columns are found by their
+    headers, so inserted columns keep working.
   - A change note in the sheet WORKFLOW_CHANGE NOTE: what changed since the previous export.
 - **Verification:** every copy is checked before it is handed out:
   - only the allowed parts changed, and the dropdowns and formulas are kept;
@@ -204,7 +206,7 @@ The **user guide** for end users is inside the app (menu *User guide*), in Engli
 
 ## Status and roadmap
 
-- **Current:** version 0.14, in use locally with the school's real data. Milestones 1–12 are built.
+- **Current:** version 0.15, in use locally with the school's real data. Milestones 1–13 are built.
 - **Planned (backlog):**
   - online hosting on a free tier;
   - a public sign-up form for new students;

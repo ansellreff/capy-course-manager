@@ -64,9 +64,14 @@ def read_workbook(file) -> dict:
         if SETUP not in wb.sheetnames:
             return {"error": "import.no_setup_sheet"}
         ws = wb[SETUP]
+        # 0.15 (owner, 29 Nov 2026): columns inserted after P (Full name, WA Number, LINE ID) move everything right
+        # of P; the layout finds them from the header row, so the original letters below still work
+        from .setup_layout import from_cells
+        layout = from_cells([c for c in next(_rows(ws, 5, 5, 1, 90), ())])
+        S = lambda r1, r2, c1, c2: _rows(ws, r1, r2, layout.n(c1), layout.n(c2))
         problems = []
         courses: dict[str, list] = {}
-        for r in _rows(ws, 6, 255, 43, 44):                        # AQ:AR Teacher courses
+        for r in S(6, 255, 43, 44):                                # AQ:AR Teacher courses
             teacher, course = _text(r[0]), _text(r[1])
             if teacher and course and course not in courses.setdefault(teacher.casefold(), []):
                 courses[teacher.casefold()].append(course)
@@ -82,7 +87,12 @@ def read_workbook(file) -> dict:
                            "courses": courses.get(name.casefold(), [])})
         tutor_names = {t["name"].casefold() for t in tutors}
         students = []
-        for r in _rows(ws, 6, 505, 16, 27):                        # P:W typed, AA the currency (0.13)
+        width = 27 - 17 + 1
+        nick = [r[0] if r else None for r in _rows(ws, 6, 505, 16, 16)]
+        rest = [list(r) + [None] * (width - len(r)) for r in S(6, 505, 17, 27)]
+        person = {k: [r[0] if r else None for r in _rows(ws, 6, 505, c, c)] for k, c in layout.person.items()}
+        for i, (p_name, rest_row) in enumerate(zip(nick, rest)):
+            r = [p_name] + rest_row                                # P, then Q:AA of the original layout
             name = _text(r[0])
             if not name:
                 continue
@@ -93,13 +103,15 @@ def read_workbook(file) -> dict:
                              "price": _amount(r[3]), "admin_fee": _amount(r[4]),
                              "status": {"no": "stopped", "break": "break"}.get(_text(r[5]).lower(), "active"),
                              "subject": _text(r[6]) or None, "note": _text(r[7]) or None, "price_currency": "IDR",
-                             "currency_typed": _text(r[11]).upper() if _text(r[11]).upper() in ("IDR", "NTD") else None})
+                             "currency_typed": _text(r[11]).upper() if _text(r[11]).upper() in ("IDR", "NTD") else None,
+                             # 0.15: the person's full name, WhatsApp number and LINE ID (Setup Q:S when the Excel has them)
+                             **{k: (_text(person[k][i]) if i < len(person[k]) else "") or None for k in person}})
         rates = []
-        for r in _rows(ws, 6, 25, 37, 40):                         # AK:AN
+        for r in S(6, 25, 37, 40):                                 # AK:AN
             if _text(r[0]) and _text(r[1]):
                 rates.append({"subject": _text(r[0]), "class_type": _text(r[1]), "price": _amount(r[2]),
                               "admin_fee": _amount(r[3])})
-        cell = {row: r[0] for row, r in zip(range(6, 27), _rows(ws, 6, 26, 29, 29))}   # AC6:AC26
+        cell = {row: r[0] for row, r in zip(range(6, 27), S(6, 26, 29, 29))}           # AC6:AC26
         settings = {"admin_fee_default": _amount(cell.get(6)), "start_date": _day(cell.get(7)),
                     "school_name": _text(cell.get(8)) or None, "slip_footer": _text(cell.get(9)) or None,
                     "signed_by": _text(cell.get(10)) or None, "slip_footer_en": _text(cell.get(18)) or None,
@@ -116,7 +128,7 @@ def read_workbook(file) -> dict:
         hours_n = _amount(cell.get(26))
         settings["healthy_hours"] = hours_n if hours_n and 1 <= hours_n <= 80 else None
         from .excel_export import EXPENSES_SHEET, HOURS_FIRST, HOURS_LAST, hours_from_cells
-        hours = [h for h in (hours_from_cells(list(r)) for r in _rows(ws, HOURS_FIRST, HOURS_LAST, 54, 58)) if h]
+        hours = [h for h in (hours_from_cells(list(r)) for r in S(HOURS_FIRST, HOURS_LAST, 54, 58)) if h]
         expenses = []
         if EXPENSES_SHEET in wb.sheetnames:
             from .excel_expenses import typed_rows
@@ -125,24 +137,24 @@ def read_workbook(file) -> dict:
         ntd_account = _text(cell.get(17))
         year = _amount(cell.get(11))
         rate = cell.get(16) if isinstance(cell.get(16), (int, float)) and not isinstance(cell.get(16), bool) else None
-        month_names = [_text(r[0]) for r in _rows(ws, 6, 17, 34, 34)]                  # AH6:AH17
+        month_names = [_text(r[0]) for r in S(6, 17, 34, 34)]                          # AH6:AH17
         if len([m for m in month_names if m]) != 12:
             month_names = list(MONTHS)
         # the payment accounts: names from Setup AF6:AF15 (Excel works them out from BANK ACCOUNT), details from the
         # typed block Setup AV:AZ (account, bank, account number, holder, currency) once the Excel has it
         details = {}
-        for r in _rows(ws, 6, 25, 48, 52):
+        for r in S(6, 25, 48, 52):
             if _text(r[0]):
                 details[_text(r[0]).casefold()] = {"bank": _text(r[1]) or None, "account_number": _text(r[2]) or None,
                                                    "holder": _text(r[3]) or None,
                                                    "currency": (_text(r[4]) or "").upper() or None}
         # 0.10: the opening balances (Setup BH:BJ: account, opening balance in its currency, the balance date)
-        for r in _rows(ws, 6, 25, 60, 62):
+        for r in S(6, 25, 60, 62):
             if _text(r[0]) and (_amount(r[1]) is not None or _day(r[2])):
                 d = details.setdefault(_text(r[0]).casefold(), {})
                 d.update(opening_balance=_amount(r[1]), opening_date=_day(r[2]))
-        names = list(dict.fromkeys(_text(r[0]) for r in _rows(ws, 6, 15, 32, 32) if _text(r[0])))
-        names += [n for n in (_text(r[0]) for r in _rows(ws, 6, 25, 48, 48) if _text(r[0])) if n not in names]
+        names = list(dict.fromkeys(_text(r[0]) for r in S(6, 15, 32, 32) if _text(r[0])))
+        names += [n for n in (_text(r[0]) for r in S(6, 25, 48, 48) if _text(r[0])) if n not in names]
         accounts = []
         for n in names:
             d = dict(details.get(n.casefold(), {}))
@@ -164,7 +176,8 @@ def read_workbook(file) -> dict:
         return {"tutors": tutors, "students": students, "rates": rates, "settings": settings, "accounts": accounts,
                 "problems": problems, "pay_rows": pay_rows, "salary": salary, "year": year, "rate": rate,
                 "hours": hours, "expenses": expenses,
-                "ntd_account": ntd_account, "summary": summary, "money_summary": money, "logo": slip_logo(file)}
+                "ntd_account": ntd_account, "summary": summary, "money_summary": money, "logo": slip_logo(file),
+                "full_name_mode": layout.full_name_mode}
     finally:
         wb.close()
 
@@ -227,18 +240,23 @@ def _pay_rows(ws) -> list[dict]:
 
 
 def _salary_rows(ws, month_names: list[str], year) -> tuple[list[dict], dict]:
-    """RECORDS U:Z salary payments (+ AE Entered by), and the Excel's own salary per teacher per month (AG6:AS55)."""
+    """RECORDS U:Z salary payments (+ AE Entered by), and the Excel's own salary per teacher per month (AG6:AS55).
+    Note and Entered by are found by their header (0.15: a Slip number column may stand after Paid from)."""
+    from .setup_layout import SALARY_FIRST, SALARY_LAST, col_number, salary_columns
     out = []
-    for i, r in enumerate(_rows(ws, PAY_FIRST, PAY_LAST, 21, 31), start=PAY_FIRST):
+    cols = salary_columns(next(iter(_rows(ws, 5, 5, SALARY_FIRST, SALARY_LAST)), []))
+    at = {k: col_number(v) - SALARY_FIRST for k, v in cols.items() if v}
+    for i, r in enumerate(_rows(ws, PAY_FIRST, PAY_LAST, SALARY_FIRST, SALARY_LAST), start=PAY_FIRST):
         teacher = _text(r[0])
         if not teacher:
             continue
         month = _text(r[1])
         m = next((n for n, name in enumerate(month_names, start=1) if name.casefold() == month.casefold()), None)
-        entered = _text(r[10])
+        entered = _text(r[at["AE"]])
         out.append({"row": i, "tutor": teacher, "month": f"{year}-{m:02d}" if (m and year) else None,
                     "paid_on": _day(r[2]), "amount": _amount(r[3]), "paid_from": _text(r[4]) or None,
-                    "note": _text(r[5]) or None, "app": bool(entered.startswith("App") and APP_MARK.search(entered))})
+                    "note": _text(r[at["Z"]]) or None,
+                    "app": bool(entered.startswith("App") and APP_MARK.search(entered))})
     summary = {}
     for r in _rows(ws, 6, 55, 33, 45):                                      # AG teacher, AH:AS Jan..Dec
         if _text(r[0]):
@@ -346,15 +364,18 @@ def plan(db, data: dict) -> dict:
     """What the import would do, per record: new / update / same (nothing is written)."""
     tutors = {r["name"].casefold(): r for r in db.all(
         "SELECT t.*, u.name, u.active FROM tutors t JOIN users u ON u.id = t.user_id")}
-    students = {(r["name"].casefold(), (r["tutor_name"] or "").casefold()): r for r in db.all(
-        "SELECT s.*, u.name, tu.name AS tutor_name FROM students s JOIN users u ON u.id = s.user_id "
+    students = {(r["nick"].casefold(), (r["tutor_name"] or "").casefold()): r for r in db.all(
+        "SELECT s.*, u.name, COALESCE(NULLIF(s.nickname, ''), u.name) AS nick, u.full_name, u.phone, u.line_id, "
+        "tu.name AS tutor_name FROM students s JOIN users u ON u.id = s.user_id "
         "LEFT JOIN tutors t ON t.id = s.tutor_id LEFT JOIN users tu ON tu.id = t.user_id")}
     rates = {(r["subject"], r["class_type"]): r for r in db.all("SELECT * FROM course_rates")}
 
-    def action(old, new, keys):
+    def action(old, new, keys, if_typed=()):
         if old is None:
             return "new"
-        return "same" if all((old.get(k) if old.get(k) != "" else None) == new.get(k) for k in keys) else "update"
+        same = all((old.get(k) if old.get(k) != "" else None) == new.get(k) for k in keys)
+        same = same and all(not new.get(k) or (old.get(k) or "") == new.get(k) for k in if_typed)   # 0.15: Q:S
+        return "same" if same else "update"
 
     out = {"tutors": [], "students": [], "rates": []}
     for t in data["tutors"]:
@@ -364,7 +385,7 @@ def plan(db, data: dict) -> dict:
     for s in data["students"]:
         out["students"].append({**s, "action": action(students.get((s["name"].casefold(), s["tutor"].casefold())), s,
                                                       ("class_type", "price", "admin_fee", "status", "subject", "note",
-                                                       "price_currency"))})
+                                                       "price_currency"), PERSON_FIELDS)})
     for r in data["rates"]:
         out["rates"].append({**r, "action": action(rates.get((r["subject"], r["class_type"])), r,
                                                    ("price", "admin_fee"))})
@@ -555,6 +576,113 @@ def apply_school(db, data: dict, tutor_id: dict) -> dict:
     return {"expenses": n, "hours": m}
 
 
+PERSON_FIELDS = ("full_name", "phone", "line_id")              # Setup Q:S (0.15)
+
+
+def person_key(s: dict) -> tuple:
+    """Who a Setup row belongs to: one full name = one student (owner, 29 Nov 2026); the nickname when no full name."""
+    full = (s.get("full_name") or "").strip()
+    return ("full", " ".join(full.casefold().split())) if full else ("nick", s["name"].strip().casefold())
+
+
+def find_course(db, nickname: str, tid: int | None) -> dict | None:
+    """A student course by its nickname (the course's own, else the person's name) and its tutor."""
+    return db.one("SELECT s.id, s.user_id FROM students s JOIN users u ON u.id = s.user_id WHERE u.role = 'student' "
+                  "AND lower(COALESCE(NULLIF(s.nickname, ''), u.name)) = ? AND " +
+                  ("s.tutor_id = ?" if tid else "s.tutor_id IS NULL") + " ORDER BY s.id",
+                  nickname.strip().lower(), *([tid] if tid else []))
+
+
+def move_course(db, course_id: int, from_uid: int, to_uid: int):
+    """A course to another person, with the payments for its lessons. A person left without any course hands over the
+    rest (payments, reminders, monthly reports shared) and is set inactive with a note; never deleted."""
+    from .db import now_utc
+    db.update("students", course_id, {"user_id": to_uid})
+    db.run("UPDATE payments SET user_id = ? WHERE user_id = ? AND id IN (SELECT pl.payment_id FROM payment_lessons pl "
+           "JOIN lessons l ON l.id = pl.lesson_id WHERE l.student_id = ?)", to_uid, from_uid, course_id)
+    if not db.value("SELECT COUNT(*) FROM students WHERE user_id = ?", from_uid):
+        db.run("UPDATE payments SET user_id = ? WHERE user_id = ?", to_uid, from_uid)
+        db.run("UPDATE reminders_sent SET person_id = ? WHERE person_id = ?", to_uid, from_uid)
+        db.run("UPDATE monthly_reports_shared SET person_id = ? WHERE person_id = ?", to_uid, from_uid)
+        old = db.one("SELECT note FROM users WHERE id = ?", from_uid)
+        note = ((old or {}).get("note") or "") + f" [joined into student #{to_uid}: same full name, import {now_utc()[:10]}]"
+        db.update("users", from_uid, {"active": 0, "note": note.strip()})
+
+
+def apply_students(db, students: list[dict], tutor_id: dict) -> set:
+    """Write the Setup student rows: persons by full name, courses by nickname + tutor (see person_key)."""
+    from .auth import new_code
+    from .db import now_utc
+    resolved: dict[tuple, int] = {}
+    claimed: dict[int, tuple] = {}
+    touched: set[int] = set()
+    for s in students:
+        tid = tutor_id.get(s["tutor"].casefold()) if s.get("tutor") else None
+        key = person_key(s)
+        c = find_course(db, s["name"], tid)
+        uid = resolved.get(key)
+        if uid is None:
+            cand = c["user_id"] if c and c["user_id"] not in claimed else None
+            if cand is None:
+                if key[0] == "full":
+                    rows = db.all("SELECT id FROM users WHERE role = 'student' AND lower(trim(full_name)) = ? ORDER BY id",
+                                  key[1])
+                else:
+                    rows = db.all("SELECT id FROM users WHERE role = 'student' AND lower(name) = ? AND "
+                                  "COALESCE(full_name, '') = '' ORDER BY id", key[1])
+                cand = next((r["id"] for r in rows if r["id"] not in claimed), None)
+            if cand is None:
+                cand = db.insert("users", {"role": "student", "name": s["name"], "code": new_code(db),
+                                           "created_at": now_utc()})
+            uid = resolved[key] = cand
+            claimed[cand] = key
+        person = {k: s[k] for k in PERSON_FIELDS if s.get(k)}      # an empty cell keeps what the app has
+        if person:
+            db.update("users", uid, person)
+        fields = {k: s[k] for k in ("class_type", "price", "admin_fee", "status", "subject", "note", "price_currency")}
+        fields.update(tutor_id=tid, nickname=s["name"])
+        if c:
+            if c["user_id"] != uid:
+                move_course(db, c["id"], c["user_id"], uid)
+                touched.add(c["user_id"])
+            db.update("students", c["id"], fields)
+        else:
+            db.insert("students", {**fields, "user_id": uid})
+        touched.add(uid)
+    return touched
+
+
+def regroup_preview(db, data: dict) -> list[dict]:
+    """The joins and splits the import would make (for the import note): nicknames that become one student (same full
+    name), and one student that becomes several (different full names)."""
+    tutors = {r["name"].casefold(): r["id"] for r in db.all("SELECT t.id, u.name FROM tutors t JOIN users u ON u.id = t.user_id")}
+    by_key: dict[tuple, set] = {}
+    by_person: dict[int, set] = {}
+    label: dict[tuple, str] = {}
+    rows_of: dict[tuple, list] = {}
+    for s in data["students"]:
+        c = find_course(db, s["name"], tutors.get((s.get("tutor") or "").casefold()))
+        key = person_key(s)
+        label[key] = s.get("full_name") or s["name"]
+        rows_of.setdefault(key, []).append(f"{s['name']} ({s.get('tutor') or 'no tutor'})")
+        if c:
+            by_key.setdefault(key, set()).add(c["user_id"])
+            by_person.setdefault(c["user_id"], set()).add(key)
+    out = []
+    for key, people in by_key.items():
+        if len(people) > 1:
+            out.append({"section": "Students: one full name = one student", "item": label[key], "kind": "changed",
+                        "changes": [["joined", f"{len(people)} students", "one student: " + ", ".join(rows_of[key])]]})
+    names = {r["id"]: r["name"] for r in db.all("SELECT id, name FROM users WHERE role = 'student'")}
+    for uid, keys in by_person.items():
+        if len(keys) > 1:
+            out.append({"section": "Students: one full name = one student", "item": names.get(uid, f"#{uid}"),
+                        "kind": "changed",
+                        "changes": [["split", "one student", f"{len(keys)} students: " + "; ".join(
+                            f"{label[k]} = {', '.join(rows_of[k])}" for k in keys)]]})
+    return out
+
+
 def apply(db, data: dict, user: dict) -> dict:
     """Write the import (after the preview). A checkpoint is made by the caller first."""
     from .auth import new_code
@@ -593,28 +721,14 @@ def apply(db, data: dict, user: dict) -> dict:
             for c in t["courses"]:
                 db.insert("tutor_courses", {"tutor_id": tid, "subject": c})
         tutor_id[t["name"].casefold()] = tid
-    # Students: one PERSON per name (one sign-in), one COURSE per Excel row (name + tutor), owner 26 Nov 2026 (Q1a)
-    touched = set()
-    for s in data["students"]:
-        tid = tutor_id.get(s["tutor"].casefold())
-        uid = db.value("SELECT id FROM users WHERE role = 'student' AND lower(name) = ?", s["name"].lower())
-        if uid is None:
-            uid = db.insert("users", {"role": "student", "name": s["name"], "code": new_code(db),
-                                      "created_at": now_utc()})
-        else:
-            db.update("users", uid, {"name": s["name"]})
-        cid = db.value("SELECT id FROM students WHERE user_id = ? AND " +
-                       ("tutor_id = ?" if tid else "tutor_id IS NULL"), uid, *([tid] if tid else []))
-        fields = {k: s[k] for k in ("class_type", "price", "admin_fee", "status", "subject", "note", "price_currency")}
-        fields["tutor_id"] = tid
-        if cid:
-            db.update("students", cid, fields)
-        else:
-            db.insert("students", {**fields, "user_id": uid})
-        touched.add(uid)
+    # Students (0.15, owner 29 Nov 2026): one PERSON per full name (the nickname when no full name is typed), one
+    # COURSE per Excel row (nickname + tutor); a course moves to the right person where two nicknames turn out to be
+    # one child, or one nickname two children (apply_students). Nothing is deleted.
+    touched = apply_students(db, data["students"], tutor_id)
     from .edit import update_person_active
     for uid in touched:
-        update_person_active(db, uid)
+        if db.value("SELECT COUNT(*) FROM students WHERE user_id = ?", uid):   # a joined person stays inactive
+            update_person_active(db, uid)
     known = {r["name"].casefold(): r["id"] for r in db.all("SELECT t.id, u.name FROM tutors t "
                                                            "JOIN users u ON u.id = t.user_id")}
     paid = apply_pay(db, data, known)

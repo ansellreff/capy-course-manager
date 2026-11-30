@@ -2,6 +2,15 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
+## 0.15 · 29 Nov 2026 · Full name, WhatsApp and LINE ID; lessons by full name
+- Students: each student now has a full name, a WhatsApp number and a LINE ID besides the nickname (Edit student). The students list and the student's page show the full name under the nickname, and the search finds both.
+- One full name = one student: two Excel rows with the same full name are one child with two courses; the same nickname with two different full names is two children. A course can keep its own nickname ("Nickname with this tutor").
+- Import: the app reads your new Setup columns Q (Full name), R (WA Number) and S (LINE ID), and finds every other Setup column by its header, so inserting columns no longer breaks the import. The import note shows which students are joined (same full name) or split (different full names). A joined student is kept, inactive, with a note; nothing is deleted.
+- In your Excel (the one updated file, Data page): Setup Q:S are filled from the app; the lesson rows of CAPYCOURSE LESSONS and RECORDS use the full name (your older rows are changed to it in the copy), with "Full name (nickname)" when one child has two courses with the same tutor. The student dropdowns, the price lookups, the salary slip and CAPY FINANCE follow the full name.
+- RECORDS, SALARY PAYMENTS: a new grey column Z "Slip number (automatic)" right after Paid from shows each payment's slip number (the same as SLIP B5, e.g. CC-2026-11-RUDI). Note is now AA and Entered by AF; the summary stays at AG. The app finds these columns by their header, so older files keep working.
+- Fixed: the check of an updated copy no longer fails only because the NT$ rate changed since the day before.
+- Fixed: an Excel copy saved by Excel itself could get the slip's tagline and contact lines twice, and Excel then refused to open the next copy; the slip's settings cells followed the old column letters.
+
 ## 0.14 · 28 Nov 2026 · Import note, export note, import log and export log
 - Import note: before you import, the preview lists item by item what the import changes in the app: new, changed (before → after) and removed (only lesson rows and salary payments deleted in the Excel). Tutors, students and courses are never removed by an import.
 - Import log (Data page): every import is kept, newest first, with the workbook as you imported it and its note. Open a note, download the workbook, or delete it (one at a time, after a confirm page).

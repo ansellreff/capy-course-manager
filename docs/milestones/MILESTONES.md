@@ -16,6 +16,7 @@ One at a time; after each one the owner reviews before the next starts.
 | 10 | [Learning](M10_LEARNING.md): per student course a syllabus (own list, copy from another student, done from the lesson reports), materials (links only), tasks (hand in, score 0-100); monthly report and CAPY LESSON REPORTS parts | 0.12 | Built, waiting for the owner's check |
 | 11 | [Bank balances, the students' currency, the WORKFLOW sheet](M11_BALANCES_AND_CURRENCY.md): bank balances first in Finance and CAPY FINANCE (starting balance, deposits, withdrawals, current balance, month-end balances), the students' currency (Setup AA, dropdown; RECORDS and the slip follow it), the WORKFLOW sheet | 0.13 | Built, waiting for the owner's check |
 | 12 | [Change notes and logs](M12_CHANGE_NOTES_AND_LOGS.md): import note (item by item, before → after), import log, export note in the sheet WORKFLOW_CHANGE NOTE, export log; every file kept until the owner deletes it | 0.14 | Built, waiting for the owner's check |
+| 13 | [Full names](M13_FULL_NAMES.md): Setup Q:S (Full name, WA Number, LINE ID) two-way, Setup columns found by header, one full name = one student (joins / splits in the import note), lesson rows and RECORDS by full name | 0.15 | Built, waiting for the owner's check |
 | — | Google: Google sign-in, Google Calendar (after going online; was milestone 11) | — | Backlog (owner, 28 Nov 2026) |
 | — | Sign-up form for new students (N4): a public page, accept / decline | — | Backlog (owner, 28 Nov 2026) |
 | — | Going online | 1.0 | On hold (owner) |

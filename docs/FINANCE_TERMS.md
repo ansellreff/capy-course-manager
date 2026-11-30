@@ -43,7 +43,7 @@
 | 1 | 4 · MONEY PER ACCOUNT / 4 · ACCOUNT BALANCES (0.10–0.12) | 1 · ACCOUNT BALANCES (owner, 28 Nov 2026: first) | Account · Currency · Starting balance · Starting balance date · Total deposits IDR (RECORDS, after the date) · (app) deposits not in RECORDS yet · Withdrawals: salaries paid · Withdrawals: operating expenses · Current balance IDR · Current balance (account currency); TOTAL CURRENT BALANCE; Balance at the end of each month (B:M = Jan–Dec; empty before the starting date and for months to come; app deposits not in RECORDS yet as numbers) | Setup BH:BJ and AV:AZ, RECORDS O / H / T / A and X / Y / W (rows 6–1005), CAPY EXPENSES G / E / A, Setup AC7, AC11 and AC16, TODAY() |
 | 2 | 1 · PER MONTH | 2 · INCOME STATEMENT PER MONTH | Revenue · Tutor fees · of which bonuses · Gross profit · Operating expenses · Net income · *Operating figures:* Sessions · Active tutors · Active students · Salaries paid · Salaries payable · Cash received · Outstanding (B:M = Jan–Dec, N = total) | RECORDS AH114:AS122, RECORDS O / T / J / A / C / D, CAPY EXPENSES G / A |
 | 3 | 2 · STUDENTS PAID PER SUBJECT | 3 · REVENUE BY SUBJECT | one row per subject ("—" = no subject) | RECORDS O, K, J |
-| 4 | 3 · PER STUDENT | 4 · REVENUE BY STUDENT | Sessions · Revenue · Paid · Outstanding | RECORDS L, O, T, C, A |
+| 4 | 3 · PER STUDENT | 4 · REVENUE BY STUDENT | Sessions · Revenue · Paid · Outstanding; since 0.15 one row per **person, by full name** (their courses summed: "Full name" and "Full name (nickname)" rows of RECORDS) | RECORDS L, O, T, C, A |
 | 5 | 5 · WHO STILL OWES | 5 · RECEIVABLES | Student · Lesson · Subject · Tutor · Amount · Age (days) | values from the app on that day |
 | 6 | (part 8, per category) | 6 · OPERATING EXPENSES BY CATEGORY | one row per category, total | CAPY EXPENSES G / B / A |
 | 7 | 6 · ONLY IN THE APP + 7 · PAYMENT REMINDERS | 7 · FROM THE APP | Prepaid · Unpaid no-shows · payment reminders sent · the payment rule | values from the app on that day |
@@ -60,7 +60,10 @@
 1. **Copy the sheets:** CAPY FINANCE and CAPY EXPENSES, together with the four CapyCourse sheets. Their formulas
    point at `'CAPYCOURSE RECORDS'!`, `'CAPYCOURSE SETUP'!` and `'CAPY EXPENSES'!`, so the sheet names must stay the
    same.
-2. **Settings the formulas read:**
+2. **Settings the formulas read** (the letters before 0.15; since the owner inserted Setup Q:S on 29 Nov 2026 every
+   Setup column right of P is three places further right: AC → AF, AA → AD, AV:AZ → AY:BC, BH:BJ → BK:BM. The app's
+   formulas follow the workbook's own layout, found by the headers in row 5; RECORDS' salary payments got Z "Slip
+   number" on 30 Nov 2026: U:Y and the summary from AG stay, Note → AA, Entered by → AF):
    - Setup AC7 is the start date;
    - Setup AC11 is the year;
    - Setup AC12 is the rows used;
@@ -96,3 +99,7 @@ download without the switch).
   into a rupiah account needs nothing: the Excel converts it by the student's currency (Setup AA).
 - **Checked again (28 Nov 2026, 0.13):** the real copy in the installed Excel: all 559 formula cells of CAPY FINANCE,
   CAPY EXPENSES and CAPY LESSON REPORTS equal the app; RECORDS M:O without an error after the currency change.
+- **Checked again (29–30 Nov 2026, 0.15, full names):** a copy with Setup Q:S opened in the installed Excel: 545 of
+  545 compared formula cells equal the app; after a full recalculation 0 error cells in Setup, LESSONS, RECORDS, SLIP
+  and CAPY FINANCE. The copy's own check accepts a month figure worked out at the NTD rate of a recent day (Excel works
+  it out again with the current rate on opening).

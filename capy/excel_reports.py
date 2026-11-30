@@ -18,13 +18,18 @@ def reports(db, year: str, practice: bool = False) -> list[dict]:
     from .money import current_rate
     from .tutor_pay import Rules
     rows = db.all("SELECT l.id, l.day, l.attendance, l.sessions, l.topic, l.homework, l.report_shared_at, "
-                  "l.student_id, l.tutor_id, l.price, u.name AS student, u.id AS person_id, tu.name AS tutor, "
+                  "l.student_id, l.tutor_id, l.price, COALESCE(NULLIF(trim(u.full_name), ''), NULLIF(st.nickname, ''), u.name) "
+                  "AS student, u.id AS person_id, tu.name AS tutor, "
                   "su.title AS unit FROM lessons l LEFT JOIN syllabus_units su ON su.id = l.unit_id "
                   "JOIN students st ON st.id = l.student_id JOIN users u ON u.id = st.user_id "
                   "LEFT JOIN tutors t ON t.id = l.tutor_id LEFT JOIN users tu ON tu.id = t.user_id "
                   "WHERE l.attendance IS NOT NULL AND l.day LIKE ? " +
                   ("" if practice else "AND COALESCE(u.is_practice, 0) = 0 AND COALESCE(tu.is_practice, 0) = 0 ") +
                   "ORDER BY l.day, l.start_utc", year + "%")
+    from .student_names import all_written
+    written = all_written(db)                          # 0.15: named like the lesson rows (full name)
+    for r in rows:
+        r["student"] = written.get(r["student_id"]) or r["student"]
     if rows:
         rules = Rules.from_db(db, current_rate(db, fetch=False)["idr_per_ntd"])
         for r in rows:
@@ -73,12 +78,16 @@ def syllabus(db, year: str, practice: bool = False, rows: list[dict] | None = No
     if rows is None:
         rows = reports(db, year, practice)
     shown = {z["student_id"]: z["subject"] or "" for z in rows}
-    courses = db.all("SELECT s.*, u.name AS student, tu.name AS tutor FROM students s JOIN users u ON u.id = s.user_id "
+    courses = db.all("SELECT s.*, COALESCE(NULLIF(trim(u.full_name), ''), NULLIF(s.nickname, ''), u.name) AS student, "
+                     "tu.name AS tutor FROM students s JOIN users u ON u.id = s.user_id "
                      "LEFT JOIN tutors t ON t.id = s.tutor_id LEFT JOIN users tu ON tu.id = t.user_id "
                      "WHERE EXISTS (SELECT 1 FROM syllabus_units su WHERE su.course_id = s.id "
                      "AND COALESCE(su.removed, 0) = 0) " + _who(practice) + "ORDER BY u.name, s.id")
+    from .student_names import all_written
+    written = all_written(db)                          # 0.15: the same names as the lesson rows
     out = []
     for c in courses:
+        c["student"] = written.get(c["id"]) or c["student"]
         subject = shown.get(c["id"], subject_of(db, c))
         for un in units(db, c["id"]):
             out.append({"course_id": c["id"], "student": c["student"] or "", "tutor": c["tutor"] or "—",
@@ -91,14 +100,18 @@ def syllabus(db, year: str, practice: bool = False, rows: list[dict] | None = No
 def task_rows(db, year: str, practice: bool = False) -> list[dict]:
     """The tasks given in the year (not removed, not practice people), per student and course, oldest first."""
     from .learning import subject_of
-    rows = db.all("SELECT k.*, s.subject, s.tutor_id, u.name AS student, tu.name AS tutor FROM tasks k "
+    rows = db.all("SELECT k.*, s.subject, s.tutor_id, COALESCE(NULLIF(trim(u.full_name), ''), NULLIF(s.nickname, ''), u.name) "
+                  "AS student, tu.name AS tutor FROM tasks k "
                   "JOIN students s ON s.id = k.course_id JOIN users u ON u.id = s.user_id "
                   "LEFT JOIN tutors t ON t.id = s.tutor_id LEFT JOIN users tu ON tu.id = t.user_id "
                   "WHERE COALESCE(k.removed, 0) = 0 AND k.given_on LIKE ? " + _who(practice) +
                   "ORDER BY u.name, k.course_id, k.given_on, k.id", year + "%")
+    from .student_names import all_written
+    written = all_written(db)
     for k in rows:
         k["subject_used"] = subject_of(db, k)
         k["tutor"] = k["tutor"] or "—"
+        k["student"] = written.get(k["course_id"]) or k["student"]
     return rows
 
 

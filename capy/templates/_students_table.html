@@ -8,6 +8,7 @@
   {% for s in students %}
   <tr>
     <td data-label="{{ t('field.name') }}"><a class="row-link" href="{{ url_for('main.student', row_id=s.user_id) }}">{{ s.name }}</a>
+      {% if s.full_name %}<div class="small">{{ s.full_name }}</div>{% endif %}
       {% if s.level %}<div class="muted small">{{ s.level }}</div>{% endif %}</td>
     {% if g.user.role == 'admin' %}<td data-label="{{ t('field.tutor_id') }}">{{ s.tutor_name or '—' }}</td>{% endif %}
     <td data-label="{{ t('field.subject') }}">{{ s.terms.subject or '—' }}</td>

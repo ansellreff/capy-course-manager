@@ -428,11 +428,15 @@ def build(numbers: dict, styles_xml: str, brand_rgb: tuple[str, str], has_block:
     for p in numbers["students"]:
         r += 1
         g.text(f"A{r}", p["name"], s_label)
-        g.formula(f"B{r}", f'SUMIFS({used("L")},{used("C")},$A{r})', p["sessions"], s_count)
-        g.formula(f"C{r}", f'SUMIFS({used("O")},{used("C")},$A{r})', p["billed"], s_money)
-        g.formula(f"D{r}", f'SUM(IF(({used("C")}=$A{r})*({used("T")}<>""),'
+        # 0.15: a person's lesson rows may also read "Full name (nickname)" (student_names): they count too
+        mine = f'(({used("C")}=$A{r})+(LEFT({used("C")},LEN($A{r})+2)=$A{r}&" (")>0)'
+        g.formula(f"B{r}", f'SUMIFS({used("L")},{used("C")},$A{r})+SUMIFS({used("L")},{used("C")},$A{r}&" (*")',
+                  p["sessions"], s_count)
+        g.formula(f"C{r}", f'SUMIFS({used("O")},{used("C")},$A{r})+SUMIFS({used("O")},{used("C")},$A{r}&" (*")',
+                  p["billed"], s_money)
+        g.formula(f"D{r}", f'SUM(IF({mine}*({used("T")}<>""),'
                            f'IF(ISNUMBER({used("O")}),{used("O")},0),0))', p["paid"], s_money, array=True)
-        g.formula(f"E{r}", f'MAX(0,SUM(IF(({used("C")}=$A{r})*({used("T")}="")*({used("A")}>={S}$AC$7),'
+        g.formula(f"E{r}", f'MAX(0,SUM(IF({mine}*({used("T")}="")*({used("A")}>={S}$AC$7),'
                            f'IF(ISNUMBER({used("O")}),{used("O")},0),0)))', p["owed"], s_money, array=True)
     r += 1
     g.text(f"A{r}", tx["total"], s_tot_l)

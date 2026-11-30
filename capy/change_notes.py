@@ -17,7 +17,9 @@ F = {"slip_name": "Name on the slip", "active": "Active", "admin_fee_free": "Adm
      "day": "Date", "student": "Student", "kind": "Kind", "sessions": "Sessions", "pay": "Teacher's pay",
      "paid_into": "Paid into", "received": "Received", "received_on": "Received on", "month": "Month",
      "paid_on": "Paid on", "amount": "Amount", "paid_from": "Paid from", "category": "Category", "what": "What for",
-     "hours": "Teaching hours", "tutor": "Tutor", "balance": "Current balance"}
+     "hours": "Teaching hours", "tutor": "Tutor", "balance": "Current balance", "full_name": "Full name",
+     "phone": "WhatsApp number", "line_id": "LINE ID", "nickname": "Nickname", "joined": "Joined",
+     "split": "Split"}
 SETTING_WORDS = {"admin_fee_default": "Default admin fee", "start_date": "Start date", "school_name": "School name",
                  "slip_footer": "Slip footer", "signed_by": "Signed by", "slip_footer_en": "Slip footer (English)",
                  "slip_title_id": "Slip title (Indonesian)", "slip_title_en": "Slip title (English)",
@@ -226,7 +228,8 @@ def import_note(db, data: dict) -> list[dict]:
         "SELECT t.*, u.name, u.active FROM tutors t JOIN users u ON u.id = t.user_id")}
     xl["Tutors"] = {t["name"]: {k: t.get(k) for k in tutor_keys} for t in data["tutors"]}
     course_keys = ("class_type", "price", "admin_fee", "status", "subject", "note", "price_currency")
-    rows = db.all("SELECT s.*, u.name, tu.name AS tutor_name FROM students s JOIN users u ON u.id = s.user_id "
+    rows = db.all("SELECT s.*, COALESCE(NULLIF(s.nickname, ''), u.name) AS name, u.full_name, u.phone, u.line_id, "
+                  "tu.name AS tutor_name FROM students s JOIN users u ON u.id = s.user_id "
                   "LEFT JOIN tutors t ON t.id = s.tutor_id LEFT JOIN users tu ON tu.id = t.user_id")
     label = lambda name, tutor: f"{name} ({tutor or 'no tutor'})"
     norm_status = lambda s: STATUS.get(s, s)
@@ -236,13 +239,21 @@ def import_note(db, data: dict) -> list[dict]:
     xl["Students and courses"] = {label(s["name"], s["tutor"]): {**{k: s.get(k) for k in course_keys},
                                                                   "status": norm_status(s["status"])}
                                   for s in data["students"]}
+    # 0.15: full name, WhatsApp, LINE ID (Setup Q:S): compared where the Excel has a value (an empty cell keeps the app's)
+    by_label = {label(r["name"], r["tutor_name"]): r for r in rows}
+    for s in data["students"]:
+        item = label(s["name"], s["tutor"])
+        for k in ("full_name", "phone", "line_id"):
+            if s.get(k):
+                xl["Students and courses"][item][k] = s[k]
+                if item in app["Students and courses"]:
+                    app["Students and courses"][item][k] = (by_label.get(item) or {}).get(k)
     app["Course rates"] = {f"{r['subject']} · {r['class_type']}": {"price": r["price"], "admin_fee": r["admin_fee"]}
                            for r in db.all("SELECT * FROM course_rates")}
     xl["Course rates"] = {f"{r['subject']} · {r['class_type']}": {"price": r["price"], "admin_fee": r["admin_fee"]}
                           for r in data["rates"]}
-    now = Settings().load(db)
-    from .edit import PaySettings
-    now.update(PaySettings().load(db))
+    from .edit import Brand, PaySettings, SlipLayout
+    now = {**Settings().all_values(db), **Brand().load(db), **SlipLayout().load(db), **PaySettings().load(db)}
     typed = {k: v for k, v in data.get("settings", {}).items() if v is not None}
     app["Settings"] = {"School settings": {k: now.get(k) for k in typed}}
     xl["Settings"] = {"School settings": typed}
@@ -288,7 +299,12 @@ def import_note(db, data: dict) -> list[dict]:
     xl["Operating expenses"] = {f"row {e['row']}": {"day": e["day"], "category": e["category"], "what": e["what"],
                                                     "amount": e["amount"], "paid_from": e["paid_from"]}
                                 for e in data.get("expenses", []) if _expense_key(e) not in have_exp}
+    for section in ("Tutors", "Students and courses", "Course rates", "Payment accounts"):   # names match like Excel:
+        spelled = {k.casefold(): k for k in xl.get(section, {})}                               # capitals do not count
+        app[section] = {spelled.get(k.casefold(), k): v for k, v in app.get(section, {}).items()}
     entries = diff(app, xl, removed={"Lesson rows from the Excel", "Salary payments from the Excel"})
+    from .importer import regroup_preview
+    entries = regroup_preview(db, data) + entries                 # 0.15: joins and splits first
     for e in entries:                                     # the words the pay rows use
         e["changes"] = [["student" if f == "student_name" else f, b, c] for f, b, c in e["changes"]]
     return entries

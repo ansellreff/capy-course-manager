@@ -124,7 +124,10 @@ ADDED_COLUMNS = [("slots", "created_on", "TEXT"),           # (table, column, ty
                  # - salaries paid - operating expenses after that date (owner, 27 Nov 2026)
                  ("payment_accounts", "opening_balance", "INTEGER"), ("payment_accounts", "opening_date", "TEXT"),
                  # 0.12: the syllabus unit a lesson covered (Learning, milestone 10)
-                 ("lessons", "unit_id", "INTEGER")]
+                 ("lessons", "unit_id", "INTEGER"),
+                 # 0.15 (owner, 29 Nov 2026): the student's full name and LINE ID (phone = the WhatsApp number), and
+                 # each course's own nickname (Setup P: one child can have a different nickname with each teacher)
+                 ("users", "full_name", "TEXT"), ("users", "line_id", "TEXT"), ("students", "nickname", "TEXT")]
 STUDENT_COURSE_COLUMNS = ("id", "user_id", "tutor_id", "class_type", "subject", "price", "admin_fee",
                           "price_currency", "status", "start_date", "note")
 # Tables in a backup / checkpoint, in an order that respects their links.

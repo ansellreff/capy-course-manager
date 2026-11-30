@@ -31,10 +31,29 @@ COLORED_TABLE_PARTS = ("table:0", "table:26", "table:27")       # header row 14,
 
 # ---------------------------------------------------------------- which part is on which row
 
+def marker_text(slip) -> str:
+    """The marker's text. A copy saved in Excel keeps it in the shared strings (slip.shared, set by the export), so it
+    is read from there too (found 29 Nov 2026: otherwise a copy of a copy added the tagline rows twice)."""
+    c = slip.cell(MARKER_REF)
+    if not c:
+        return ""
+    if 't="s"' in c[0]:
+        v = re.search(r"<v>(\d+)</v>", c[1] or "")
+        strings = getattr(slip, "shared", None) or []
+        if v and int(v.group(1)) < len(strings):
+            return re.sub(r"<[^>]+>", "", strings[int(v.group(1))])
+    return re.sub(r"<[^>]+>", "", c[1] or "")
+
+
+def setup_cell(slip, col: str, row: int) -> str:
+    """'CAPYCOURSE SETUP'!$AC$21, moved by the workbook's Setup layout (slip.layout, 0.15)."""
+    layout = getattr(slip, "layout", None)
+    return f"{SETUP_Q}${layout.c(col) if layout else col}${row}"
+
+
 def parts_now(slip) -> dict[str, int]:
     """part -> row of the slip as it is: from the marker (a copy the app arranged), else the canonical slip."""
-    c = slip.cell(MARKER_REF)
-    text = re.sub(r"<[^>]+>", "", c[1]) if c else ""
+    text = marker_text(slip)
     if MARK in text:
         names = text.split(MARK, 1)[1].split(";")[0].split(",")
         return {p: FIRST + i for i, p in enumerate(names) if p}
@@ -43,8 +62,7 @@ def parts_now(slip) -> dict[str, int]:
 
 def styles_map(slip) -> dict[int, int]:
     """The marker's 'new style -> original style' list (styles the app made for the colour / the logo on the left)."""
-    c = slip.cell(MARKER_REF)
-    text = re.sub(r"<[^>]+>", "", c[1]) if c else ""
+    text = marker_text(slip)
     m = re.search(r";styles=([\d:,]*)", text)
     return {int(a): int(b) for a, b in (x.split(":") for x in m.group(1).split(",") if ":" in x)} if m else {}
 
@@ -144,7 +162,7 @@ def arrange(slip, layout: dict, texts: dict, report: dict) -> dict:
                     continue
                 a = re.sub(r'\s(?:t|cm|vm)="[^"]*"', "", a)
                 if c == "B":
-                    f = f"{SETUP_Q}$AC${NEW_PARTS[p]}&amp;\"\""
+                    f = f"{setup_cell(slip, 'AC', NEW_PARTS[p])}&amp;\"\""
                     moved.append((c, a + ' t="str"', f"<f>{f}</f><v></v>"))
                 else:
                     moved.append((c, a, None))
@@ -180,7 +198,7 @@ def arrange(slip, layout: dict, texts: dict, report: dict) -> dict:
 
 def set_texts(slip, rows: dict):
     """The title follows SLIP H7 and comes from Setup AC19 / AC20 (the app's slip title, or the Excel's words)."""
-    ind, eng = (f"{SETUP_Q}$AC${r}" for r in TITLE_CELLS)
+    ind, eng = (setup_cell(slip, "AC", r) for r in TITLE_CELLS)
     formula = (f'IF($H$7="English",IF({eng}="","TUTOR SALARY SLIP",{eng}),'
                f'IF({ind}="","SLIP GAJI TUTOR",{ind}))')
     slip.set_formula(f"B{rows['title']}", formula, "SLIP GAJI TUTOR")
@@ -297,8 +315,7 @@ def restyle(slip, styles: str, layout: dict, placed: dict, color_rgb: tuple[str,
     slip.tail = re.sub(r'<mergeCell ref="([A-Z]+\d+):([A-Z]+\d+)"/>', widen, slip.tail)
     # the marker keeps which styles are the app's (to undo them in a later copy)
     used = {s: o for s, o in back.items() if s != o}
-    c = slip.cell(MARKER_REF)
-    text = re.sub(r"<[^>]+>", "", c[1]).split(";styles=")[0] if c else MARK
+    text = marker_text(slip).split(";styles=")[0] or MARK
     slip.set(MARKER_REF, text + ";styles=" + ",".join(f"{a}:{b}" for a, b in sorted(used.items())), style="")
     return styles
 
