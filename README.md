@@ -3,7 +3,7 @@
 **School management for Capy Course**: tutors, students, schedules, attendance, payments, tutors' pay, finance and
 learning in one bilingual web app (English / Indonesian), kept in step with the school's CapyCourse Excel workbook.
 
-**Version 0.15** · Python 3.12 · Flask · SQLite / PostgreSQL · runs locally; online hosting is planned (free tier)
+**Version 0.16** · Python 3.12 · Flask · SQLite / PostgreSQL · runs locally; online hosting is planned (free tier)
 
 ---
 
@@ -206,7 +206,7 @@ The **user guide** for end users is inside the app (menu *User guide*), in Engli
 
 ## Status and roadmap
 
-- **Current:** version 0.15, in use locally with the school's real data. Milestones 1–13 are built.
+- **Current:** version 0.16, in use locally with the school's real data. Milestones 1–13 are built.
 - **Planned (backlog):**
   - online hosting on a free tier;
   - a public sign-up form for new students;

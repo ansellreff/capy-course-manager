@@ -2,6 +2,12 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
+## 0.16 · 30 Nov 2026 · Slip number in the app, WORKFLOW explains the new columns
+- Tutors' pay: each salary payment on a tutor's month page now shows its slip number (e.g. CC-2026-11-RUDI), the same as on the slip and in RECORDS column Z. Tutors see it on My pay too.
+- In your Excel: the sheet WORKFLOW_CHANGE NOTE explains the new Setup columns Q, R, S (full name, WhatsApp, LINE ID; one full name = one student) and RECORDS column Z (Slip number), and its explanations now name the columns where they really are in your workbook (e.g. payment accounts AY:BC, settings AF18-AF26).
+- Fixed: the check of an updated copy now also allows for yesterday's NT$ rate in the Net income line (found by a new automatic test).
+- Fixed: on a tutor's month page, a correction typed in the app showed the student's nickname while the lessons showed the full name, so "Per student" listed the child twice. Both now use the full name, like the Excel.
+
 ## 0.15 · 29 Nov 2026 · Full name, WhatsApp and LINE ID; lessons by full name
 - Students: each student now has a full name, a WhatsApp number and a LINE ID besides the nickname (Edit student). The students list and the student's page show the full name under the nickname, and the search finds both.
 - One full name = one student: two Excel rows with the same full name are one child with two courses; the same nickname with two different full names is two children. A course can keep its own nickname ("Nickname with this tutor").

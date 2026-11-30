@@ -14,11 +14,23 @@ STEP_HEADER = "ALUR KERJA"
 NOTE_HEADER = "CATATAN PERUBAHAN (CHANGE NOTE)"
 NOTE_MAX = 400                                    # lines in the sheet; the whole note is in the app (Data → Export log)
 
+SETUP_BLOCKS = (
+    "CAPYCOURSE SETUP mendapat blok baru dari aplikasi Capy Course Manager: rekening pembayaran ({AV}:{AZ}), jam "
+    "mengajar tutor ({BB}:{BF}), saldo awal setiap rekening dengan tanggalnya ({BH}:{BJ}), dan pengaturan di "
+    "{AC}18-{AC}26 (teks slip gaji, aturan pembayaran dan pengingat, jam mengajar sehat per minggu). Yang diketik di "
+    "blok ini ikut masuk ke aplikasi saat impor berikutnya.")
+FULL_NAMES = (                                    # 0.16: only in a workbook with the Full name column (Setup Q:S)
+    "CAPYCOURSE SETUP kolom {Q}, {R}, {S} (Full name, WA Number, LINE ID): nama lengkap, nomor WhatsApp dan LINE ID "
+    "setiap murid; semua kolom setelahnya bergeser tiga kolom ke kanan (mis. mata uang di {AA}, pengaturan di {AC}). "
+    "Satu nama lengkap = satu murid. Baris les di CAPYCOURSE LESSONS dan RECORDS memakai nama lengkap; bila satu murid "
+    "punya dua kursus dengan tutor yang sama, ditulis \"Nama lengkap (nama panggilan)\". Yang diketik di {Q}:{S} ikut "
+    "masuk ke aplikasi saat impor berikutnya; sel yang kosong tidak menghapus data di aplikasi.")
+SLIP_NUMBER = (                                   # 0.16: only in a workbook with RECORDS' Slip number column
+    "CAPYCOURSE RECORDS, tabel SALARY PAYMENTS: kolom {slip} Slip number (otomatis, abu-abu) tepat setelah Paid from "
+    "menunjukkan nomor slip setiap pembayaran gaji, sama dengan nomor di CAPYCOURSE SLIP B5 (CC-tahun-bulan-TUTOR). "
+    "Jangan diketik. Note ada di {note}, Entered by di {entered}.")
 LETTERS = (
-    "CAPYCOURSE SETUP mendapat blok baru dari aplikasi Capy Course Manager: rekening pembayaran (AV:AZ), jam mengajar "
-    "tutor (BB:BF), saldo awal setiap rekening dengan tanggalnya (BH:BJ), dan pengaturan di AC18-AC26 (teks slip gaji, "
-    "aturan pembayaran dan pengingat, jam mengajar sehat per minggu). Yang diketik di blok ini ikut masuk ke aplikasi "
-    "saat impor berikutnya.",
+    SETUP_BLOCKS.format(AV="AV", AZ="AZ", BB="BB", BF="BF", BH="BH", BJ="BJ", AC="AC"),
     "CAPY FINANCE: ringkasan keuangan dengan istilah keuangan. Bagian 1 SALDO REKENING: untuk setiap rekening saldo "
     "awal + total setoran - total penarikan (gaji dan biaya operasional) = saldo saat ini, total saldo semua rekening, "
     "dan saldo di akhir setiap bulan. Lalu laporan laba rugi per bulan (pendapatan - fee tutor = laba kotor - biaya "
@@ -37,12 +49,14 @@ LETTERS = (
     "Salinan latihan (nama file berakhiran _practice.xlsx, ditandai PRACTICE COPY) berisi data latihan (contoh) di "
     "semua sheet untuk mencoba cara kerja Excel. Salinan asli tidak pernah berisi data latihan.",
 )
+BALANCE_STEP = (
+    "Saldo rekening: isi saldo awal setiap rekening dari bank pada suatu tanggal (di aplikasi: Pengaturan > Rekening "
+    "pembayaran > Ubah, atau di CAPYCOURSE SETUP {BH}:{BJ}). CAPY FINANCE bagian 1 lalu menghitung saldo saat ini dan "
+    "saldo di akhir setiap bulan.")
 STEPS = (
     "Aplikasi menulis semuanya ke salinan Excel terbaru: Data > Unduh Excel terbaru (hanya admin tutor), atau "
     "update_excel.bat. File asli tidak pernah diubah, dan setiap salinan diperiksa dulu sebelum diberikan.",
-    "Saldo rekening: isi saldo awal setiap rekening dari bank pada suatu tanggal (di aplikasi: Pengaturan > Rekening "
-    "pembayaran > Ubah, atau di CAPYCOURSE SETUP BH:BJ). CAPY FINANCE bagian 1 lalu menghitung saldo saat ini dan saldo "
-    "di akhir setiap bulan.",
+    BALANCE_STEP.format(BH="BH", BJ="BJ"),
     "Biaya operasional dicatat di aplikasi atau di CAPY EXPENSES; CAPY FINANCE menghitung laba bersih dan mengurangi "
     "biaya itu dari saldo rekening yang dipakai.",
     "Setelah setiap les, tutor melaporkan kehadiran, topik, PR dan unit silabus di aplikasi; semuanya muncul di CAPY "
@@ -52,6 +66,26 @@ STEPS = (
     "saldo awal) ikut masuk.",
 )
 CHARS_PER_LINE = 110                      # column C is 111 wide: about this many characters fit on one line
+
+
+def texts(layout=None, salary_cols: dict | None = None) -> tuple[tuple, tuple]:
+    """(the explanations, the steps) for this workbook (0.16): the Setup letters of its own layout (layout: the
+    setup_layout.Layout of the workbook; Q:S inserted moves AV to AY …), the full-name explanation when Setup has the
+    Full name column, the slip-number explanation when RECORDS has the Slip number column. Without either: LETTERS,
+    STEPS."""
+    if layout is None and not (salary_cols or {}).get("slip"):
+        return LETTERS, STEPS
+    c = (lambda x: layout.c(x)) if layout is not None else (lambda x: x)
+    letters = [SETUP_BLOCKS.format(**{k: c(k) for k in ("AV", "AZ", "BB", "BF", "BH", "BJ", "AC")})]
+    if layout is not None and layout.full_name_mode:
+        p = lambda key, default: layout.person_letter(key) or default
+        letters.append(FULL_NAMES.format(Q=p("full_name", "Q"), R=p("phone", "R"), S=p("line_id", "S"),
+                                         AA=c("AA"), AC=c("AC")))
+    if (salary_cols or {}).get("slip"):
+        letters.append(SLIP_NUMBER.format(slip=salary_cols["slip"], note=salary_cols["Z"], entered=salary_cols["AE"]))
+    letters += list(LETTERS[1:])
+    steps = (STEPS[0], BALANCE_STEP.format(BH=c("BH"), BJ=c("BJ")), *STEPS[2:])
+    return tuple(letters), steps
 
 
 def _esc(text: str) -> str:
@@ -110,10 +144,12 @@ def _line(n: int, label, text: str, s_label: str, s_text: str, s_mark: str) -> s
             f'<c r="D{n}" s="{s_mark}" t="inlineStr"><is><t>{MARK}</t></is></c></row>')
 
 
-def build(xml: str, shared: list[str], note: dict | None = None) -> tuple[str, int] | None:
+def build(xml: str, shared: list[str], note: dict | None = None, layout=None,
+          salary_cols: dict | None = None) -> tuple[str, int] | None:
     """-> (the new sheet XML, the number of lines the app added), or None when the sheet does not look like the
     owner's (no ALUR KERJA header): then it is left as it is. note: {"title": str, "lines": [str]}: the change note
-    since the previous export (0.14), below the steps."""
+    since the previous export (0.14), below the steps. layout / salary_cols: see texts() (0.16)."""
+    letters_now, steps_now = texts(layout, salary_cols)
     rows = owner_rows(xml, shared)
     head = next((i for i, (_n, x) in enumerate(rows) if _text(_cell(x, "B"), shared).strip().upper() == STEP_HEADER),
                 None)
@@ -131,17 +167,17 @@ def build(xml: str, shared: list[str], note: dict | None = None) -> tuple[str, i
     s_label, s_text, s_step = _style(letter_cell), _style(text_cell), _style(step_cell)
     out = [x for _n, x in explain]
     n = explain[-1][0] if explain else 0
-    for i, text in enumerate(LETTERS):
+    for i, text in enumerate(letters_now):
         n += 1
         out.append(_line(n, chr(ord(last_letter) + 1 + i), text, s_label, s_text, s_label))
     shift = n + 2 - steps[0][0]                          # ALUR KERJA two rows below the last explanation
     for old, x in steps:
         out.append(_move(x, old, old + max(shift, 0)) if shift > 0 else x)
     n = steps[-1][0] + max(shift, 0)
-    for i, text in enumerate(STEPS):
+    for i, text in enumerate(steps_now):
         n += 1
         out.append(_line(n, (max(numbers) if numbers else 0) + 1 + i, text, s_step, s_text, s_label))
-    added = len(LETTERS) + len(STEPS)
+    added = len(letters_now) + len(steps_now)
     if note is not None:                                 # 0.14: what changed since the previous export
         head_cell = next((_cell(x, "B") for _n, x in steps if _text(_cell(x, "B"), shared).strip().upper()
                           == STEP_HEADER), None)
@@ -168,16 +204,18 @@ def build(xml: str, shared: list[str], note: dict | None = None) -> tuple[str, i
     return new, added
 
 
-def check(exp_xml: str, exp_shared: list[str], src_xml: str, src_shared: list[str], with_note: bool = True) -> list[str]:
-    """The owner's rows all still there, in the same order and words; every app line exactly once; the change note
-    header once (0.14)."""
+def check(exp_xml: str, exp_shared: list[str], src_xml: str, src_shared: list[str], with_note: bool = True,
+          layout=None, salary_cols: dict | None = None) -> list[str]:
+    """The owner's rows all still there, in the same order and words; every app line exactly once (with this
+    workbook's letters, 0.16); the change note header once (0.14)."""
+    letters_now, steps_now = texts(layout, salary_cols)
     mine = lambda xml, shared: [(_text(_cell(x, "B"), shared), _text(_cell(x, "C"), shared))
                                 for _n, x in owner_rows(xml, shared)]
     problems = []
     if mine(exp_xml, exp_shared) != mine(src_xml, src_shared):
         problems.append(f"{SHEET}: the owner's own rows changed")
-    texts = [_text(_cell(x, "C"), exp_shared) for _n, x in _rows(exp_xml)]
-    missing = [t for t in LETTERS + STEPS if texts.count(t) != 1]
+    lines_now = [_text(_cell(x, "C"), exp_shared) for _n, x in _rows(exp_xml)]
+    missing = [t for t in letters_now + steps_now if lines_now.count(t) != 1]
     if missing:
         problems.append(f"{SHEET}: {len(missing)} of the app's lines are missing or twice")
     heads = sum(1 for _n, x in _rows(exp_xml) if _text(_cell(x, "B"), exp_shared) == NOTE_HEADER)

@@ -1,4 +1,4 @@
-# Capy Course Manager: what has been built so far (version 0.15)
+# Capy Course Manager: what has been built so far (version 0.16)
 
 **Date:** 28 Nov 2026 · **For:** the owner, and whoever continues this project after it is migrated.
 **Status:** everything runs on the owner's PC (`start.bat` → http://127.0.0.1:5055). Nothing is online: no hosting,
@@ -1021,6 +1021,7 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
 | 0.13 | 28 Nov 2026 | Bank balances first (app and CAPY FINANCE part 1, month-end balances), each student's currency (Setup AA), the WORKFLOW sheet |
 | 0.14 | 28 Nov 2026 | Import note and import log, export note (sheet WORKFLOW_CHANGE NOTE) and export log; every imported workbook and every copy kept until deleted |
 | 0.15 | 29–30 Nov 2026 | Full name, WhatsApp, LINE ID (Setup Q:S, both ways); Setup columns found by header; one full name = one student (joins / splits in the import note); lessons and RECORDS by full name; RECORDS Z Slip number |
+| 0.16 | 30 Nov 2026 | Slip number on the tutor's month page; WORKFLOW_CHANGE NOTE explains Setup Q:S and RECORDS Z with the workbook's own letters; the rate allowance of the copy check tested (Net income fixed) |
 
 Every version in detail: `VERSION_LOG.md` (also in the app under *What's new*). Milestones: `docs/milestones/`.
 Problems and how they were handled: `docs/ISSUES.md`. Choices and why: `docs/DECISIONS.md`.

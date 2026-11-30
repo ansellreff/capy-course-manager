@@ -1241,7 +1241,8 @@ def export(db, source: str, out: str, practice: bool = False) -> dict:
         report["note"] = note
         wf_part = paths.get(xw.SHEET) or paths.get(xw.OLD_SHEET)
         if wf_part:
-            made = xw.build(z.read(wf_part).decode("utf-8"), shared_strings(z), note=note_for_sheet(note))
+            made = xw.build(z.read(wf_part).decode("utf-8"), shared_strings(z), note=note_for_sheet(note),
+                            layout=cur["layout"], salary_cols=cur["salary_cols"])     # 0.16: the workbook's letters
             if made:
                 changed[wf_part] = made[0].encode("utf-8")
                 report["workflow"] = f"{xw.SHEET}: {made[1]} lines from the app"
@@ -1470,7 +1471,8 @@ def verify(db, export_path: str, source_path: str, practice: bool = False) -> li
                 problems.append(f"the WORKFLOW sheet is not named {xw.SHEET} in the copy")
             else:
                 problems += xw.check(exp.read(exp_paths[xw.SHEET]).decode("utf-8"), shared_strings(exp),
-                                     src.read(wf_src).decode("utf-8"), shared_strings(src))
+                                     src.read(wf_src).decode("utf-8"), shared_strings(src),
+                                     layout=L, salary_cols=before["salary_cols"])
         for sheet in (SETUP, LESSONS, RECORDS):
             if sheet not in paths:
                 continue
@@ -1740,7 +1742,7 @@ def check_money_sheet(exp: zipfile.ZipFile, part: str | None, numbers: dict, oth
             problems.append(f"{xm.SHEET}: the line '{xm.TEXTS['lines'][key]}' has no formula")
     ex = numbers.get("expenses")                        # part 8 (0.10): expenses and net income, formulas
     if ex is not None:
-        for key, values in (("expenses", ex["spent"]), ("net_income", ex["net"])):
+        for key, field in (("expenses", "spent"), ("net_income", "net")):
             r = rows.get(xm.TEXTS[key])
             if not r:
                 problems.append(f"{xm.SHEET}: the line '{xm.TEXTS[key]}' is missing")
@@ -1748,7 +1750,9 @@ def check_money_sheet(exp: zipfile.ZipFile, part: str | None, numbers: dict, oth
             for m in range(12):
                 cell = cells.get(f"{xm.col(m + 2)}{r}", "")
                 v = re.search(r"<v>([^<]*)</v>", cell)
-                if "<f>" not in cell or abs(float(v.group(1) if v else 0) - values[months[m]]) > 1:
+                got = float(v.group(1) if v else 0)
+                if "<f>" not in cell or all(abs(got - n["expenses"][field][months[m]]) > 1
+                                            for n in [numbers, *(others or [])] if n.get("expenses") is not None):
                     problems.append(f"{xm.SHEET} {xm.col(m + 2)}{r}: differs from the app")
     names = {p["name"] for p in numbers["students"]}
     band = rows.get(xm.TEXTS["s_student"].format(year=numbers["year"]))

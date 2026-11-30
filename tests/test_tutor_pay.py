@@ -83,6 +83,7 @@ def test_the_import_reads_the_pay_rows_and_checks_them_against_the_excel(admin, 
         tina = db.value("SELECT t.id FROM tutors t JOIN users u ON u.id = t.user_id WHERE u.name = 'Tina'")
     month = admin.get(f"/tutor-pay/{tina}/2026-10").data
     assert b"Ayu" in month and b"Rp 55,000" in month and b"badge-salary-paid" in month
+    assert b'Slip no. <span class="code">CC-2026-10-TINA</span>' in month           # 0.16: like RECORDS Z / SLIP B5
     again = import_bytes(admin, workbook())                                  # the same file: nothing new
     assert b"0 new" in again.data
     with app.app_context():
@@ -259,3 +260,38 @@ def test_salary_payments_with_the_slip_number_column(admin, app, tmp_path):
     assert rs["Z6"].value.startswith("=IF(") and rs["Z7"].value is None                # the slip column untouched
     again = import_bytes(admin, open(first, "rb").read())
     assert b"were written by the app itself" in again.data                             # read again: not doubled
+
+
+def test_the_copys_money_check_allows_only_for_the_rate_of_a_recent_day(admin, app, tmp_path):
+    """0.16 (found 30 Nov 2026): a month figure of CAPY FINANCE worked out yesterday, at yesterday's NT$ rate, is
+    right (Excel works it out again on opening); a difference no recent rate explains is still a problem."""
+    from datetime import datetime, timedelta, timezone
+    import_bytes(admin, workbook())
+    today = datetime.now(timezone.utc).date()
+    with app.app_context():
+        db = get_db()
+        db.run("INSERT INTO rates (day, idr_per_ntd, fetched_at, source) VALUES (?, '500.0000', ?, 'test')",
+               today.isoformat(), today.isoformat())
+        db.commit()
+        tina = db.value("SELECT t.id FROM tutors t JOIN users u ON u.id = t.user_id WHERE u.name = 'Tina'")
+    _pid, cid = add_student(admin, name="Made-up NTD student", tutor_id=tina, price_currency="NTD", price="400",
+                            admin_fee="30")
+    r = add(admin, "lesson", {"student_id": str(cid), "tutor_id": "", "day": "2026-10-20", "start_time": "08:00",
+                              "minutes": "60", "tz": "+7", "status": "scheduled", "price": "", "note": ""})
+    add(admin, "report", {"attendance": "present", "sessions": "1", "topic": "x"}, row_id=last_id(r))
+    with app.app_context():
+        db = get_db()
+        src_dir = os.path.join(app.config["EXCEL_DIR"], "source")
+        source = os.path.join(src_dir, sorted(os.listdir(src_dir))[-1])
+        first = str(tmp_path / "first.xlsx")
+        export(db, source, first)
+        assert verify(db, first, source) == []                                  # worked out at 500 today
+        db.run("UPDATE rates SET idr_per_ntd = '510.0000' WHERE day = ?", today.isoformat())     # the next day
+        db.run("INSERT INTO rates (day, idr_per_ntd, fetched_at, source) VALUES (?, '500.0000', ?, 'test')",
+               (today - timedelta(days=1)).isoformat(), today.isoformat())
+        db.commit()
+        assert verify(db, first, source) == []                                  # yesterday's rate explains it
+        db.run("DELETE FROM rates WHERE day = ?", (today - timedelta(days=1)).isoformat())
+        db.commit()
+        problems = verify(db, first, source)                                    # no recent rate explains it
+        assert any(p.startswith("CAPY FINANCE") and "differs from the app" in p for p in problems), problems

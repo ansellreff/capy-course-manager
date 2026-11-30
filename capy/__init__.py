@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from flask import Flask, g, request, session
 
-VERSION = "0.15"
+VERSION = "0.16"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 

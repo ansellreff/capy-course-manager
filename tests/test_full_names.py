@@ -147,3 +147,20 @@ def test_the_same_full_name_twice_with_one_teacher_is_written_with_the_nickname(
         first = str(tmp_path / "first.xlsx")
         export(db, source_of(app), first)
         assert verify(db, first, source_of(app)) == []
+
+
+def test_a_correction_typed_in_the_app_is_named_like_the_lessons(admin, app):
+    """0.16: on the tutor's month page a correction of a student course carries the full name, like its lessons
+    (before: the nickname, so "Per student" showed the child twice)."""
+    import_bytes(admin, new_layout())
+    with app.app_context():
+        db = get_db()
+        cid, tid = db.one("SELECT s.id, s.tutor_id FROM students s WHERE s.nickname = 'Ayu'").values()
+    add(admin, "correction", {"tutor_id": str(tid), "day": "2026-10-20", "student_id": str(cid), "sessions": "-1",
+                              "note": "made-up correction"})
+    from capy.tutor_pay import Rules, items
+    with app.app_context():
+        db = get_db()
+        rows = items(db, Rules.from_db(db, 500.0), "2026-10", tid)[tid]
+    mine = [r for r in rows if r["kind"] == "Correction"]
+    assert mine and mine[0]["student"] == "Ayu Lestari"

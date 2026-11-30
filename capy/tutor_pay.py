@@ -152,7 +152,9 @@ def items(db, rules: Rules, prefix: str, tutor_id: int | None = None) -> dict[in
         lesson_row = (r["kind"] or LESSON).casefold() == LESSON.casefold() and r["source"] == "excel"
         out.setdefault(r["tutor_id"], []).append(
             {"source": r["source"], "id": r["id"], "day": r["day"], "kind": r["kind"] or LESSON,
-             "student": r["student_name"] or "", "note": r["note"], "editable": r["source"] == "app",
+             # a row typed in the app names its course like the lessons (0.16: the full name, as in the Excel copy)
+             "student": (written.get(r["student_id"]) if r["source"] == "app" and r["student_id"] else None)
+             or r["student_name"] or "", "note": r["note"], "editable": r["source"] == "app",
              # did the student pay this lesson? (Excel: Received ✓); bonuses and corrections: not a student's lesson
              "student_paid": bool(r["received"]) if lesson_row else None, "tutor_id": r["tutor_id"],
              # Received ✓ on any Excel row (also a correction of a student): what RECORDS T counts (money overview)

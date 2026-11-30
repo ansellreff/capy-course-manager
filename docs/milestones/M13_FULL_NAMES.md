@@ -59,3 +59,18 @@ name, old rows converted; one full name = one student; Claude imports the owner'
   changes.
 - In the installed Excel (a separate hidden window): the copy opens, a full recalculation finishes, 0 error cells in
   Setup, LESSONS, RECORDS, SLIP and CAPY FINANCE (BANK ACCOUNT has the same 569 #N/A cells as the owner's own file).
+
+## Follow-up: version 0.16 (30 Nov 2026)
+
+Owner: "do the left out things for me: workflow change note sheet, slip number on the webapp, automatic check".
+
+- **WORKFLOW_CHANGE NOTE** (`excel_workflow.texts`): the explanations name the workbook's own letters (Setup blocks
+  AY:BC, BE:BI, BK:BM, AF18-AF26 after the Q:S insert) and add two: Setup Q:S (full names, one full name = one
+  student) and RECORDS Z (Slip number), each only when the workbook has that column.
+- **Slip number in the app:** each salary payment on the tutor's month page (and the tutor's My pay) shows
+  "Slip no. CC-year-month-TUTOR", the same as SLIP B5 and RECORDS Z.
+- **Automatic check of the rate allowance** (`tests/test_tutor_pay.py`): an NT$ lesson, a copy worked out at
+  yesterday's rate passes, a difference no recent rate explains fails. It found that Net income was not covered;
+  fixed.
+- [ ] Tutors' pay → a tutor → a month with a salary payment: the line shows the slip number.
+- [ ] In the newest copy, sheet WORKFLOW_CHANGE NOTE: the explanations about Setup Q:S and RECORDS Z.

@@ -81,6 +81,7 @@
   {% if pays %}
   <ul class="plain-list">{% for p in pays %}
     <li><strong class="amount">{{ fmt(p.amount, 'IDR', g.lang) }}</strong> <span>{{ t('salary.paid_on', day=nice_date(p.paid_on)) }}</span>
+      <span class="muted">· {{ t('slip.number') }} <span class="code">{{ slip.number }}</span></span>{#- 0.16: like RECORDS Z and SLIP B5 -#}
       {% if admin %}{% if p.paid_from %}<span class="muted">· {{ p.paid_from }}</span>{% endif %}
       {% if p.note %}<span class="muted small">· {{ p.note }}</span>{% endif %}
       <span class="badge{% if p.source == 'excel' %} badge-accent{% endif %}">{{ t('source.' ~ p.source) }}</span>

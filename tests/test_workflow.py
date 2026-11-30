@@ -62,3 +62,20 @@ def test_a_workflow_sheet_in_another_layout_is_left_alone():
     xml = ('<worksheet><sheetData><row r="1"><c r="B1" t="inlineStr"><is><t>Something else</t></is></c></row>'
            '</sheetData></worksheet>')
     assert xw.build(xml, []) is None
+
+
+def test_the_explanations_follow_the_workbooks_own_columns():
+    """0.16: with Setup Q:S inserted and RECORDS' Slip number column, the app's lines name the moved letters and
+    explain both; an old workbook keeps the old lines."""
+    from capy.setup_layout import from_cells, salary_columns
+    assert xw.texts() == (xw.LETTERS, xw.STEPS)
+    old = from_cells([None] * 15 + ["Student", "Teacher (the tag)"])
+    assert xw.texts(old, salary_columns([])) == (xw.LETTERS, xw.STEPS)
+    new = from_cells([None] * 15 + ["Student", "Full name", "WA Number", "LINE ID", "Teacher (the tag)"])
+    cols = salary_columns(["Teacher", "Month", "Paid on", "Amount", "Paid from", "Slip number (automatic)", "Note",
+                           None, None, None, None, "Entered by"])
+    letters, steps = xw.texts(new, cols)
+    assert "(AY:BC)" in letters[0] and "AF18-AF26" in letters[0]                  # the Setup blocks, moved
+    assert "kolom Q, R, S" in letters[1] and "mata uang di AD" in letters[1]      # the full names
+    assert "kolom Z Slip number" in letters[2] and "Note ada di AA, Entered by di AF" in letters[2]
+    assert len(letters) == len(xw.LETTERS) + 2 and "SETUP BK:BM" in steps[1]
