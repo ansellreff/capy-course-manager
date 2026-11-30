@@ -847,6 +847,8 @@ def undo_change(log_id):
                                     tab={"unit": "syllabus", "material": "materials"}.get(entity, "tasks")))
     if entity == "payment":
         return redirect(url_for("pay.payments_page"))
+    if entity == "linked_excel":                    # 0.17: the linked Excel file put back
+        return redirect(url_for("data.page", _anchor="linked"))
     if entity == "teaching_hours" and g.user["role"] == "tutor":
         return redirect(url_for("main.profile", _anchor="hours"))
     if entity == "expense_category":

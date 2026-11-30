@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{#- 0.17 (owner, 1 Dec 2026): preview of the update of the linked Excel file. Nothing is written until Update. -#}
+{% from "_note.html" import change_note with context %}
+{% block title %}{{ t('linked.preview_title') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ t('linked.preview_title') }}</h1>
+  <p class="muted">{{ t('linked.preview_intro', name=name) }}</p></div></div>
+<div class="notice"><strong>{{ t('linked.not_written_yet') }}</strong></div>
+{% if prep.excel_edits %}
+<div class="notice">
+  <strong>{{ t('linked.excel_edits', n=prep.excel_edits|length) }}</strong>
+  <p class="small">{{ t('linked.excel_edits_help') }}</p>
+  {{ change_note(prep.excel_edits[:30], '') }}
+</div>
+{% endif %}
+<div class="card note-card">
+  <h2>{{ t('linked.what_changes') }}</h2>
+  <p class="muted small">{% if prep.previous_id %}{{ t('log.compared_with', n=prep.previous_id) }}{% else %}{{ t('linked.first_note') }}{% endif %}</p>
+  {{ change_note(prep.entries, t('linked.no_changes')) }}
+  {% if prep.counts %}
+  <p class="muted small">{{ t('linked.cells') }}
+    {% for k, v in prep.counts.items() %}{{ k.replace('_', ' ') }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}
+  {% for w in prep.warnings %}<p class="notice small">{{ w }}</p>{% endfor %}
+  <p class="flash flash-success">{{ t('linked.check_ok') }}</p>
+</div>
+<form method="post" action="{{ url_for('data.linked_save') }}" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="payload" value="{{ payload }}">
+  <p>{{ t('linked.save_help') }}</p>
+  <div class="btn-row">
+    <button class="btn btn-primary" type="submit" name="step" value="save">{{ t('linked.save_button', name=name) }}</button>
+    <button class="btn" type="submit" name="step" value="cancel">{{ t('form.cancel') }}</button>
+  </div>
+</form>
+{% endblock %}

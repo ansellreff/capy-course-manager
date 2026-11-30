@@ -156,7 +156,7 @@ excel/                the workbook and its copies       (private, never committe
 
 ## Testing and quality
 
-- **135 automatic tests** cover:
+- **157 automatic tests** (1 Dec 2026) cover:
   - the money rules, pay and finance;
   - the import, the Excel copy and its verification (including copies of copies);
   - access per role;

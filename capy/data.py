@@ -53,6 +53,75 @@ def excel_copy():
     return send_file(out, as_attachment=True, download_name=os.path.basename(out))
 
 
+# ---------------------------------------------------------------- 0.17: the linked Excel file, updated in place
+
+@bp.post("/linked/file")
+@login_required("admin")
+def linked_file():
+    """Which workbook is linked: its path on this PC (in the OneDrive folder). Logged; nothing is written to it."""
+    from .db import now_utc
+    from .linked_excel import PATH_KEY, LinkedError, check_path
+    db = get_db()
+    try:
+        p = check_path(request.form.get("path", ""))
+    except LinkedError as e:
+        flash(t(str(e)), "error")
+        return redirect(url_for("data.page", _anchor="linked"))
+    before = db.setting(PATH_KEY)
+    db.set_setting(PATH_KEY, p)
+    # only the file names in the change log: the full path (this PC's folders) stays out of backups
+    db.insert("change_log", {"at": now_utc(), "user_id": g.user["id"], "who": g.user["name"],
+                             "entity": "linked_excel", "action": "linked",
+                             "before": os.path.basename(before) if before else None, "after": os.path.basename(p)})
+    db.commit()
+    flash(t("linked.file_set", name=os.path.basename(p)), "success")
+    return redirect(url_for("data.page", _anchor="linked"))
+
+
+@bp.post("/linked/preview")
+@login_required("admin")
+def linked_preview():
+    """Step 1: the update made and checked on a copy; the page shows what changes. The file is not written yet."""
+    from .linked_excel import LinkedError, path, prepare
+    db = get_db()
+    p = path(db)
+    try:
+        prep = prepare(db, p, excel_dir())
+    except LinkedError as e:
+        flash(t(str(e)), "error")
+        return redirect(url_for("data.page", _anchor="linked"))
+    payload = _signer("linked").dumps({"token": prep["token"], "stamp": prep["stamp"], "path": p})
+    return render_template("linked_preview.html", prep=prep, name=os.path.basename(p), payload=payload,
+                           **note_helpers())
+
+
+@bp.post("/linked/save")
+@login_required("admin")
+def linked_save():
+    """Step 2: write the checked copy into the linked file (only if it did not change since the preview)."""
+    from .linked_excel import LinkedError, discard, path, save
+    db = get_db()
+    try:
+        data = _signer("linked").loads(request.form.get("payload", ""))
+    except BadSignature:
+        flash(t("import.expired"), "error")
+        return redirect(url_for("data.page", _anchor="linked"))
+    if request.form.get("step") == "cancel":
+        discard(excel_dir(), data.get("token"))
+        return redirect(url_for("data.page", _anchor="linked"))
+    if data.get("path") != path(db):                         # another file was linked meanwhile
+        discard(excel_dir(), data.get("token"))
+        flash(t("linked.e_changed"), "error")
+        return redirect(url_for("data.page", _anchor="linked"))
+    try:
+        log_id = save(db, data["path"], excel_dir(), data["token"], data["stamp"], g.user)
+    except LinkedError as e:
+        flash(t(str(e)), "error")
+        return redirect(url_for("data.page", _anchor="linked"))
+    flash(t("linked.updated", name=os.path.basename(data["path"])), f"undo:{log_id}")
+    return redirect(url_for("data.page", _anchor="linked"))
+
+
 # ---------------------------------------------------------------- 0.14: the export log and the import log
 
 def note_helpers() -> dict:
@@ -161,8 +230,11 @@ def page():
         row["exists"] = bool(path) and os.path.exists(path)
         row["n"] = summary(json.loads(row["note"])) if row.get("note") else None
         row["is_base"] = bool(source) and bool(path) and os.path.realpath(source) == path
+    from .linked_excel import info
+    linked = info(db) if not os.environ.get("VERCEL") else None
     return render_template("data.html", checkpoints=checkpoints(db), practice=practice_counts(db),
-                           source=os.path.basename(source) if source else None, exports=exports, imports=imports)
+                           source=os.path.basename(source) if source else None, exports=exports, imports=imports,
+                           linked=linked)
 
 
 @bp.post("/practice/remove")

@@ -1504,6 +1504,17 @@ def undo(db, user, log_id) -> str | None:
         db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
         db.commit()
         return None
+    if last["entity"] == "linked_excel" and last["action"] == "updated":   # 0.17: the linked file as it was
+        from flask import current_app
+        import os
+        from .linked_excel import undo as undo_linked
+        base = current_app.config.get("EXCEL_DIR") or os.path.join(os.path.dirname(current_app.root_path), "excel")
+        error = undo_linked(db, last, base)
+        if error:
+            return error
+        db.run("UPDATE change_log SET undone = 1 WHERE id = ?", log_id)
+        db.commit()
+        return None
     if last["entity"] == "logo":                    # a new / removed logo: the one before comes back
         if (db.setting("logo_id") or "") != (last["after"] or ""):
             return "undo.changed_since"

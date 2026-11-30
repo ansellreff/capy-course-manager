@@ -2,6 +2,15 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
+## 0.17 · 1 Dec 2026 · One linked Excel file in OneDrive, updated in place
+- Data → Linked Excel file (new): the app keeps ONE workbook up to date, your "Capy Course Management Excel.xlsx" in the OneDrive folder on this PC, instead of making a new file each time. Same file, same link: OneDrive uploads the change and keeps its older versions.
+- Update Excel… first shows a preview, made and checked on a copy: what changes since the last update, and a warning when the file has edits typed in Excel that the app does not have yet (import them first if you want to keep them). Nothing is written until you tap Update.
+- Update writes the app's latest tutors, students, rates, lessons and pay into the file, the same way as the downloaded copy (your sheets, dropdowns and formulas stay; practice data never goes in). Undo in the green message puts the file back as it was, as long as nobody changed it since.
+- It stops safely when the file is open in Excel, when the file changed after the preview, or when the check fails: the file is then not touched.
+- Each update is in the Export log ("Linked file") with its change note. The file's path is kept on this PC only (not in backups).
+- The earlier 0.17 idea (uploading a new copy to a OneDrive folder with a Microsoft sign-in) was removed before use.
+- User guide: new part 38.
+
 ## 0.16 · 30 Nov 2026 · Slip number in the app, WORKFLOW explains the new columns
 - Tutors' pay: each salary payment on a tutor's month page now shows its slip number (e.g. CC-2026-11-RUDI), the same as on the slip and in RECORDS column Z. Tutors see it on My pay too.
 - In your Excel: the sheet WORKFLOW_CHANGE NOTE explains the new Setup columns Q, R, S (full name, WhatsApp, LINE ID; one full name = one student) and RECORDS column Z (Slip number), and its explanations now name the columns where they really are in your workbook (e.g. payment accounts AY:BC, settings AF18-AF26).

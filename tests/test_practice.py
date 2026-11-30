@@ -107,7 +107,9 @@ def test_practice_lesson_reports_expenses_and_teaching_hours(admin, app, tmp_pat
         from capy.practice import add_practice_extras
         from capy import schedule
         assert add_practice_extras(db, schedule.today_in("+7"))["expenses"] == 0      # once only
-    page = admin.get("/money/expenses").data.decode()
+    with app.app_context():                    # the month of the practice rent (2 days back: on the 1st, last month)
+        rent_month = get_db().value("SELECT day FROM expenses WHERE what = 'Room rent (practice)'")[:7]
+    page = admin.get(f"/money/expenses?period={rent_month}").data.decode()
     assert "Room rent (practice)" in page and "Practice (made-up) expenses are included" in page
     assert "Practice Tutor Maya" in admin.get("/schedule/free").data.decode()
     with app.app_context():                                       # the Excel copy: only the real expense

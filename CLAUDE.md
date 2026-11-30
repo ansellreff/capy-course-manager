@@ -34,8 +34,11 @@ Local app: `start.bat` → http://127.0.0.1:5055. Release: `release.bat` (tests,
 - **The Excel copy is never left behind** (owner, 26 + 27 Nov 2026): every improvement or change, not only typed data
   (e.g. the slip's language switch went into SLIP H7 too), also extends the updated Excel copy and its check (`capy/excel_export.py` `export()` / `verify()`, tests in
   `tests/test_excel_export.py`) in the same build, and `update_excel.bat` (`scripts/update_excel.py`) runs on the
-  owner's copy at the end of every build and must say CHECK OK. Scope ends at the exported copy in `excel/exports/`; linking
-  it to the real OneDrive file belongs to Financial Plan Automation, later. Never re-save a workbook with openpyxl
+  owner's copy at the end of every build and must say CHECK OK. The exported copy is kept in `excel/exports/`. Since
+  0.17 (owner, 1 Dec 2026) the app also updates ONE linked workbook in place: `Capy Course Management Excel.xlsx` in the
+  owner's OneDrive folder on this PC (`capy/linked_excel.py`: the same export + verify on a copy, preview, then the file
+  is replaced only if unchanged since the preview; backup for Undo; never practice data). That one file is the only
+  owner workbook the app writes; the Financial Plan Automation files stay untouched. Never re-save a workbook with openpyxl
   (it drops the dropdowns): edit the file's inside, on a copy, never the source.
 - No commits or pushes until the owner says the build is done (owner, 26 Nov 2026).
 - Practice (made-up) data is marked (`users.is_practice`, `expenses.is_practice`); it never goes into the real Excel

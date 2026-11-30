@@ -1,17 +1,23 @@
-# Capy Course Manager: what has been built so far (version 0.16)
+# Capy Course Manager: what has been built so far (version 0.17)
 
-**Date:** 28 Nov 2026 · **For:** the owner, and whoever continues this project after it is migrated.
-**Status:** everything runs on the owner's PC (`start.bat` → http://127.0.0.1:5055). Nothing is online: no hosting,
-no Vercel. Step-by-step use of every screen is in the user guide inside the app (menu *User guide*, 37 parts, English
-and Indonesian).
+**Date:** 1 Dec 2026 · **For:** the owner, and whoever continues this project after it is migrated.
+**Status:** everything runs on the owner's PC (`start.bat` → http://127.0.0.1:5055). The app itself is not online: no
+hosting, no Vercel. Since 0.17 it updates one linked Excel file in the owner's OneDrive folder in place (G12). Step-by-step use of every
+screen is in the user guide inside the app (menu *User guide*, 38 parts, English and Indonesian).
+
+**Excel column letters in this file:** the letters are those of the workbook **as it was first studied**, the same
+letters the code uses as names. Since 29 Nov 2026 the owner's workbook has three more Setup columns (Q:S), so every
+Setup column right of P is **three places further right** in the real file, and RECORDS' salary payments gained a Slip
+number column. The table in part 2.1a gives both letters; the WORKFLOW_CHANGE NOTE sheet of each copy names the
+workbook's own letters.
 
 ## The outline
 
 | Part | Subject | Answers |
 |---|---|---|
 | **1** | [The web app](#part-1-the-web-app) | What the app has: who uses it, and every function (what it does, how, rules, where it goes in the Excel), in 7 areas: A people and courses, B schedule and lessons, C payments, D tutors' pay, E Finance, F messages, reports and learning, G settings, data and safety |
-| **2** | [The Excel file](#part-2-the-excel-file) | What the owner's CapyCourse workbook holds, and what the app adds to its updated copy |
-| **3** | [How the web app and the Excel work together](#part-3-how-the-web-app-and-the-excel-work-together) | How the import and the export work; what is connected both ways, one way, and not at all |
+| **2** | [The Excel file](#part-2-the-excel-file) | What the owner's CapyCourse workbook holds, the column letters then and now, and what the app adds to its updated copy |
+| **3** | [How the web app and the Excel work together](#part-3-how-the-web-app-and-the-excel-work-together) | How the import, the export and the linked Excel file in OneDrive work; what is connected both ways, one way, and not at all |
 | **4** | [Guideline](#part-4-guideline) | The owner's rules for every change, and how the project is built and moved |
 | **5** | [Version log and backlog](#part-5-version-log-and-backlog) | The versions so far, everything put aside for later, and what the owner still has to do |
 
@@ -77,7 +83,8 @@ and Indonesian).
 ## 1.3 The functions, area by area
 
 Each function: **what it does**, **how** (the clicks), **rules**, and **in the Excel** (where it goes; the full
-picture of what is connected is in part 3.2).
+picture of what is connected is in part 3.2). Excel letters are the original ones (see the note at the top and part
+2.1a), except where a line says otherwise.
 
 | Area | Functions |
 |---|---|
@@ -87,7 +94,7 @@ picture of what is connected is in part 3.2).
 | **D. Tutors' pay** | D1 Tutors' pay · D2 Bonus, correction, salary payment · D3 The salary slip · D4 My pay |
 | **E. Finance** | E1 The Finance area · E2 Overview · E3 Revenue · E4 Receivables · E5 Expenses and net income · E6 Cash & accounts (bank balances) |
 | **F. Messages, reports and learning** | F1 Payment reminders and the payment rule · F2 Sharing a lesson report · F3 Inviting · F4 Monthly student report · F5 Learning |
-| **G. Settings, data and safety** | G1 Profile · G2 Settings and the change log · G3 Brand · G4 Salary slip layout · G5 Data page · G6 Practice data · G7 Backups · G8 Installing on the phone · G9 Daily self-check · G10 Help and What's new · G11 Import note, export note and the logs |
+| **G. Settings, data and safety** | G1 Profile · G2 Settings and the change log · G3 Brand · G4 Salary slip layout · G5 Data page · G6 Practice data · G7 Backups · G8 Installing on the phone · G9 Daily self-check · G10 Help and What's new · G11 Import note, export note and the logs · G12 The linked Excel file in OneDrive |
 
 ### A. People and courses
 
@@ -130,8 +137,8 @@ picture of what is connected is in part 3.2).
     rule in A5;
   - the currency is the currency of the course's own price and admin fee (e.g. a group class in Taiwan pays in NTD).
 - **In the Excel:** Setup P (nickname), **Q:S** (full name, WA number, LINE ID; the owner's columns since 0.15), then
-  the course columns three places further right (teacher T … currency **AD**, a dropdown); both ways (part 3.2). The
-  lesson rows and RECORDS use the full name (part 2.3).
+  the course columns: original Q:W and AA (teacher … currency), in the owner's file now **T:Z and AD** (currency a
+  dropdown); both ways (part 3.2). The lesson rows and RECORDS use the full name (part 2.3).
 
 #### A3. Several courses, switching tutor, substitutes (guide part 14)
 
@@ -641,8 +648,11 @@ picture of what is connected is in part 3.2).
   - **Download updated Excel**: the only Excel download in the app (with the switch *Include the practice data*);
   - the **Export log** and the **Import log** (G11);
   - *Download backup* / *Restore*;
-  - add or remove practice data.
-- **How and rules:** part 3.1 (import and export), G6 (practice data), G7 (backups), G11 (notes and logs).
+  - add or remove practice data;
+  - **Linked Excel file** (0.17): *Update Excel…* writes the app's data into the one linked workbook in OneDrive
+    (G12).
+- **How and rules:** part 3.1 (import and export), G6 (practice data), G7 (backups), G11 (notes and logs), G12
+  (the linked Excel file).
 
 #### G6. Practice data (guide part 20)
 
@@ -696,6 +706,15 @@ picture of what is connected is in part 3.2).
 - **Rules:** each problem is e-mailed once (again only when it comes back); the e-mail needs the Gmail app password
   (C3).
 
+#### G10. Help and What's new
+
+- **What it does:**
+  - the **user guide** inside the app: 38 parts, each in the same order (what it does, how, rules, example), in
+    English and Indonesian, with its version and date;
+  - **What's new**: the version log, newest first.
+
+  The version shows at the bottom of every page.
+
 #### G11. Import note, export note, import log and export log (0.14)
 
 - **What it does:**
@@ -730,14 +749,38 @@ picture of what is connected is in part 3.2).
 - **In the Excel:** the export note in WORKFLOW_CHANGE NOTE (*CATATAN PERUBAHAN (CHANGE NOTE)*, at most 400 lines;
   the whole note is in the app).
 
-#### G10. Help and What's new
+#### G12. The linked Excel file in OneDrive (0.17, guide part 38)
 
-- **What it does:**
-  - the **user guide** inside the app: 37 parts, each in the same order (what it does, how, rules, example), in
-    English and Indonesian, with its version and date;
-  - **What's new**: the version log, newest first.
-
-  The version shows at the bottom of every page.
+- **What it does:** the app keeps **one workbook** up to date in place: the owner's *Capy Course Management
+  Excel.xlsx* in the OneDrive folder synced on this PC (OneDrive → Automated Financial Plan → Capy Course). *Update*
+  writes the app's latest tutors, students, rates, lessons and pay into that same file, the same way as the downloaded
+  copy (part 3.1). Same file and link: OneDrive uploads the change and keeps the older versions.
+- **How (once):** *Data → Linked Excel file → Choose the file*: the app suggests the file it found in the OneDrive
+  folder (or paste its path) → *Use this file*. Linking writes nothing.
+- **How (each time):**
+  1. close the file in Excel on this PC;
+  2. *Data → Update Excel…*: a preview made and checked on a copy: the change note since the last update, and a
+     warning listing edits typed in the Excel that the app does not have yet;
+  3. *Update Capy Course Management Excel.xlsx* (or *Cancel*); *Undo* in the green message.
+- **Rules:**
+  - nothing is written before *Update*, and only after CHECK OK;
+  - the file must be unchanged since the preview (size and time) and not open in Excel, else the app stops and the
+    file is not touched;
+  - edits typed in the Excel and not imported are written over by the app's values: import the file first to keep
+    them (the preview lists them);
+  - practice data never goes in;
+  - *Undo* puts the file back from the backup in `excel/linked/backups/` (the newest 20 updates), only while the file
+    is still exactly what the app wrote; older versions are also in OneDrive's version history;
+  - each update is in the Export log (*Linked file*) with its change note, and in the change log;
+  - the file's path stays on this PC (a private setting, not in backups);
+  - this is the only owner workbook the app writes; the Financial Plan Automation files stay untouched;
+  - works while the app runs on this PC with OneDrive syncing (once online, it would need a Microsoft sign-in).
+- **Built:** `capy/linked_excel.py` (no internet code; `excel_export.export()` + `verify()` unchanged, the linked
+  file as their source; the checked copy replaces the file in one step). Tests use a made-up workbook in a temporary
+  folder (`tests/test_linked_excel.py`). Tried on a copy of the owner's real file on 1 Dec 2026: CHECK OK, 13 teacher
+  courses and 3 course rates to add, 6 course-rate values in the file not yet in the app; the real file was not
+  written.
+- **In the Excel:** the same sheets and cells as the downloaded copy (part 2.3).
 
 ---
 
@@ -754,25 +797,56 @@ The owner's CapyCourse workbook (in OneDrive). The app received a downloaded cop
 | **Since 29 Nov 2026 (the owner's change)** | Three columns inserted after Setup P: **Q Full name, R WA Number, S LINE ID**. Every Setup column right of P is now three places further right (teacher T, price V, admin fee W, currency AD, settings AF6–AF26 …). The letters in this table are the old ones; the app finds the columns by their header in row 5 | Q:S | — |
 | **Since 30 Nov 2026 (the owner's request)** | RECORDS' SALARY PAYMENTS: **Z Slip number (automatic)** after Y Paid from; Note → AA, Month / Salary / Paid for / Still to pay (automatic) → AB:AE, Entered by → AF; the summary stays at AG | — | Z (like SLIP B5: CC-year-month-TEACHER) |
 | **CAPYCOURSE LESSONS** | One area per teacher, 30 areas side by side | Row 1 the teacher; per row: date, student, kind (Lesson / Bonus / Correction), sessions (blank = 1), price (blank = usual), teacher's pay (only when different), paid into, note, Received ✓, Received on | rows used, teacher's pay, check (red when wrong), Entered by |
-| **CAPYCOURSE RECORDS** | Everything worked out | **Salary payments** U:Z: teacher, month, paid on, amount, paid from, note | Rows A:T: every lesson of every area stacked (month, subject, sessions used, price used **M**, admin fee **N**, student paid **O**, teacher's pay **P**, CapyCourse keeps **Q**, received **T**); the summary per month (rows 114–122); money per account (rows 124–130); the teachers' salary per month (AG:AS); the history |
+| **CAPYCOURSE RECORDS** | Everything worked out | **Salary payments** U:Z: teacher, month, paid on, amount, paid from, note (since 30 Nov 2026: U:Y and the note in AA; see 2.1a) | Rows A:T: every lesson of every area stacked (month, subject, sessions used, price used **M**, admin fee **N**, student paid **O**, teacher's pay **P**, CapyCourse keeps **Q**, received **T**); the summary per month (rows 114–122); money per account (rows 124–130); the teachers' salary per month (AG:AS); the history |
 | **CAPYCOURSE SLIP** | The salary slip | H3 the teacher, H4 the month | everything else |
 | **WORKFLOW** | The owner's explanation, in Indonesian: PENJELASAN SHEET A–E (the four CapyCourse sheets) and ALUR KERJA 1–4 | the owner's text | — |
 | **HOW TO START, YEAR, CURRENCY, BANK ACCOUNT** | Sheets from the owner's **Financial Management** file (year, currency, all bank accounts with starting balance, deposits, withdrawals, current balance, month-end table) | — | BANK ACCOUNT's balance formulas show **#REF!** in this file, because its month sheets are not here |
 
+## 2.1a Column letters: original (used in this file and in the code) and in the owner's file now
+
+The app finds the columns by their header in row 5 (`capy/setup_layout.py`), so both layouts work. Everything right
+of Setup P moved three places on 29 Nov 2026; RECORDS' salary payments changed on 30 Nov 2026.
+
+| What | Original letters | In the owner's file now |
+|---|---|---|
+| Setup: teachers, teacher's courses | A:J, C | A:J, C (unchanged) |
+| Setup: student (nickname) | P | P (unchanged) |
+| Setup: full name, WA number, LINE ID | — | **Q, R, S** (new) |
+| Setup: teacher, class type, price, admin fee, active, subject, note | Q, R, S, T, U, V, W | T, U, V, W, X, Y, Z |
+| Setup: teacher's fee, sessions, payments this year (automatic) | X, Y, Z | AA, AB, AC |
+| Setup: currency of the student course (dropdown) | AA | **AD** |
+| Setup: settings | AC6–AC26 (AC16 the NTD rate, AC17 the NTD account) | AF6–AF26 (AF16, AF17) |
+| Setup: the Capycourse accounts | AF | AI |
+| Setup: course rates | AK:AN (AO automatic) | AN:AQ (AR) |
+| Setup: teacher courses | AQ:AR | AT:AU |
+| Setup: payment accounts | AV:AZ | AY:BC |
+| Setup: teaching hours | BB:BF | BE:BI |
+| Setup: starting balances | BH:BJ | BK:BM |
+| RECORDS salary payments: teacher, month, paid on, amount, paid from | U, V, W, X, Y | U, V, W, X, Y (unchanged) |
+| RECORDS salary payments: slip number (automatic) | — | **Z** (new) |
+| RECORDS salary payments: note | Z | AA |
+| RECORDS salary payments: automatic columns, entered by | AA:AD, AE | AB:AE, AF |
+| RECORDS summary per teacher and month | AG:AS | AG:AS (unchanged) |
+
 ## 2.2 The rules the Excel uses (and the app copies)
 
-1. **Price per session:** a price typed on the lesson wins; else the student's own price (S); else the course rate.
-2. **Admin fee:** the student's own (T, 0 = none) wins; else 0 for an admin-fee-free teacher; else the course rate's;
-   else the default (AC6).
+Original letters; the owner's file now in brackets.
+
+1. **Price per session:** a price typed on the lesson wins; else the student's own price (S [V]); else the course rate.
+2. **Admin fee:** the student's own (T [W], 0 = none) wins; else 0 for an admin-fee-free teacher; else the course
+   rate's; else the default (AC6 [AF6]).
 3. **Teacher's pay** = sessions × (price − admin fee). A Bonus is its amount; a Correction fixes a mistake.
-4. **NTD:** since 0.13 a student whose **currency (Setup AA) is NTD** has prices in NTD, counted in rupiah at the rate
-   (AC16). Only when AA is empty does the old rule apply: a lesson paid into the NTD account (AC17).
-5. Only **received** lessons (✓) move the bank balances; only records from the **start date** (AC7) count.
+4. **NTD:** since 0.13 a student whose **currency (Setup AA [AD]) is NTD** has prices in NTD, counted in rupiah at the
+   rate (AC16 [AF16]). Only when the currency is empty does the old rule apply: a lesson paid into the NTD account
+   (AC17 [AF17]).
+5. Only **received** lessons (✓) move the bank balances; only records from the **start date** (AC7 [AF7]) count.
 
 ## 2.3 What the app adds to the updated copy
 
 The **updated copy** (`excel/exports/capycourse_export_<date>.xlsx`) is the owner's workbook plus the app's data.
-Nothing is removed from the owner's sheets; only typed cells are filled, and the app's own sheets are added.
+Nothing is removed from the owner's sheets; only typed cells are filled, and the app's own sheets are added. Since
+0.17 the same update can be written into the one linked workbook in OneDrive (G12). Setup letters below are the original ones; part
+2.1a gives the owner's file's letters (e.g. the currency in AA is AD there).
 
 | Where | What the app adds | Since |
 |---|---|---|
@@ -818,6 +892,8 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
                                        the app's database = the working data
                                        Data → Download updated Excel  ─────────► excel/exports/…xlsx
                                        (or update_excel.bat)                       checked: CHECK OK
+                                       Data → Update Excel… (0.17) ────────────► Capy Course Management Excel.xlsx
+                                       (preview → Update → Undo)                   in OneDrive, same file, CHECK OK
  The owner opens the copy, works in it, and may import that copy again ◄──────────┘
 ```
 
@@ -836,30 +912,36 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
   - It writes only typed cells and the app's sheets; the owner's dropdowns, formulas and other sheets stay.
   - Only rows of the workbook's year are written.
   - It runs **only when asked**: Data → Download updated Excel (admin only), or `update_excel.bat` on the PC.
-- **The owner's own OneDrive file is never written by the app.** Linking the copy to the real OneDrive file is not
-  built; it belongs to Financial Plan Automation (backlog B5, B6).
-- **One file, one place:** the updated copy is the only Excel output of the app; there is no other Excel / CSV
-  download anywhere.
+- **The linked Excel file (0.17, G12):** *Data → Update Excel…* makes the same update with the owner's *Capy Course
+  Management Excel.xlsx* (OneDrive) as its source, checks it on a copy, and, after *Update*, writes it over that same
+  file. Never practice data; stops when the file changed since the preview or is open in Excel; Undo from a backup.
+- **Only that one workbook is written.** The Financial Plan Automation workbooks are never touched; merging into the
+  Financial Management file is not built and belongs to Financial Plan Automation (backlog B5, B6).
+- **One file, one place:** the updated copy (downloaded) and the linked file (updated in place) are the only Excel
+  output of the app, both on the Data page; there is no other Excel / CSV download anywhere.
 
 ## 3.2 What is connected, item by item
+
+Excel letters: original, then the owner's file now in brackets (part 2.1a).
 
 | Item | Typed in the app | Typed in the Excel | App → Excel copy | Excel → app (import) |
 |---|---|---|---|---|
 | Tutors (name, slip name, active, admin fee free, bank, number, holder, started on, note) | ✓ | Setup A:J | ✓ | ✓ |
-| Tutor courses | ✓ | Setup AQ:AR | ✓ | ✓ |
-| Students and courses (teacher, class type, price, admin fee, active, subject, note) | ✓ | Setup P and T:Z (P:W before 0.15) | ✓ | ✓ (one full name = one student; joins and splits shown in the import note) |
-| **A student's full name, WhatsApp number, LINE ID** (0.15) | ✓ (Edit student) | **Setup Q, R, S** | ✓ | ✓ (an empty cell keeps the app's value) |
+| Tutor courses | ✓ | Setup AQ:AR [AT:AU] | ✓ | ✓ |
+| Students and courses (teacher, class type, price, admin fee, active, subject, note) | ✓ | Setup P and Q:W [P and T:Z] | ✓ | ✓ (one full name = one student; joins and splits shown in the import note) |
+| **A student's full name, WhatsApp number, LINE ID** (0.15) | ✓ (Edit student) | **[Setup Q, R, S]** (new columns) | ✓ | ✓ (an empty cell keeps the app's value) |
 | **How a lesson names its student** (0.15) | — (worked out: the full name, "Full name (nickname)" for two courses with one teacher) | LESSONS student cells | ✓ (old rows converted) | ✓ (matched by that written name) |
-| **A course's currency (IDR / NTD)** | ✓ (the course) | **Setup AA (dropdown)** | ✓ | ✓ (empty = guessed from the lessons paid into NTD) |
-| Course rates | ✓ | Setup AK:AN | ✓ | ✓ |
-| School settings (default admin fee, start date, school name, slip footers, signed by, titles, tagline, contact, payment rule, reminders, healthy hours) | ✓ | Setup AC6–AC10, AC18–AC26 | ✓ | ✓ |
-| Payment accounts | ✓ | Setup AV:AZ (names also from AF) | ✓ | ✓ |
-| Starting balances (with date) | ✓ | Setup BH:BJ | ✓ | ✓ |
-| Teaching hours | ✓ | Setup BB:BF | ✓ | ✓ (that teacher's Excel hours replace the app's) |
+| **A course's currency (IDR / NTD)** | ✓ (the course) | **Setup AA [AD]** (dropdown) | ✓ | ✓ (empty = guessed from the lessons paid into NTD) |
+| Course rates | ✓ | Setup AK:AN [AN:AQ] | ✓ | ✓ |
+| School settings (default admin fee, start date, school name, slip footers, signed by, titles, tagline, contact, payment rule, reminders, healthy hours) | ✓ | Setup AC6–AC10, AC18–AC26 [AF…] | ✓ | ✓ |
+| Payment accounts | ✓ | Setup AV:AZ [AY:BC] (names also from AF [AI]) | ✓ | ✓ |
+| Starting balances (with date) | ✓ | Setup BH:BJ [BK:BM] | ✓ | ✓ |
+| Teaching hours | ✓ | Setup BB:BF [BE:BI] | ✓ | ✓ (that teacher's Excel hours replace the app's) |
 | Lessons reported Present | ✓ (reports) | LESSONS (tutor areas) | ✓ ("App #…") | the owner's own rows ✓; the app's rows are skipped |
 | Bonuses and corrections | ✓ | LESSONS (kind Bonus / Correction) | ✓ | the owner's own rows ✓ |
 | Received ✓ / paid into | ✓ (accepting a proof) | LESSONS | ✓ (the app never clears a ✓ typed in Excel) | ✓ (counts as cash received) |
-| Salary payments | ✓ | RECORDS U:Z | ✓ | ✓ |
+| Salary payments | ✓ | RECORDS U:Y and note Z [AA] (slip number [Z] automatic) | ✓ | ✓ |
+| The linked workbook in OneDrive (0.17) | ✓ (Data → Update Excel…) | the same workbook | ✓ written in place, after preview and check | ✓ by importing that file (Data → Import) |
 | Operating expenses | ✓ | CAPY EXPENSES | ✓ | ✓ (rows typed in Excel; never twice) |
 | Lesson reports (topic, homework, unit), monthly reports shared, syllabus, tasks and scores | ✓ | — | ✓ (CAPY LESSON REPORTS) | ✗ (one way: change them in the app) |
 | Finance figures, bank balances | worked out | worked out by formulas | ✓ (CAPY FINANCE) | ✗ (worked out on both sides with the same rules) |
@@ -878,6 +960,7 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
   - materials links and handed-in work links;
   - each person's profile choices;
   - the change log, backups and the e-mail settings;
+  - the linked file's path on this PC and its backups (0.17);
   - the import log and the export log with their notes (the Excel copy carries only its own export note).
 - **Only in the Excel**, never read by the app:
   - the automatic columns and summaries (RECORDS rows, rows 114–130, history; Setup X:Z);
@@ -929,15 +1012,17 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
   6. **The web app** shows the currency: an NTD badge in the Students list, the currency on the student's page, IDR /
      NTD in the course form.
 - **Checked:** 1 course NTD, 216 IDR; the Excel equals the app (559 of 559); no error in RECORDS or the slip.
-- **To change it later:** in the app, the student → Edit course → Currency. Or in the Excel, Setup AA → the dropdown,
-  then import that copy.
+- **Since 29 Nov 2026** the owner's file has the currency column in **AD** (three Setup columns were inserted after P,
+  part 2.1a); export, import and the NTD formulas follow it by its header.
+- **To change it later:** in the app, the student → Edit course → Currency. Or in the Excel, Setup AD (AA in a file
+  without the Q:S insert) → the dropdown, then import that copy.
 
-## 3.6 The practice 
-
+## 3.6 The practice copy
 
 Data → *Include the practice data* → Download gives `excel/exports/practice/…_practice.xlsx`, marked **PRACTICE
 COPY**, with the made-up data in every sheet, to try how the sheets work together. The real copy (and
-`update_excel.bat`) never holds practice data. Never move a practice copy into the Financial Management file.
+`update_excel.bat`) never holds practice data, and practice data never goes into the linked file. Never move a practice copy
+into the Financial Management file.
 
 ---
 
@@ -957,12 +1042,13 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
     CHECK OK after every build;
   - never re-save a workbook with a library; never change the owner's own workbook;
   - **one Excel file, one place:** only the updated copy, downloaded only on the Data page, only by the admin tutor;
+    since 0.17 the same update may also be written, after preview and check, into the one linked workbook in OneDrive;
   - the app lets people type only what the Excel lets them type; automatic columns use the Excel's rules;
   - practice data never goes into the real copy.
 - **Words:** finance terms in Finance and the Excel; the owner's RECORDS / SETUP / LESSONS words kept;
   `docs/FINANCE_TERMS.md` kept current for the later move into the Financial Management Excel.
-- **Other projects:** Financial Plan Automation is read only (its CapyCourse part); the reference site is never copied
-  (name, look, texts).
+- **Other projects:** Financial Plan Automation is read only (its CapyCourse part); its files are never written. The
+  reference site is never copied (name, look, texts).
 - **How to work:**
   - study and ask first; plain words, click-by-click steps;
   - one milestone at a time, then stop for the owner's check;
@@ -983,9 +1069,11 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
   - the Excel: `excel_export.py` (copy + check), `excel_money.py`, `excel_reports.py`, `excel_expenses.py`,
     `excel_slip.py`, `excel_workflow.py`; the import `importer.py`;
   - the change notes and the two logs: `change_notes.py` (snapshot, diff, import note, export note);
+  - the Setup and RECORDS column layout found by header: `setup_layout.py`;
+  - the linked Excel file (0.17): `linked_excel.py` (link, preview, update in place, undo);
   - also `learning.py`, `monthly_report.py`, `practice.py`, `backup.py`.
 - **Folders:**
-  - `capy/`, `tests/` (135 automatic tests), `scripts/`, `docs/`;
+  - `capy/`, `tests/` (157 automatic tests on 1 Dec 2026), `scripts/`, `docs/`;
   - **private, never committed or uploaded:** `data/`, `excel/`, `materials/`, `.env`;
   - **rebuilt on a new PC:** `.venv/` (from `requirements.txt`, fixed versions) and `.tools/` (portable git).
 - **Double-click files:**
@@ -999,8 +1087,10 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
      GitHub).
   2. Make `.venv` again from `requirements.txt`; put portable git in `.tools/`.
   3. Run `test.bat`, then `start.bat`.
-- **Free services:** ExchangeRate-API (free), Gmail, WhatsApp links. Prepared, not used: Vercel Hobby, Neon
-  (`docs/ACCOUNTS.md`, `docs/ONLINE_STORAGE_EXPLAINED.md`).
+- **Moving the linked Excel file:** its path is a setting in the database (`data/`), not in backups; on another PC,
+  link the file again (Data → Linked Excel file). Its backups for Undo are in `excel/linked/`.
+- **Free services:** ExchangeRate-API (free), Gmail, WhatsApp links; OneDrive only through its own sync on this PC.
+  Prepared, not used: Vercel Hobby, Neon (`docs/ACCOUNTS.md`, `docs/ONLINE_STORAGE_EXPLAINED.md`).
 
 ---
 
@@ -1022,6 +1112,7 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
 | 0.14 | 28 Nov 2026 | Import note and import log, export note (sheet WORKFLOW_CHANGE NOTE) and export log; every imported workbook and every copy kept until deleted |
 | 0.15 | 29–30 Nov 2026 | Full name, WhatsApp, LINE ID (Setup Q:S, both ways); Setup columns found by header; one full name = one student (joins / splits in the import note); lessons and RECORDS by full name; RECORDS Z Slip number |
 | 0.16 | 30 Nov 2026 | Slip number on the tutor's month page; WORKFLOW_CHANGE NOTE explains Setup Q:S and RECORDS Z with the workbook's own letters; the rate allowance of the copy check tested (Net income fixed) |
+| 0.17 | 1 Dec 2026 | The linked Excel file (G12): the owner's *Capy Course Management Excel.xlsx* in OneDrive updated in place (preview with change note and Excel edits → Update → Undo); the never-used OneDrive upload of 30 Nov removed; user guide part 38 |
 
 Every version in detail: `VERSION_LOG.md` (also in the app under *What's new*). Milestones: `docs/milestones/`.
 Problems and how they were handled: `docs/ISSUES.md`. Choices and why: `docs/DECISIONS.md`.
@@ -1035,7 +1126,7 @@ Problems and how they were handled: `docs/ISSUES.md`. Choices and why: `docs/DEC
 | B3 | **Going online** (version 1.0): Vercel Hobby, the Neon database, a private store for payment photos, moving the data online, the app address (invitations, phone install, the 06:00 daily check) | Milestone 5; on hold since 27 Nov 2026 | only while use is non-commercial; plan and the two Vercel files to make again in `docs/ONLINE_STORAGE_EXPLAINED.md` |
 | B4 | **Uploading to GitHub** | On hold since 27 Nov 2026; the owner pushes now, without the backlog and online features | `docs/GITHUB_SIGNIN_EXPLAINED.md` (`github_signin.bat`: browser sign-in, the private repository is made for you, no token) |
 | B5 | **Joining the CapyCourse Excel and the control panel, with duplicate prevention** (detect or prevent a record typed twice, tell the owner) | Brief Q11a, 25 Nov 2026 | in Financial Plan Automation |
-| B6 | **Moving the export into the Financial Management Excel**, and linking its BANK ACCOUNT sheet (now #REF! in this file) | Owner, 27 Nov 2026; WORKFLOW line J | in Financial Plan Automation; map in `docs/FINANCE_TERMS.md` §3 |
+| B6 | **Moving the export into the Financial Management Excel**, and linking its BANK ACCOUNT sheet (now #REF! in this file) | Owner, 27 Nov 2026; WORKFLOW line J | in Financial Plan Automation; map in `docs/FINANCE_TERMS.md` §3. Since 0.17 the app keeps *Capy Course Management Excel.xlsx* in OneDrive up to date (G12), so that project can read it there |
 | B7 | **A getting-started tour** (a few steps, skip / start) | Reference study U13 | not started |
 | B8 | **A link or QRIS code with the payment details** | Reference study U4 ("later if wanted") | not started |
 | B9 | **A PDF recap of figures** | Reference study U12 ("PDF later") | a PDF only: never a second Excel download |
@@ -1049,15 +1140,20 @@ separate for parents.
 1. **Type the starting balance of each bank account:** Settings → Payment accounts → Edit → the balance the bank
    shows and its date → Preview → Save. None of the three accounts has one yet, so Finance counts from 0 on the start
    date and warns about it.
-2. **Check versions 0.12 to 0.15** with the lists in `docs/milestones/M10_LEARNING.md`,
+2. **Link and update the Excel file (0.17):** Data → Linked Excel file → *Use this file* (the app suggests
+   *Capy Course Management Excel.xlsx*) → close it in Excel → *Update Excel…* → check the preview (it lists 6
+   course-rate values typed in the file that the app does not have: import the file first if they should stay) →
+   *Update* (G12).
+3. **Check versions 0.12 to 0.17** with the lists in `docs/milestones/M10_LEARNING.md`,
    `docs/milestones/M11_BALANCES_AND_CURRENCY.md`, `docs/milestones/M12_CHANGE_NOTES_AND_LOGS.md` and
    `docs/milestones/M13_FULL_NAMES.md`. Milestones 1–3 are still marked "built, waiting for review" in
-   `docs/milestones/MILESTONES.md`.
-3. **Full names (0.15):** fill in the missing full names, WhatsApp numbers and LINE IDs (in the app or in Setup Q:S),
+   `docs/milestones/MILESTONES.md`. For 0.17: part G12 above and user guide part 38.
+4. **Full names (0.15):** fill in the missing full names, WhatsApp numbers and LINE IDs (in the app or in Setup Q:S),
    and check the Setup rows the build pointed out (same nickname with different full names; the same full name twice
    with one teacher, written "Full name (nickname)"): the row numbers are in the 0.15 closing report, not in this file.
-4. **Upload to GitHub when ready:** `docs/GITHUB_SIGNIN_EXPLAINED.md` part 4 (about 1 minute, no token):
+5. **Upload to GitHub when ready:** `docs/GITHUB_SIGNIN_EXPLAINED.md` part 4 (about 1 minute, no token):
    - double-click `github_signin.bat` → Enter → *Sign in with your browser* → sign in to GitHub → *Authorize*;
    - it makes the private repository `capy-course-manager` and uploads the project;
    - from then on `release.bat` uploads each version.
-5. **Before migrating:** copy `data/`, `excel/`, `materials/` and `.env` by hand; they are not on GitHub.
+6. **Before migrating:** copy `data/`, `excel/`, `materials/` and `.env` by hand; they are not on GitHub. On the
+   new PC, link the Excel file again (Data → Linked Excel file).

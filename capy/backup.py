@@ -6,7 +6,8 @@ import json
 from .db import BACKUP_TABLES, now_utc
 
 FORMAT = "capy-course-manager-backup-1"
-PRIVATE_SETTINGS = ("secret_key",)                  # never in a backup: each place keeps its own
+# never in a backup: each place keeps its own (0.17: the linked Excel file's path on this PC too)
+PRIVATE_SETTINGS = ("secret_key", "linked_excel_path")
 
 
 def snapshot(db) -> dict:
