@@ -1075,15 +1075,16 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
     check, import, undo);
   - also `learning.py`, `monthly_report.py`, `practice.py`, `backup.py`.
 - **Folders:**
-  - `capy/`, `tests/` (157 automatic tests on 1 Dec 2026), `scripts/`, `docs/`;
+  - `capy/`, `tests/` (163 automatic tests on 2 Dec 2026), `scripts/`, `docs/`;
   - **private, never committed or uploaded:** `data/`, `excel/`, `materials/`, `.env`;
   - **rebuilt on a new PC:** `.venv/` (from `requirements.txt`, fixed versions) and `.tools/` (portable git).
 - **Double-click files:**
   - `start.bat` (the app), `test.bat`;
   - `update_excel.bat` (the copy + CHECK OK);
-  - `release.bat` (tests → privacy check → saves the version in git → uploads once GitHub is connected);
-  - `github_signin.bat` (once: browser sign-in to GitHub, makes the private repository and uploads; the sign-in is
-    kept encrypted in `.tools\gcm-store`, not in Windows; `docs/GITHUB_SIGNIN_EXPLAINED.md`).
+  - `release.bat` (tests → privacy check → saves the version in git → uploads to the private GitHub repository,
+    connected since 28 Nov 2026);
+  - `github_signin.bat` (only on a new PC: browser sign-in to GitHub; the sign-in is kept encrypted in
+    `.tools\gcm-store`, not in Windows; `docs/GITHUB_SIGNIN_EXPLAINED.md`).
 - **Moving to another PC:**
   1. Copy the whole folder, including the private `data/`, `excel/`, `materials/` and `.env` by hand (they are not on
      GitHub).
@@ -1127,12 +1128,14 @@ Problems and how they were handled: `docs/ISSUES.md`. Choices and why: `docs/DEC
 | B1 | **Sign-up form for new students** (N4): a public page with their details, days, times, subject, trial lesson; the admin accepts or rejects | Next-milestone study; backlog 28 Nov 2026 | needs the app online (a public page) |
 | B2 | **Google sign-in and Google Calendar sync** (was milestone 11; N8) | Next-milestone study; backlog 28 Nov 2026 | needs the app online and a Google setup by the owner |
 | B3 | **Going online** (version 1.0): Vercel Hobby, the Neon database, a private store for payment photos, moving the data online, the app address (invitations, phone install, the 06:00 daily check) | Milestone 5; on hold since 27 Nov 2026 | only while use is non-commercial; plan and the two Vercel files to make again in `docs/ONLINE_STORAGE_EXPLAINED.md` |
-| B4 | **Uploading to GitHub** | On hold since 27 Nov 2026; the owner pushes now, without the backlog and online features | `docs/GITHUB_SIGNIN_EXPLAINED.md` (`github_signin.bat`: browser sign-in, the private repository is made for you, no token) |
 | B5 | **Joining the CapyCourse Excel and the control panel, with duplicate prevention** (detect or prevent a record typed twice, tell the owner) | Brief Q11a, 25 Nov 2026 | in Financial Plan Automation |
 | B6 | **Moving the export into the Financial Management Excel**, and linking its BANK ACCOUNT sheet (now #REF! in this file) | Owner, 27 Nov 2026; WORKFLOW line J | in Financial Plan Automation; map in `docs/FINANCE_TERMS.md` §3. Since 0.17 the app keeps *Capy Course Management Excel.xlsx* in OneDrive up to date (G12), so that project can read it there |
 | B7 | **A getting-started tour** (a few steps, skip / start) | Reference study U13 | not started |
 | B8 | **A link or QRIS code with the payment details** | Reference study U4 ("later if wanted") | not started |
 | B9 | **A PDF recap of figures** | Reference study U12 ("PDF later") | a PDF only: never a second Excel download |
+
+**Done and taken off the backlog:** B4 uploading to GitHub (connected 28 Nov 2026; every release uploads, each
+version tagged).
 
 **Out of scope (owner's brief):** AI tools (cost money), a public tutor directory or marketplace, personality tests,
 certificates, Indonesian school-book lists, paid plans, paid WhatsApp / SMS / card-payment services, anything
@@ -1143,18 +1146,13 @@ separate for parents.
 1. **Type the starting balance of each bank account:** Settings → Payment accounts → Edit → the balance the bank
    shows and its date → Preview → Save. None of the three accounts has one yet, so Finance counts from 0 on the start
    date and warns about it.
-2. **Connect the Excel file in OneDrive (0.17):** Data → Excel file in OneDrive → *Sign in with Microsoft* (code on
-   microsoft.com/link) → *Open folder* → *Use this file* → *Import from OneDrive* → *Import now* (G12, guide part 38).
-3. **Check versions 0.12 to 0.17** with the lists in `docs/milestones/M10_LEARNING.md`,
+2. **Check versions 0.12 to 0.16** with the lists in `docs/milestones/M10_LEARNING.md`,
    `docs/milestones/M11_BALANCES_AND_CURRENCY.md`, `docs/milestones/M12_CHANGE_NOTES_AND_LOGS.md` and
-   `docs/milestones/M13_FULL_NAMES.md`, `docs/milestones/M14_ONEDRIVE_SYNC.md`. Milestones 1–3 are still marked "built, waiting for review" in
-   `docs/milestones/MILESTONES.md`. For 0.17: M14, part G12 above and user guide part 38.
-4. **Full names (0.15):** fill in the missing full names, WhatsApp numbers and LINE IDs (in the app or in Setup Q:S),
-   and check the Setup rows the build pointed out (same nickname with different full names; the same full name twice
-   with one teacher, written "Full name (nickname)"): the row numbers are in the 0.15 closing report, not in this file.
-5. **Upload to GitHub when ready:** `docs/GITHUB_SIGNIN_EXPLAINED.md` part 4 (about 1 minute, no token):
-   - double-click `github_signin.bat` → Enter → *Sign in with your browser* → sign in to GitHub → *Authorize*;
-   - it makes the private repository `capy-course-manager` and uploads the project;
-   - from then on `release.bat` uploads each version.
-6. **Before migrating:** copy `data/`, `excel/`, `materials/` and `.env` by hand; they are not on GitHub. On the
+   `docs/milestones/M13_FULL_NAMES.md`. Milestones 1–3 are still marked "built, waiting for review" in
+   `docs/milestones/MILESTONES.md`. (0.17, milestone 14, checked by the owner on 2 Dec 2026.)
+3. **Full names (0.15):** fill in the missing full names, WhatsApp numbers and LINE IDs (in the app or in Setup Q:S).
+   The Setup rows the builds pointed out were settled on 2 Dec 2026 (two children with one nickname kept apart, a
+   corrected full name followed by its lessons, the repeated row removed); the older list is in the 0.15 closing
+   report, not in this file.
+4. **Before migrating:** copy `data/`, `excel/`, `materials/` and `.env` by hand; they are not on GitHub. On the
    new PC, sign in and choose the Excel file again (Data → Excel file in OneDrive).

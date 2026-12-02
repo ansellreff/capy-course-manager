@@ -247,6 +247,9 @@ def test_a_file_open_for_editing_is_tried_again_later_not_every_tick(admin, app,
     assert tick(app)["push"] == "busy" and fake.uploads == 0
     s = state(app)
     assert s["state"] == "busy" and s["detail"] == "onedrive.e_locked" and s["pending"] > 0
+    import os
+    work = os.path.join(app.config["EXCEL_DIR"], "onedrive")
+    assert not [f for f in os.listdir(work) if f.startswith(("before_", "after_"))]   # no work copies left behind
     downloads = fake.downloads
     assert tick(app)["push"] is None and fake.downloads == downloads             # waits for the next try
     fake.locked = False

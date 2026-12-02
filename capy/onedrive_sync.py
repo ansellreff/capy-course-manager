@@ -251,6 +251,10 @@ def push(db, base_dir: str, who: str, user_id=None, force: bool = False) -> str:
         _lock.release()
         return "busy"
     put(db, running_until=(datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat(timespec="seconds"))
+    wd = _work(base_dir)
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+    before = os.path.join(wd, f"before_{stamp}.xlsx")
+    after = os.path.join(wd, f"after_{stamp}.xlsx")
     try:
         drive, item_id = get(db, "drive"), get(db, "item")
         if not (drive and item_id):
@@ -269,10 +273,6 @@ def push(db, base_dir: str, who: str, user_id=None, force: bool = False) -> str:
             if it["ctag"] != known_ctag and not only_recalculated(db, base_dir, it):
                 _state(db, "edits", None, edit_by=it["modified_by"], edit_at=it["modified_at"])
                 return "edits"
-            wd = _work(base_dir)
-            stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-            before = os.path.join(wd, f"before_{stamp}.xlsx")
-            after = os.path.join(wd, f"after_{stamp}.xlsx")
             od.download(db, drive, item_id, before)
             try:
                 report = export(db, before, after, practice=False)
@@ -312,6 +312,8 @@ def push(db, base_dir: str, who: str, user_id=None, force: bool = False) -> str:
         _trim(backups)
         return "done"
     finally:
+        _remove(before)                                # the work copies never stay (found 2 Dec 2026: 24 left behind
+        _remove(after)                                 # by updates OneDrive refused); after success they were moved
         put(db, running_until="")
         _lock.release()
 
