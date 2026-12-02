@@ -1,6 +1,6 @@
 # Milestone 6: Money overview (version 0.8)
 
-**Built:** 27 Nov 2026 · **Status:** built and checked on this PC; waiting for the owner's review.
+**Built:** 27 Nov 2026 · **Status:** done (owner's review, 2 Dec 2026).
 Questions and answers: `docs/archive/NEXT_MILESTONE_STUDY.md` (Q1 a; Q2: all nice-to-haves, arranged by me, every
 core feature matched with the Excel; Q3 a, explained in the plan and the guide part 31).
 
@@ -21,10 +21,10 @@ core feature matched with the Excel; Q3 a, explained in the plan and the guide p
 
 ## How to check it (acceptance checklist)
 
-- [ ] Money → Year 2026: the lines equal your Excel's RECORDS rows 114–117, month by month.
-- [ ] Money → This month: the four numbers; the note about the practice data; money in per account.
-- [ ] Money → Who still owes: a student's lessons; Remind by WhatsApp opens the message.
-- [ ] Download for Excel: open the file in Excel (Summary, Lessons, Students, Accounts).
+- [x] Money → Year 2026: the lines equal your Excel's RECORDS rows 114–117, month by month.
+- [x] Money → This month: the four numbers; the note about the practice data; money in per account.
+- [x] Money → Who still owes: a student's lessons; Remind by WhatsApp opens the message.
+- [x] Download for Excel: open the file in Excel (Summary, Lessons, Students, Accounts).
 
 ## What was checked
 
