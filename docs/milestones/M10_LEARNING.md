@@ -1,6 +1,6 @@
 # Milestone 10: Learning: syllabus, materials, tasks (version 0.12)
 
-**Built:** 28 Nov 2026 · **Status:** built, waiting for the owner's check.
+**Built:** 28 Nov 2026 · **Status:** done (owner's review, 2 Dec 2026).
 Plan approved by the owner (plan mode, 28 Nov 2026). Owner's choices: materials as **links only**, **each student
 their own syllabus**, tasks with a **score 0-100**.
 
@@ -31,14 +31,14 @@ their own syllabus**, tasks with a **score 0-100**.
 
 ## How to check it (acceptance checklist)
 
-- [ ] Students → a student → Learning → Add unit (three times), move one up, remove one and Undo.
-- [ ] Another student → Learning → Copy from another student → change a unit; the first student's list stays the same.
-- [ ] Report a lesson with "Unit taught": the unit shows Done with the date, "1 of 3 units done".
-- [ ] Materials → Add material with a link → it opens in a new tab.
-- [ ] Tasks → Give a task; sign in as the student → My learning → Hand in; back as yourself: Home → Tasks to score →
+- [x] Students → a student → Learning → Add unit (three times), move one up, remove one and Undo.
+- [x] Another student → Learning → Copy from another student → change a unit; the first student's list stays the same.
+- [x] Report a lesson with "Unit taught": the unit shows Done with the date, "1 of 3 units done".
+- [x] Materials → Add material with a link → it opens in a new tab.
+- [x] Tasks → Give a task; sign in as the student → My learning → Hand in; back as yourself: Home → Tasks to score →
       Give a score 85.
-- [ ] The student's monthly report shows the units covered, the progress and the score.
-- [ ] Data → Download updated Excel (also with practice data) → CAPY LESSON REPORTS: Unit column, SYLLABUS UNITS,
+- [x] The student's monthly report shows the units covered, the progress and the score.
+- [x] Data → Download updated Excel (also with practice data) → CAPY LESSON REPORTS: Unit column, SYLLABUS UNITS,
       SYLLABUS PROGRESS, TASKS AND SCORES.
 
 ## What was checked

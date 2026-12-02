@@ -1,6 +1,6 @@
 # Milestone 12: change notes and logs (version 0.14)
 
-**Built:** 28 Nov 2026 · **Status:** built, waiting for the owner's check. Owner (28 Nov 2026): "if any import happens
+**Built:** 28 Nov 2026 · **Status:** done (owner's review, 2 Dec 2026). Owner (28 Nov 2026): "if any import happens
 … show me the difference between the current webapp data and the data from Excel"; "an export note on the Workflow
 sheet, change the sheet to WORKFLOW_CHANGE NOTE"; "an export log … I can modify the log by deleting the export file I
 don't need"; "both import and export log".
@@ -25,11 +25,11 @@ don't need"; "both import and export log".
 
 ## How to check it (acceptance checklist)
 
-- [ ] Data → Import a workbook in which you changed something → the preview's *Import note* shows it, before → after.
-- [ ] *Import now* → the import note opens; Data → Import log lists it.
-- [ ] Change something in the app → Data → Download updated Excel → open the copy → sheet **WORKFLOW_CHANGE NOTE** →
+- [x] Data → Import a workbook in which you changed something → the preview's *Import note* shows it, before → after.
+- [x] *Import now* → the import note opens; Data → Import log lists it.
+- [x] Change something in the app → Data → Download updated Excel → open the copy → sheet **WORKFLOW_CHANGE NOTE** →
       *CATATAN PERUBAHAN* lists the change.
-- [ ] Data → Export log: both copies are there; open the note; delete the older one (confirm page).
+- [x] Data → Export log: both copies are there; open the note; delete the older one (confirm page).
 
 ## What was checked
 

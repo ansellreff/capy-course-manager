@@ -1,6 +1,6 @@
 # Milestone 13: full names, WhatsApp and LINE ID (version 0.15)
 
-**Built:** 29–30 Nov 2026 · **Status:** built, waiting for the owner's check. Owner (29 Nov 2026): "the name is only a
+**Built:** 29–30 Nov 2026 · **Status:** done (owner's review, 2 Dec 2026). Owner (29 Nov 2026): "the name is only a
 nickname, so I added a new column … full name, WA / whatsapp number, and LINE ID … in CAPYCOURSE SETUP column Q, R,
 and S … I want the full name to be shown in the CAPYCOURSE LESSONS and RECORDS, because student nickname is not a good
 way to write a lesson record since there is a possibility more than one person has the same nickname". Choices: full
@@ -35,14 +35,14 @@ name, old rows converted; one full name = one student; Claude imports the owner'
 
 ## How to check it (acceptance checklist)
 
-- [ ] Students: the list shows the full name under the nickname; search a full name.
-- [ ] Open a student: the full name under the title; Contact shows Full name, WhatsApp number, LINE ID.
-- [ ] Edit student: type a LINE ID → Preview → Save; Data → Download updated Excel → Setup S has it.
-- [ ] In the copy: CAPYCOURSE LESSONS and RECORDS show full names; the students' dropdown in a tutor area lists full
+- [x] Students: the list shows the full name under the nickname; search a full name.
+- [x] Open a student: the full name under the title; Contact shows Full name, WhatsApp number, LINE ID.
+- [x] Edit student: type a LINE ID → Preview → Save; Data → Download updated Excel → Setup S has it.
+- [x] In the copy: CAPYCOURSE LESSONS and RECORDS show full names; the students' dropdown in a tutor area lists full
       names; RECORDS has no errors.
-- [ ] RECORDS: column Z "Slip number" shows the same number as the slip (SLIP B5) for a tutor and month; Note is in
+- [x] RECORDS: column Z "Slip number" shows the same number as the slip (SLIP B5) for a tutor and month; Note is in
       AA, Entered by in AF.
-- [ ] The rows to check by hand (in the 0.15 closing report) are right, or corrected in the Excel and imported again.
+- [x] The rows to check by hand (in the 0.15 closing report) are right, or corrected in the Excel and imported again.
 
 ## What was checked
 
@@ -72,5 +72,5 @@ Owner: "do the left out things for me: workflow change note sheet, slip number o
 - **Automatic check of the rate allowance** (`tests/test_tutor_pay.py`): an NT$ lesson, a copy worked out at
   yesterday's rate passes, a difference no recent rate explains fails. It found that Net income was not covered;
   fixed.
-- [ ] Tutors' pay → a tutor → a month with a salary payment: the line shows the slip number.
-- [ ] In the newest copy, sheet WORKFLOW_CHANGE NOTE: the explanations about Setup Q:S and RECORDS Z.
+- [x] Tutors' pay → a tutor → a month with a salary payment: the line shows the slip number.
+- [x] In the newest copy, sheet WORKFLOW_CHANGE NOTE: the explanations about Setup Q:S and RECORDS Z.

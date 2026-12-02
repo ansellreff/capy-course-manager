@@ -1146,13 +1146,9 @@ separate for parents.
 1. **Type the starting balance of each bank account:** Settings → Payment accounts → Edit → the balance the bank
    shows and its date → Preview → Save. None of the three accounts has one yet, so Finance counts from 0 on the start
    date and warns about it.
-2. **Check versions 0.12 to 0.16** with the lists in `docs/milestones/M10_LEARNING.md`,
-   `docs/milestones/M11_BALANCES_AND_CURRENCY.md`, `docs/milestones/M12_CHANGE_NOTES_AND_LOGS.md` and
-   `docs/milestones/M13_FULL_NAMES.md`. Milestones 1–3 are still marked "built, waiting for review" in
-   `docs/milestones/MILESTONES.md`. (0.17, milestone 14, checked by the owner on 2 Dec 2026.)
-3. **Full names (0.15):** fill in the missing full names, WhatsApp numbers and LINE IDs (in the app or in Setup Q:S).
+2. **Full names (0.15):** fill in the missing full names, WhatsApp numbers and LINE IDs (in the app or in Setup Q:S).
    The Setup rows the builds pointed out were settled on 2 Dec 2026 (two children with one nickname kept apart, a
    corrected full name followed by its lessons, the repeated row removed); the older list is in the 0.15 closing
    report, not in this file.
-4. **Before migrating:** copy `data/`, `excel/`, `materials/` and `.env` by hand; they are not on GitHub. On the
+3. **Before migrating:** copy `data/`, `excel/`, `materials/` and `.env` by hand; they are not on GitHub. On the
    new PC, sign in and choose the Excel file again (Data → Excel file in OneDrive).

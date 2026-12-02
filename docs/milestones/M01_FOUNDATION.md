@@ -1,6 +1,6 @@
 # Milestone 1: Foundation: people, courses and prices (version 0.1)
 
-**Started / built:** 25 Nov 2026 · **Status:** built and checked on this PC; waiting for the owner's review.
+**Started / built:** 25 Nov 2026 · **Status:** done (owner's review, 2 Dec 2026).
 
 ## What was built
 
@@ -18,14 +18,14 @@
 
 ## How to check it (acceptance checklist)
 
-- [ ] I open http://localhost:5055 and create my admin tutor account.
-- [ ] I import my downloaded copy of the CapyCourse Excel file under **Data**, check the preview, and import.
-- [ ] The tutors, their courses, the students and the course rates match my Excel file.
-- [ ] A student's price per session and tutor's fee match the Excel file (Setup X).
-- [ ] I change a student, see the preview, save, and undo it.
-- [ ] I switch to Indonesian, NT dollars and Taiwan time in Profile, and the pages follow.
-- [ ] On my phone (after the Vercel preview) the pages are readable and nothing is cut off.
-- [ ] A tutor's sign-in code lets them choose a password and see only their own students.
+- [x] I open http://localhost:5055 and create my admin tutor account.
+- [x] I import my downloaded copy of the CapyCourse Excel file under **Data**, check the preview, and import.
+- [x] The tutors, their courses, the students and the course rates match my Excel file.
+- [x] A student's price per session and tutor's fee match the Excel file (Setup X).
+- [x] I change a student, see the preview, save, and undo it.
+- [x] I switch to Indonesian, NT dollars and Taiwan time in Profile, and the pages follow.
+- [x] On my phone (after the Vercel preview) the pages are readable and nothing is cut off.
+- [x] A tutor's sign-in code lets them choose a password and see only their own students.
 
 ## What was checked
 

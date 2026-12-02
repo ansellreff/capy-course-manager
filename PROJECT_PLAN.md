@@ -1,6 +1,6 @@
 # Project plan: Capy Course Manager
 
-**Status (2 Dec 2026):** version 0.17 runs on this PC with the owner's real data and keeps the Excel file in the owner's shared OneDrive folder up to date by itself (milestone 14, checked by the owner). Milestones 1–14 are built (see `docs/milestones/MILESTONES.md`; 10 to 13 wait for the owner's check). Google (the earlier milestone 11), the sign-up form, going online (Vercel, Neon) and joining the Excel with the control panel are in the backlog. Everything built so far, function by function, and the whole backlog: `docs/PROJECT_SUMMARY.md`. Every build ends with `update_excel.bat` (the updated Excel copy + CHECK OK). GitHub: connected since 28 Nov 2026; `release.bat` uploads every version. Brief approved 25 Nov 2026 (`docs/BRIEF.md`).
+**Status (2 Dec 2026):** version 0.17 runs on this PC with the owner's real data and keeps the Excel file in the owner's shared OneDrive folder up to date by itself (milestone 14, checked by the owner). Milestones 1–14 are built and reviewed by the owner (see `docs/milestones/MILESTONES.md`). Google (the earlier milestone 11), the sign-up form, going online (Vercel, Neon) and joining the Excel with the control panel are in the backlog. Everything built so far, function by function, and the whole backlog: `docs/PROJECT_SUMMARY.md`. Every build ends with `update_excel.bat` (the updated Excel copy + CHECK OK). GitHub: connected since 28 Nov 2026; `release.bat` uploads every version. Brief approved 25 Nov 2026 (`docs/BRIEF.md`).
 
 ## Overview
 

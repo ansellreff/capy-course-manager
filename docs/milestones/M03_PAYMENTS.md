@@ -1,6 +1,6 @@
 # Milestone 3: Pay before the lesson, several courses, the updated Excel copy (version 0.3)
 
-**Built:** 26 Nov 2026 · **Status:** built and checked on this PC; waiting for the owner's review.
+**Built:** 26 Nov 2026 · **Status:** done (owner's review, 2 Dec 2026).
 Plan approved 26 Nov 2026 (naming rule, one person with several courses, the import, the Excel copy, paying).
 
 ## What was built
@@ -24,15 +24,15 @@ Plan approved 26 Nov 2026 (naming rule, one person with several courses, the imp
 
 ## How to check it (acceptance checklist)
 
-- [ ] Students shows each person once; a person with two tutors shows both courses on their page.
-- [ ] I switch a course to another tutor; the coming lessons move. I put a substitute on one lesson; only that
+- [x] Students shows each person once; a person with two tutors shows both courses on their page.
+- [x] I switch a course to another tutor; the coming lessons move. I put a substitute on one lesson; only that
       lesson changes, and it shows "Substitute for …".
-- [ ] As a student (their sign-in code) I tick a lesson on Pay, upload a screenshot and send it.
-- [ ] (After the e-mail set-up in the user guide, part 17) I get an e-mail for that proof.
-- [ ] On Payments I see the photo and amount, accept it; the lesson shows Paid for the student.
-- [ ] A lesson that starts unpaid shows "No show · not paid" for the student and the tutor; I mark it paid by hand.
-- [ ] Data → Download updated Excel gives a copy that opens in Excel with my dropdowns and formulas working.
-- [ ] Settings: I change "No show · not paid from" and the payment details students see.
+- [x] As a student (their sign-in code) I tick a lesson on Pay, upload a screenshot and send it.
+- [x] (After the e-mail set-up in the user guide, part 17) I get an e-mail for that proof.
+- [x] On Payments I see the photo and amount, accept it; the lesson shows Paid for the student.
+- [x] A lesson that starts unpaid shows "No show · not paid" for the student and the tutor; I mark it paid by hand.
+- [x] Data → Download updated Excel gives a copy that opens in Excel with my dropdowns and formulas working.
+- [x] Settings: I change "No show · not paid from" and the payment details students see.
 
 ## What was checked
 
@@ -63,9 +63,9 @@ Plan approved 26 Nov 2026 (naming rule, one person with several courses, the imp
   label / value lists; "Not paid yet" on started lessons.
 
 Checklist for you:
-- [ ] Settings: one Edit button per part; Edit payment settings shows your e-mail in the box (eye button shows it).
-- [ ] Payments: accept a practice proof, then tap Undo in the green message: it goes back to "To check".
-- [ ] Settings → Payment accounts: fill in bank, number and holder of your 3 accounts (Fill in).
-- [ ] Payments: accept one practice proof, reject one with a reason.
-- [ ] Sign in as the practice student (code + practice123): see the Pay page with your account cards.
-- [ ] When done testing: Data → Remove practice data.
+- [x] Settings: one Edit button per part; Edit payment settings shows your e-mail in the box (eye button shows it).
+- [x] Payments: accept a practice proof, then tap Undo in the green message: it goes back to "To check".
+- [x] Settings → Payment accounts: fill in bank, number and holder of your 3 accounts (Fill in).
+- [x] Payments: accept one practice proof, reject one with a reason.
+- [x] Sign in as the practice student (code + practice123): see the Pay page with your account cards.
+- [x] When done testing: Data → Remove practice data.

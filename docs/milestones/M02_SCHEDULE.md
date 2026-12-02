@@ -1,6 +1,6 @@
 # Milestone 2: Schedule and lessons (version 0.2)
 
-**Built:** 26 Nov 2026 · **Status:** built and checked on this PC; waiting for the owner's review.
+**Built:** 26 Nov 2026 · **Status:** done (owner's review, 2 Dec 2026).
 Your answers (26 Nov 2026, all **a**, as built): only Present counts, "can't come" stays for you to move or cancel,
 4 weeks ahead (`docs/archive/SCHEDULE_STUDY.md`).
 
@@ -20,13 +20,13 @@ Your answers (26 Nov 2026, all **a**, as built): only Present counts, "can't com
 
 ## How to check it (acceptance checklist)
 
-- [ ] I give a student two weekly times; the next 4 weeks of lessons appear under Schedule.
-- [ ] I move one lesson to another day; it stays moved, and the old day stays empty.
-- [ ] I cancel a lesson; it shows crossed out.
-- [ ] As a tutor (their sign-in code) I see only my lessons and report one; the tutor's pay shows on it.
-- [ ] As a student I tap "I can't come"; my Home (as admin tutor) lists it.
-- [ ] I switch to Taiwan time in Profile; the lesson times move by one hour.
-- [ ] I put a student on break; their coming lessons disappear; back to active, they come back.
+- [x] I give a student two weekly times; the next 4 weeks of lessons appear under Schedule.
+- [x] I move one lesson to another day; it stays moved, and the old day stays empty.
+- [x] I cancel a lesson; it shows crossed out.
+- [x] As a tutor (their sign-in code) I see only my lessons and report one; the tutor's pay shows on it.
+- [x] As a student I tap "I can't come"; my Home (as admin tutor) lists it.
+- [x] I switch to Taiwan time in Profile; the lesson times move by one hour.
+- [x] I put a student on break; their coming lessons disappear; back to active, they come back.
 
 ## What was checked
 

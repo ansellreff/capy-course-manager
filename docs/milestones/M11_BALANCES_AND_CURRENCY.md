@@ -2,7 +2,7 @@
 
 A revision asked by the owner on 28 Nov 2026 (the earlier milestone 11, Google, went to the backlog the same day).
 
-**Built:** 28 Nov 2026 · **Status:** built, waiting for the owner's check. Owner's choices (28 Nov 2026): balances at
+**Built:** 28 Nov 2026 · **Status:** done (owner's review, 2 Dec 2026). Owner's choices (28 Nov 2026): balances at
 the top of Finance + a statement; CAPY FINANCE part 1, BANK ACCOUNT untouched; WORKFLOW in Indonesian, all sheets;
 GitHub: prepared, the owner pushes.
 
@@ -22,12 +22,12 @@ GitHub: prepared, the owner pushes.
 
 ## How to check it (acceptance checklist)
 
-- [ ] Finance → Overview: the bank balances are the first thing; each account says whether it has a starting balance.
-- [ ] Settings → Payment accounts → Edit → type the starting balance from your bank and its date → Finance shows the
+- [x] Finance → Overview: the bank balances are the first thing; each account says whether it has a starting balance.
+- [x] Settings → Payment accounts → Edit → type the starting balance from your bank and its date → Finance shows the
       current balance you can compare with the bank.
-- [ ] Finance → Cash & accounts: the statement and "Balance at the end of each month".
-- [ ] Students: the Currency column; the NTD group class says NTD.
-- [ ] Data → Download updated Excel → CAPY FINANCE part 1; CAPYCOURSE SETUP AA (dropdown); WORKFLOW.
+- [x] Finance → Cash & accounts: the statement and "Balance at the end of each month".
+- [x] Students: the Currency column; the NTD group class says NTD.
+- [x] Data → Download updated Excel → CAPY FINANCE part 1; CAPYCOURSE SETUP AA (dropdown); WORKFLOW.
 
 ## What was checked
 
