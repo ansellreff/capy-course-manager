@@ -1,0 +1,92 @@
+{#- 0.17 (owner, 2 Dec 2026): the Excel file in the owner's shared OneDrive folder, kept up to date by itself. Sign in
+    once, choose the file, then: updates every … (only when the app changed), checks every … (edits typed in the
+    Excel pause the updates until they are imported). `od` = onedrive_sync.config(). -#}
+{% set od_units = ['minutes', 'hours', 'days'] %}
+<div class="card" id="onedrive">
+  <h2>{{ t('onedrive.title') }}
+    {% if od.connected %}<span class="badge badge-{{ 'active' if od.state == 'ok' else ('break' if od.state in ('busy', 'import', 'edits') else 'stopped') }}">{{ t('onedrive.state_' ~ od.state) }}</span>
+    {% else %}<span class="badge">{{ t('onedrive.badge_none') }}</span>{% endif %}</h2>
+  <p>{{ t('onedrive.intro') }}</p>
+
+  {% if not od.signed_in %}
+  <ol class="steps"><li>{{ t('onedrive.step_signin') }}</li><li>{{ t('onedrive.step_folder') }}</li><li>{{ t('onedrive.step_import') }}</li></ol>
+  <form method="post" action="{{ url_for('data.onedrive_signin') }}" class="btn-row">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-primary" type="submit">{{ t('onedrive.signin_button') }}</button>
+  </form>
+  <p class="muted small">{{ t('onedrive.signin_help') }}</p>
+
+  {% elif not od.item %}
+  <form method="post" action="{{ url_for('data.onedrive_folder') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <div class="field"><label for="od-link">{{ t('onedrive.link_label') }}</label>
+      <input id="od-link" name="link" type="url" required autocomplete="off" spellcheck="false" value="{{ od.link }}"
+             placeholder="https://1drv.ms/f/…">
+      <span class="help">{{ t('onedrive.link_help') }}</span></div>
+    <div class="btn-row"><button class="btn btn-primary" type="submit">{{ t('onedrive.open_folder') }}</button></div>
+  </form>
+
+  {% else %}
+  {% if od.state in ('import', 'edits') %}
+  <div class="notice">
+    <strong>{{ t('onedrive.edits_title') if od.state == 'edits' else t('onedrive.import_title') }}</strong>
+    <p class="small">{% if od.edit_by or od.edit_at %}{{ t('onedrive.edited_by', who=od.edit_by or '—', when=local_time(od.edit_at) if od.edit_at else '—') }} {% endif %}{{ t('onedrive.edits_help') }}</p>
+    <form method="post" action="{{ url_for('data.onedrive_import') }}" class="btn-row">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit">{{ t('onedrive.import_button') }}</button>
+    </form>
+  </div>
+  {% elif od.state in ('failed', 'error', 'signin', 'busy') %}
+  <p class="notice small">{{ t('onedrive.state_help_' ~ od.state) }}{% if od.detail and od.state == 'failed' %} ({{ od.detail }}){% endif %}</p>
+  {% endif %}
+  <dl class="facts">
+    <dt>{{ t('log.file') }}</dt><dd><strong>{{ od.name }}</strong>{% if od.folder %}<div class="muted small file-name">{{ t('onedrive.in_folder', name=od.folder) }}</div>{% endif %}</dd>
+    <dt>{{ t('onedrive.last_update') }}</dt><dd>{% if od.last_push %}{{ local_time(od.last_push) }} · {{ od.last_push_who }}{% else %}<span class="muted">{{ t('onedrive.never') }}</span>{% endif %}</dd>
+    <dt>{{ t('onedrive.waiting') }}</dt><dd>{{ t('onedrive.n_changes', n=od.pending) }}{% if od.pending and od.next_update and od.state == 'ok' %} · {{ t('onedrive.next', when=local_time(od.next_update)) }}{% endif %}</dd>
+    <dt>{{ t('onedrive.last_check') }}</dt><dd>{% if od.last_check %}{{ local_time(od.last_check) }}{% else %}—{% endif %}{% if od.next_check %} · {{ t('onedrive.next', when=local_time(od.next_check)) }}{% endif %}</dd>
+  </dl>
+  <div class="btn-row">
+    <form method="post" action="{{ url_for('data.onedrive_update') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn btn-primary" type="submit"{% if od.state in ('import', 'edits') %} disabled{% endif %}>{{ t('onedrive.update_now') }}</button></form>
+    <form method="post" action="{{ url_for('data.onedrive_check') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn" type="submit">{{ t('onedrive.check_now') }}</button></form>
+    {% if od.last_update %}<form method="post" action="{{ url_for('data.onedrive_undo') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button class="btn" type="submit">{{ t('onedrive.undo_button') }}</button></form>{% endif %}
+  </div>
+
+  <h3>{{ t('onedrive.times_title') }}</h3>
+  <form method="post" action="{{ url_for('data.onedrive_times') }}" class="od-times">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    {% for kind in ('update', 'check') %}{% set e = od[kind] %}
+    <div class="field-row">
+      <label class="switch-row"><span><strong>{{ t('onedrive.' ~ kind ~ '_every') }}</strong><span class="help">{{ t('onedrive.' ~ kind ~ '_help') }}</span></span>
+        <input class="switch" type="checkbox" role="switch" name="{{ kind }}_on" value="1"{% if e.on %} checked{% endif %}></label>
+      <div class="inline-fields">
+        <label class="sr-only" for="od-{{ kind }}-n">{{ t('onedrive.every_number') }}</label>
+        <input id="od-{{ kind }}-n" name="{{ kind }}_n" type="number" min="1" step="1" required value="{{ e.n }}" inputmode="numeric">
+        <label class="sr-only" for="od-{{ kind }}-unit">{{ t('onedrive.every_unit') }}</label>
+        <select id="od-{{ kind }}-unit" name="{{ kind }}_unit">{% for u in od_units %}<option value="{{ u }}"{% if e.unit == u %} selected{% endif %}>{{ t('onedrive.unit_' ~ u) }}</option>{% endfor %}</select>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="btn-row"><button class="btn" type="submit">{{ t('onedrive.times_save') }}</button></div>
+  </form>
+
+  <details>
+    <summary>{{ t('onedrive.change_file') }}</summary>
+    <form method="post" action="{{ url_for('data.onedrive_folder') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <div class="field"><label for="od-link2">{{ t('onedrive.link_label') }}</label>
+        <input id="od-link2" name="link" type="url" required autocomplete="off" spellcheck="false" value="{{ od.link }}"></div>
+      <div class="btn-row"><button class="btn" type="submit">{{ t('onedrive.open_folder') }}</button></div>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if od.signed_in %}
+  <form method="post" action="{{ url_for('data.onedrive_disconnect') }}" class="btn-row">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <button class="btn btn-small" type="submit">{{ t('onedrive.sign_out') }}</button>
+  </form>
+  {% endif %}
+</div>

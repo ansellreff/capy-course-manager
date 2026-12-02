@@ -428,6 +428,38 @@ def teacher_cells(t: dict) -> dict:
             "H": t["account_holder"], "I": serial(t["started_on"]), "J": t["note"]}
 
 
+def setup_rows(courses: list[dict], cur: dict) -> dict[int, list[int]]:
+    """{course id: its Setup row(s)}: the rows with the course's nickname (P) and tutor (Q). 0.17 (owner, 2 Dec 2026):
+    when those rows hold different full names (two children with one nickname at one tutor), the course takes the
+    row(s) with its own full name, else one not taken by another course. Rows that repeat each other (the same full
+    name) all belong to the one course, so they stay alike. No row: a new course (added in a free row)."""
+    from .student_names import text_key
+    groups: dict[tuple, list[int]] = {}
+    for r, v in cur["students"].items():
+        if norm(v[0]):
+            groups.setdefault((text_key(norm(v[0])), text_key(norm(v[1]))), []).append(r)
+    full_of = lambda r: text_key((cur.get("people") or {}).get(r, {}).get("full_name"))
+    out: dict[int, list[int]] = {}
+    later = []
+    taken: set[int] = set()
+    for c in courses:
+        rows = groups.get((text_key(c["name"]), text_key(c.get("tutor_name"))), [])
+        if len({full_of(r) for r in rows}) <= 1:
+            out[c["id"]] = rows
+            continue
+        mine = [r for r in rows if full_of(r) and full_of(r) == text_key(c.get("full_name"))]
+        if mine:
+            out[c["id"]] = mine
+            taken.update(mine)
+        else:
+            later.append((c, rows))
+    for c, rows in later:                                   # no row with its full name: one nobody else took
+        left = [r for r in rows if r not in taken]
+        out[c["id"]] = [left[0]] if left else []
+        taken.update(out[c["id"]])
+    return out
+
+
 def student_cells(c: dict) -> dict:
     active = {"stopped": "No", "break": "Break"}.get(c["status"], "Yes")
     return {"P": c["name"], "Q": c["tutor_name"], "R": c["class_type"], "S": c["price"], "T": c["admin_fee"],
@@ -656,9 +688,9 @@ def full_name_formulas(xml: str, layout) -> tuple[str, int]:
         return f"{S}${c}$6:INDEX({S}${c}$6:${c}$505,{last})"
 
     def written(full, nick, teacher):
-        """student_names in a formula: full name; "Full name (nickname)" when that full name has another course
-        with the same teacher; the nickname without a full name."""
-        return (f'IF({full}="",{nick},IF(COUNTIFS({full},{full},{teacher},{teacher})&gt;1,'
+        """student_names in a formula: full name; "Full name (nickname)" when that full name has a course with the
+        same teacher under another nickname; the nickname without a full name."""
+        return (f'IF({full}="",{nick},IF({differs(full, teacher, nick)},'
                 f'{full}&amp;" ("&amp;{nick}&amp;")",{full}))')
     whole = written(rng(q), rng("P"), rng(t))
     xml, a = FULL_KEY.subn(lambda m: f'{whole}&amp;"|"&amp;', xml)
@@ -667,7 +699,25 @@ def full_name_formulas(xml: str, layout) -> tuple[str, int]:
     xml, c = FULL_LIST.subn(lambda m: f'FILTER({written(upto(q, m.group(2)), m.group(1), upto(t, m.group(2)))},'
                                       f'{m.group(1)}&lt;&gt;"")', xml)
     xml, d = FULL_AREA.subn(lambda m: f"FILTER({whole},{m.group(1)})", xml)
-    return xml, a + b + c + d
+    xml, e = upgrade_written(xml)
+    return xml, a + b + c + d + e
+
+
+def differs(full: str, teacher: str, nick: str) -> str:
+    """The formula's test for "(nickname)": the same full name with the same teacher under ANOTHER nickname (0.17:
+    two Setup rows that repeat each other are one course, no bracket)."""
+    return f'COUNTIFS({full},{full},{teacher},{teacher},{nick},"&lt;&gt;"&amp;{nick})&gt;0'
+
+
+# 0.15's test, already in the owner's workbooks: "the same full name twice with the same teacher"
+_R = r"[^()]*?(?:\([^()]*\)[^()]*?)?"
+OLD_WRITTEN = re.compile(rf'COUNTIFS\((?P<f>{_R}),(?P=f),(?P<t>{_R}),(?P=t)\)&gt;1,(?P=f)&amp;" \("&amp;(?P<n>{_R})&amp;"\)"')
+
+
+def upgrade_written(xml: str) -> tuple[str, int]:
+    """0.17 (owner, 2 Dec 2026: "there shouldn't be '(nickname)'"): the 0.15 test in the workbook's formulas becomes
+    differs() (same rule as student_names.written_names). Done once; the new form is not matched again."""
+    return OLD_WRITTEN.subn(lambda m: f'{differs(m["f"], m["t"], m["n"])},{m["f"]}&amp;" ("&amp;{m["n"]}&amp;")"', xml)
 
 
 def by_nickname(layout) -> bool:
@@ -889,18 +939,15 @@ def export(db, source: str, out: str, practice: bool = False) -> dict:
                 setup.set(f"AR{r}", subject)
                 have.add((name.lower(), subject.lower()))
                 report["course_pairs_added"] += 1
-        # Students P:W (one row per course)
-        rows = {(norm(v[0]).lower(), norm(v[1]).lower()): r for r, v in cur["students"].items() if norm(v[0])}
+        # Students P:W (one row per course; 0.17: a course's rows found by setup_rows)
+        placed = setup_rows(app["courses"], cur)
         free = [r for r, v in cur["students"].items() if not norm(v[0])]
-        for c in app["courses"]:
-            key = (c["name"].lower(), (c["tutor_name"] or "").lower())
-            r = rows.get(key)
+        for c, r in ((c, r) for c in app["courses"] for r in (placed.get(c["id"]) or [None])):
             if r is None:
                 if not free:
                     report["warnings"].append("students: no free row in Setup P6:P505")
                     continue
                 r = free.pop(0)
-                rows[key] = r
                 report["students_added"] += 1
             for col, wanted in student_cells(c).items():
                 current = cur["students"][r][col_number(col) - col_number("P")]
@@ -1197,14 +1244,19 @@ def export(db, source: str, out: str, practice: bool = False) -> dict:
         # 0.15 (owner, 29 Nov 2026): lessons recorded with the full name: every lesson row's student written by
         # nickname is rewritten with the full name of that nickname + teacher (the app's own rows already are)
         if layout.full_name_mode:
-            from .student_names import written_names
-            labels = written_names(app["courses"])
-            to_full = {(norm(c["name"]).casefold(), norm(c["tutor_name"]).casefold()): labels[c["id"]]
-                       for c in app["courses"]}
+            # 0.17: also the older forms ("Full name (nickname)" no longer needed, a name from before a correction),
+            # through the one helper of the pay rules; a name that could mean two courses is left as it is
+            from .student_names import aliases, name_keys, text_key, written_names
+            by_tutor = [{**c, "tutor_id": text_key(c["tutor_name"])} for c in app["courses"]]
+            labels = written_names(by_tutor)
+            tutor_names = {t["id"]: text_key(t["name"]) for t in app["tutors"]}
+            keys = name_keys(by_tutor, [(tutor_names.get(tid), old, cid) for tid, old, cid in aliases(db)
+                                        if tid in tutor_names])
             report["lesson_names"] = 0
             for slot, row, student in cur["lesson_students"]:
-                teacher = norm(areas[slot] if slot < len(areas) else "").casefold()
-                written = to_full.get((student.casefold(), teacher))
+                teacher = text_key(areas[slot] if slot < len(areas) else "")
+                cid = keys.get((teacher, text_key(student)))
+                written = labels.get(cid)
                 if written and written != student:
                     lessons_xml.set(f"{col_letter(2 + slot * AREA_WIDTH + F_STUDENT)}{row}", written)
                     report["lesson_names"] += 1
@@ -1527,18 +1579,18 @@ def verify(db, export_path: str, source_path: str, practice: bool = False) -> li
     for name, subject in app["pairs"]:
         if (name.lower(), subject.lower()) not in pairs:
             problems.append("a tutor's course is missing in Setup AQ:AR")
-    rows = {(norm(v[0]).lower(), norm(v[1]).lower()): r for r, v in cur["students"].items() if norm(v[0])}
+    placed = setup_rows(app["courses"], cur)          # 0.17: the same rows the export wrote
     for c in app["courses"]:
-        r = rows.get((c["name"].lower(), (c["tutor_name"] or "").lower()))
-        if r is None:
+        if not placed.get(c["id"]):
             problems.append("a student's course is missing in Setup P6:P505")
             continue
-        for col, wanted in student_cells(c).items():
-            if not same(col, cur["students"][r][col_number(col) - col_number("P")], wanted):
-                problems.append(f"Setup {col}{r} differs from the app")
-        for key, col_n in L.person.items():            # 0.15: full name, WhatsApp, LINE ID (Setup Q:S)
-            if c.get(key) and norm(cur["people"].get(r, {}).get(key)) != norm(c[key]):
-                problems.append(f"Setup {col_letter(col_n)}{r} differs from the app")
+        for r in placed[c["id"]]:
+            for col, wanted in student_cells(c).items():
+                if not same(col, cur["students"][r][col_number(col) - col_number("P")], wanted):
+                    problems.append(f"Setup {col}{r} differs from the app")
+            for key, col_n in L.person.items():        # 0.15: full name, WhatsApp, LINE ID (Setup Q:S)
+                if c.get(key) and norm(cur["people"].get(r, {}).get(key)) != norm(c[key]):
+                    problems.append(f"Setup {col_letter(col_n)}{r} differs from the app")
     rows = {(norm(v[0]).lower(), norm(v[1]).lower()): r for r, v in cur["rates"].items() if norm(v[0])}
     for rate in app["rates"]:
         r = rows.get((rate["subject"].lower(), rate["class_type"].lower()))

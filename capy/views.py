@@ -122,9 +122,10 @@ def home():
         check = check_and_tell(db, sched.today_in(g.tz))        # once a day (online also by the daily timer)
         from .reminders import overdue
         n_overdue = len(overdue(db, Rules.from_db(db, g.rate["idr_per_ntd"]), sched.today_in(g.tz)))
+        from .onedrive_sync import config as onedrive_config           # 0.17: the red card when it needs you
         return render_template("home_admin.html", stats=stats, today=today, n_to_report=n_to_report,
                                declined=declined, n_proofs=pay["proofs"], pay=pay, owed=owed, check=check,
-                               n_overdue=n_overdue)
+                               n_overdue=n_overdue, onedrive=onedrive_config(db))
     if role == "tutor":
         tid = my_tutor_id(db)
         from .tutor_pay import Rules, items, salary_payments, summary
@@ -847,8 +848,8 @@ def undo_change(log_id):
                                     tab={"unit": "syllabus", "material": "materials"}.get(entity, "tasks")))
     if entity == "payment":
         return redirect(url_for("pay.payments_page"))
-    if entity == "linked_excel":                    # 0.17: the linked Excel file put back
-        return redirect(url_for("data.page", _anchor="linked"))
+    if entity == "onedrive_excel":                  # 0.17: the OneDrive Excel file put back
+        return redirect(url_for("data.page", _anchor="onedrive"))
     if entity == "teaching_hours" and g.user["role"] == "tutor":
         return redirect(url_for("main.profile", _anchor="hours"))
     if entity == "expense_category":

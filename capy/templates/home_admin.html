@@ -18,6 +18,15 @@
   <p class="small">{{ t('selfcheck.card_help') }} <a href="{{ url_for('main.settings', _anchor='selfcheck') }}">{{ t('selfcheck.title') }}</a></p>
 </section>
 {% endif %}
+{#- 0.17: the OneDrive Excel file needs you (edits typed in the Excel to import, sign-in, a failed update) -#}
+{% if onedrive and onedrive.connected and onedrive.state in ('import', 'edits', 'signin', 'failed', 'error') %}
+<section class="card alert-card" role="alert" aria-labelledby="od-title">
+  <h2 id="od-title">{{ t('onedrive.home_title') }}</h2>
+  <p>{{ t('onedrive.edits_title') if onedrive.state == 'edits' else (t('onedrive.import_title') if onedrive.state == 'import' else t('onedrive.state_help_' ~ onedrive.state)) }}
+    {% if onedrive.state in ('import', 'edits') and (onedrive.edit_by or onedrive.edit_at) %}{{ t('onedrive.edited_by', who=onedrive.edit_by or '—', when=local_time(onedrive.edit_at) if onedrive.edit_at else '—') }}{% endif %}</p>
+  <p class="small"><a href="{{ url_for('data.page', _anchor='onedrive') }}">{{ t('onedrive.home_link') }}</a></p>
+</section>
+{% endif %}
 
 {% if not stats.tutors and not stats.active %}
 <div class="card empty">

@@ -44,16 +44,15 @@ class Rules:
             names[r["id"]] = key(r["name"])
             tutors.setdefault(key(r["name"]), {**r, "courses": courses.get(r["id"], [])})
         students, by_id = {}, {}
-        from .student_names import written_names
+        from .student_names import aliases, name_keys
         rows = db.all("SELECT s.*, u.name, u.name AS person_name, u.full_name FROM students s "
                       "JOIN users u ON u.id = s.user_id ORDER BY s.id")
-        labels = written_names(rows)
-        for s in rows:
-            by_id[s["id"]] = s
-            if s["tutor_id"] in names:                 # an Excel row names the student by nickname or (0.15) by how
-                for written in (labels.get(s["id"]), s.get("nickname"), s["name"], s.get("full_name")):   # it is written
-                    if written:
-                        students.setdefault((names[s["tutor_id"]], key(written)), s)
+        by_id = {s["id"]: s for s in rows}
+        # an Excel row names the student by how it is written (0.15: the full name), or by an older form: the
+        # nickname, "Full name (nickname)", a name from before a correction (0.17); never a guess between two courses
+        for (tid, text), cid in name_keys(rows, aliases(db)).items():
+            if tid in names:
+                students[(names[tid], text)] = by_id[cid]
         rates = {(r["subject"], r["class_type"]): (r["price"], r["admin_fee"])
                  for r in db.all("SELECT * FROM course_rates")}
         ntd = [a["name"] for a in db.all("SELECT name FROM payment_accounts WHERE currency = 'NTD'")]
@@ -66,13 +65,10 @@ class Rules:
         tutors = {key(t["name"]): {"admin_fee_free": t["admin_fee_free"], "courses": t["courses"]}
                   for t in data["tutors"]}
         students = {}
-        from .student_names import written_names
+        from .student_names import name_keys
         rows = [{**s, "id": i, "tutor_id": key(s["tutor"]), "nickname": s["name"]} for i, s in enumerate(data["students"])]
-        labels = written_names(rows)
-        for i, s in enumerate(data["students"]):                   # 0.15: rows written with the full name too
-            for written in (labels.get(i), s["name"], s.get("full_name")):
-                if written:
-                    students.setdefault((key(s["tutor"]), key(written)), dict(s))
+        for (tk, text), i in name_keys(rows).items():               # 0.15: rows written with the full name too
+            students[(tk, text)] = dict(data["students"][i])
         rates = {(r["subject"], r["class_type"]): (r["price"], r["admin_fee"]) for r in data["rates"]}
         admin = (data.get("settings") or {}).get("admin_fee_default") or DEFAULT_ADMIN_FEE
         return cls(tutors, students, rates, admin, idr_per_ntd, [data.get("ntd_account")])
@@ -90,7 +86,8 @@ class Rules:
         ntd = self.is_ntd(paid_into)
         tk = key(tutor)
         if course is None and student:
-            course = self.students.get((tk, key(student)))
+            from .student_names import text_key
+            course = self.students.get((tk, text_key(student)))
         st = {k: (course or {}).get(k) for k in ("subject", "class_type", "price", "admin_fee")}
         st["price_currency"] = "NTD" if ntd else "IDR"
         subject_from = self.tutors.get(self.names.get(course["tutor_id"], tk) if course and course.get("tutor_id")

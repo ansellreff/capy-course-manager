@@ -364,10 +364,11 @@ def plan(db, data: dict) -> dict:
     """What the import would do, per record: new / update / same (nothing is written)."""
     tutors = {r["name"].casefold(): r for r in db.all(
         "SELECT t.*, u.name, u.active FROM tutors t JOIN users u ON u.id = t.user_id")}
-    students = {(r["nick"].casefold(), (r["tutor_name"] or "").casefold()): r for r in db.all(
+    students = {r["id"]: r for r in db.all(
         "SELECT s.*, u.name, COALESCE(NULLIF(s.nickname, ''), u.name) AS nick, u.full_name, u.phone, u.line_id, "
         "tu.name AS tutor_name FROM students s JOIN users u ON u.id = s.user_id "
         "LEFT JOIN tutors t ON t.id = s.tutor_id LEFT JOIN users tu ON tu.id = t.user_id")}
+    matches = match_courses(db, data["students"], tutor_ids(db))      # 0.17: the same course as the import takes
     rates = {(r["subject"], r["class_type"]): r for r in db.all("SELECT * FROM course_rates")}
 
     def action(old, new, keys, if_typed=()):
@@ -382,8 +383,8 @@ def plan(db, data: dict) -> dict:
         out["tutors"].append({**t, "action": action(tutors.get(t["name"].casefold()), t,
                                                     ("slip_name", "active", "admin_fee_free", "bank", "account_number",
                                                      "account_holder", "started_on", "note"))})
-    for s in data["students"]:
-        out["students"].append({**s, "action": action(students.get((s["name"].casefold(), s["tutor"].casefold())), s,
+    for s, c in zip(data["students"], matches):
+        out["students"].append({**s, "action": action(students.get(c["id"]) if c else None, s,
                                                       ("class_type", "price", "admin_fee", "status", "subject", "note",
                                                        "price_currency"), PERSON_FIELDS)})
     for r in data["rates"]:
@@ -593,6 +594,50 @@ def find_course(db, nickname: str, tid: int | None) -> dict | None:
                   nickname.strip().lower(), *([tid] if tid else []))
 
 
+def tutor_ids(db) -> dict[str, int]:
+    return {r["name"].casefold(): r["id"] for r in db.all("SELECT t.id, u.name FROM tutors t JOIN users u ON u.id = t.user_id")}
+
+
+def match_courses(db, students: list[dict], tutor_id: dict) -> list[dict | None]:
+    """For each Setup row: the app's course it is, or None (a new course). A course is its nickname + tutor (0.15);
+    0.17 (owner, 2 Dec 2026: two children with the same nickname at the same tutor): when several rows share a
+    nickname and tutor, their full names tell them apart: each full name takes the course whose person has it, the
+    others the courses left (in sheet order), and a row without one is a new course. Rows that repeat each other (the
+    same full name too) are the same course."""
+    from .student_names import text_key
+    groups: dict[tuple, list[int]] = {}
+    for i, s in enumerate(students):
+        tid = tutor_id.get(s["tutor"].casefold()) if s.get("tutor") else None
+        groups.setdefault((s["name"].strip().lower(), tid), []).append(i)
+    out: list[dict | None] = [None] * len(students)
+    for (nick, tid), idx in groups.items():
+        cands = db.all("SELECT s.id, s.user_id, COALESCE(u.full_name, '') AS full FROM students s "
+                       "JOIN users u ON u.id = s.user_id WHERE u.role = 'student' "
+                       "AND lower(COALESCE(NULLIF(s.nickname, ''), u.name)) = ? AND " +
+                       ("s.tutor_id = ?" if tid else "s.tutor_id IS NULL") + " ORDER BY s.id", nick, *([tid] if tid else []))
+        fulls: dict[str, list[int]] = {}
+        for i in idx:
+            fulls.setdefault(text_key(students[i].get("full_name")), []).append(i)
+        if len(fulls) == 1:                               # one row (or rows repeating each other): as before
+            for i in idx:
+                out[i] = cands[0] if cands else None
+            continue
+        free, pending = list(cands), []
+        for full, rows in fulls.items():
+            c = next((c for c in free if full and text_key(c["full"]) == full), None)
+            if c:
+                free.remove(c)
+                for i in rows:
+                    out[i] = c
+            else:
+                pending.append(rows)
+        for rows in pending:
+            c = free.pop(0) if free else None
+            for i in rows:
+                out[i] = c
+    return out
+
+
 def move_course(db, course_id: int, from_uid: int, to_uid: int):
     """A course to another person, with the payments for its lessons. A person left without any course hands over the
     rest (payments, reminders, monthly reports shared) and is set inactive with a note; never deleted."""
@@ -613,13 +658,17 @@ def apply_students(db, students: list[dict], tutor_id: dict) -> set:
     """Write the Setup student rows: persons by full name, courses by nickname + tutor (see person_key)."""
     from .auth import new_code
     from .db import now_utc
+    from .student_names import text_key
     resolved: dict[tuple, int] = {}
     claimed: dict[int, tuple] = {}
     touched: set[int] = set()
-    for s in students:
+    matches = match_courses(db, students, tutor_id)       # 0.17: two children with one nickname at one tutor
+    made: dict[tuple, dict] = {}                          # new courses of this import (rows repeating each other)
+    for s, c in zip(students, matches):
         tid = tutor_id.get(s["tutor"].casefold()) if s.get("tutor") else None
         key = person_key(s)
-        c = find_course(db, s["name"], tid)
+        row_key = (s["name"].strip().lower(), tid, text_key(s.get("full_name")))
+        c = c or made.get(row_key)
         uid = resolved.get(key)
         if uid is None:
             cand = c["user_id"] if c and c["user_id"] not in claimed else None
@@ -645,23 +694,66 @@ def apply_students(db, students: list[dict], tutor_id: dict) -> set:
             if c["user_id"] != uid:
                 move_course(db, c["id"], c["user_id"], uid)
                 touched.add(c["user_id"])
+                c = {**c, "user_id": uid}
             db.update("students", c["id"], fields)
         else:
-            db.insert("students", {**fields, "user_id": uid})
+            c = {"id": db.insert("students", {**fields, "user_id": uid}), "user_id": uid}
+        made[row_key] = c
         touched.add(uid)
     return touched
+
+
+def rename_plan(db, data: dict) -> list[dict]:
+    """0.17 (owner, 2 Dec 2026: Setup row 70 got another child's full name): the courses whose written name this
+    import changes (old -> new), with the number of their tutor's Excel lesson rows still written the old way. Those
+    rows are renamed by the import (apply_renames) and in the Excel by the next update (name_aliases). Never when the
+    old name is still a written name with that tutor."""
+    from .student_names import all_written, text_key, written_names
+    tids = tutor_ids(db)
+    matches = match_courses(db, data["students"], tids)
+    rows = [{**s, "id": i, "tutor_id": text_key(s.get("tutor")), "nickname": s["name"]}
+            for i, s in enumerate(data["students"])]
+    excel = written_names(rows)
+    still = {(text_key(s.get("tutor")), text_key(excel[i])) for i, s in enumerate(data["students"])}
+    now = all_written(db)
+    out, seen = [], set()
+    for i, c in enumerate(matches):
+        if not c or c["id"] in seen:
+            continue
+        seen.add(c["id"])
+        old, new, tutor = now.get(c["id"]), excel[i], data["students"][i].get("tutor") or ""
+        if not old or not new or text_key(old) == text_key(new) or (text_key(tutor), text_key(old)) in still:
+            continue
+        n = sum(1 for r in data.get("pay_rows", [])
+                if text_key(r.get("tutor")) == text_key(tutor) and text_key(r.get("student")) == text_key(old))
+        out.append({"course_id": c["id"], "tutor": tutor, "tutor_id": tids.get(tutor.casefold()), "old": old,
+                    "new": new, "rows": n})
+    return out
+
+
+def apply_renames(db, renames: list[dict]):
+    """The renames of rename_plan, after the pay rows are in: that tutor's Excel lesson rows written with the old
+    name get the new one, and the old name is kept (name_aliases) so the next update renames them in the Excel."""
+    from .db import now_utc
+    for r in renames:
+        if not r["tutor_id"]:
+            continue
+        db.run("UPDATE pay_records SET student_name = ? WHERE tutor_id = ? AND source = 'excel' "
+               "AND lower(trim(student_name)) = ?", r["new"], r["tutor_id"], r["old"].strip().lower())
+        if not db.value("SELECT COUNT(*) FROM name_aliases WHERE tutor_id = ? AND lower(old_name) = ? AND course_id = ?",
+                        r["tutor_id"], r["old"].lower(), r["course_id"]):
+            db.insert("name_aliases", {"tutor_id": r["tutor_id"], "old_name": r["old"], "course_id": r["course_id"],
+                                       "at": now_utc()})
 
 
 def regroup_preview(db, data: dict) -> list[dict]:
     """The joins and splits the import would make (for the import note): nicknames that become one student (same full
     name), and one student that becomes several (different full names)."""
-    tutors = {r["name"].casefold(): r["id"] for r in db.all("SELECT t.id, u.name FROM tutors t JOIN users u ON u.id = t.user_id")}
     by_key: dict[tuple, set] = {}
     by_person: dict[int, set] = {}
     label: dict[tuple, str] = {}
     rows_of: dict[tuple, list] = {}
-    for s in data["students"]:
-        c = find_course(db, s["name"], tutors.get((s.get("tutor") or "").casefold()))
+    for s, c in zip(data["students"], match_courses(db, data["students"], tutor_ids(db))):
         key = person_key(s)
         label[key] = s.get("full_name") or s["name"]
         rows_of.setdefault(key, []).append(f"{s['name']} ({s.get('tutor') or 'no tutor'})")
@@ -724,6 +816,7 @@ def apply(db, data: dict, user: dict) -> dict:
     # Students (0.15, owner 29 Nov 2026): one PERSON per full name (the nickname when no full name is typed), one
     # COURSE per Excel row (nickname + tutor); a course moves to the right person where two nicknames turn out to be
     # one child, or one nickname two children (apply_students). Nothing is deleted.
+    renames = rename_plan(db, data)                       # 0.17: before the courses change
     touched = apply_students(db, data["students"], tutor_id)
     from .edit import update_person_active
     for uid in touched:
@@ -732,8 +825,10 @@ def apply(db, data: dict, user: dict) -> dict:
     known = {r["name"].casefold(): r["id"] for r in db.all("SELECT t.id, u.name FROM tutors t "
                                                            "JOIN users u ON u.id = t.user_id")}
     paid = apply_pay(db, data, known)
+    apply_renames(db, renames)                            # 0.17: that tutor's lesson rows follow the new name
     school = apply_school(db, data, known)
     counts = {"tutors": len(data["tutors"]), "students": len(touched), "courses": len(data["students"]),
+              "renamed": sum(r["rows"] for r in renames),
               "rates": len(data["rates"]), "pay_rows": paid["rows"], "salary": paid["salary"],
               "expenses": school["expenses"], "hours": school["hours"]}
     db.insert("change_log", {"at": now_utc(), "user_id": user["id"], "who": user["name"], "entity": "import",

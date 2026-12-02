@@ -2,15 +2,15 @@
 
 Every version of Capy Course Manager, newest first, in plain words. The app shows this list under **What's new**.
 
-## 0.17 · 1 Dec 2026 · One linked Excel file in OneDrive, updated in place
-- Data → Linked Excel file (new): the app keeps ONE workbook up to date, your "Capy Course Management Excel.xlsx" in the OneDrive folder on this PC, instead of making a new file each time. Same file, same link: OneDrive uploads the change and keeps its older versions.
-- Update Excel… first shows a preview, made and checked on a copy: what changes since the last update, and a warning when the file has edits typed in Excel that the app does not have yet (import them first if you want to keep them). Nothing is written until you tap Update.
-- Update writes the app's latest tutors, students, rates, lessons and pay into the file, the same way as the downloaded copy (your sheets, dropdowns and formulas stay; practice data never goes in). Undo in the green message puts the file back as it was, as long as nobody changed it since.
-- It stops safely when the file is open in Excel, when the file changed after the preview, or when the check fails: the file is then not touched.
-- Each update is in the Export log ("Linked file") with its change note. The file's path is kept on this PC only (not in backups).
-- The earlier 0.17 idea (uploading a new copy to a OneDrive folder with a Microsoft sign-in) was removed before use.
-- User guide: new part 38.
-
+## 0.17 · 2 Dec 2026 · The Excel file in OneDrive, kept up to date by itself
+- Data → Excel file in OneDrive (new): sign in once with your Microsoft account (a short code on microsoft.com/link), open your shared folder and choose "Capy Course Management Excel.xlsx". From then on the app writes every change made in the app into that file by itself: same file, same link, and OneDrive keeps every older version.
+- You choose the times: "Update the file every … minutes / hours / days" (only when something changed in the app) and "Check for Excel edits every … minutes / hours / days", each with an on / off switch, plus Update now and Check now.
+- Edits typed in the Excel itself (by you or someone you shared the link with, in Excel online or on the phone) are never written over: the updates pause, the Data page and your Home show a red card, and Import from OneDrive shows the usual preview; after Import now the updates go on.
+- Safety instead of a preview: every update is first made on a copy and checked (nothing is written if the check fails), the file is only written if nobody saved it in the meantime, each update is in the Export log ("OneDrive") with its change note, and Undo last update puts the file back.
+- Import: Import from OneDrive reads the file directly (no download by hand); choosing a downloaded file stays under "Other ways".
+- Students: two children with the same nickname at the same tutor stay two separate courses; when a Setup row gets another child's full name, that tutor's lessons follow the new name (shown in the import note as "Lesson rows renamed"); two Setup rows that repeat each other count as one course, and the Excel no longer adds "(nickname)" to their name.
+- Replaced: the first 0.17 (the file found through the OneDrive folder on this PC, updated only after a preview). The sign-in and the folder link stay on this PC (never in backups).
+- User guide: part 38 rewritten, part 7 (import).
 ## 0.16 · 30 Nov 2026 · Slip number in the app, WORKFLOW explains the new columns
 - Tutors' pay: each salary payment on a tutor's month page now shows its slip number (e.g. CC-2026-11-RUDI), the same as on the slip and in RECORDS column Z. Tutors see it on My pay too.
 - In your Excel: the sheet WORKFLOW_CHANGE NOTE explains the new Setup columns Q, R, S (full name, WhatsApp, LINE ID; one full name = one student) and RECORDS column Z (Slip number), and its explanations now name the columns where they really are in your workbook (e.g. payment accounts AY:BC, settings AF18-AF26).

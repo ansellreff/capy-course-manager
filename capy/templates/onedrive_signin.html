@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{#- 0.17: Microsoft's code sign-in. The page looks again every 5 seconds (no script) until the code is approved. -#}
+{% block title %}{{ t('onedrive.signin_title') }}{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="5">{% endblock %}
+{% block content %}
+<div class="page-head"><div><a href="{{ url_for('data.page', _anchor='onedrive') }}">← {{ t('nav.data') }}</a>
+  <h1>{{ t('onedrive.signin_title') }}</h1></div></div>
+<div class="card">
+  <ol class="steps">
+    <li>{{ t('onedrive.signin_step1') }} <a href="{{ flow.link }}" target="_blank" rel="noopener">{{ flow.link }}</a></li>
+    <li>{{ t('onedrive.signin_step2') }} <span class="code signin-code">{{ flow.code }}</span></li>
+    <li>{{ t('onedrive.signin_step3') }}</li>
+  </ol>
+  <p class="muted small">{{ t('onedrive.signin_waiting', minutes=flow.minutes) }}</p>
+  <div class="btn-row"><a class="btn btn-primary" href="{{ flow.link }}" target="_blank" rel="noopener">{{ t('onedrive.signin_open') }}</a>
+    <a class="btn" href="{{ url_for('data.page', _anchor='onedrive') }}">{{ t('form.cancel') }}</a></div>
+</div>
+{% endblock %}

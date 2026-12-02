@@ -32,8 +32,32 @@ def private_words() -> list[str]:
         return [w.strip().lower() for w in f if w.strip() and not w.startswith("#")]
 
 
+def app_words() -> list[str]:
+    """0.17 (2 Dec 2026, after a student's full name and the owner's OneDrive folder link almost reached a document):
+    also every full name of a student or tutor in the app's database on this PC (two words or more, so a made-up
+    nickname in a test does not count) and the OneDrive folder link. Read only; nothing is printed."""
+    import sqlite3
+    path = os.path.join(ROOT, "data", "capy.sqlite3")
+    if not os.path.exists(path):
+        return []
+    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    try:
+        names = [r[0] for r in con.execute("SELECT full_name FROM users WHERE COALESCE(is_practice, 0) = 0 "
+                                           "UNION SELECT name FROM users WHERE COALESCE(is_practice, 0) = 0 "
+                                           "AND role = 'tutor' UNION SELECT t.slip_name FROM tutors t JOIN users u "
+                                           "ON u.id = t.user_id WHERE COALESCE(u.is_practice, 0) = 0")]
+        link = [r[0] for r in con.execute("SELECT value FROM settings WHERE key = 'onedrive_link'")]
+    except sqlite3.Error:
+        return []
+    finally:
+        con.close()
+    out = [n.strip().lower() for n in names if n and len(n.strip().split()) >= 2 and len(n.strip()) >= 8]
+    out += [l.strip().lower() for l in link if l and l.strip()]
+    return out
+
+
 def main() -> int:
-    words = private_words()
+    words = private_words() + app_words()
     found = 0
     for name in files():
         path = os.path.join(ROOT, name)

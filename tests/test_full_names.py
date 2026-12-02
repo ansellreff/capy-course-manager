@@ -164,3 +164,90 @@ def test_a_correction_typed_in_the_app_is_named_like_the_lessons(admin, app):
         rows = items(db, Rules.from_db(db, 500.0), "2026-10", tid)[tid]
     mine = [r for r in rows if r["kind"] == "Correction"]
     assert mine and mine[0]["student"] == "Ayu Lestari"
+
+
+# ---------------------------------------------------------------- 0.17: the three cases of the owner's file (2 Dec 2026)
+
+def edited(data: bytes, cells: dict) -> bytes:
+    """A made-up workbook with some cells changed ({"SHEET!A1": value})."""
+    wb = load_workbook(BytesIO(data))
+    for ref, value in cells.items():
+        sheet, cell = ref.split("!")
+        wb[sheet][cell] = value
+    out = BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+
+def test_rows_repeating_each_other_are_one_course_without_a_bracket(admin, app, tmp_path):
+    """QC: Setup repeats a row (same nickname, full name and tutor): one course, written "Ayu Lestari", and a lesson
+    typed "Ayu Lestari (Ayu)" (the old bracket) becomes "Ayu Lestari" in the copy."""
+    data = edited(new_layout([("Ayu", "Ayu Lestari", "", "", "Tina", "Private", 60000)]),
+                  {f"{LESSONS}!B7": 46310, f"{LESSONS}!C7": "Ayu Lestari (Ayu)", f"{LESSONS}!D7": "Lesson"})
+    import_bytes(admin, data)
+    from capy.student_names import all_written
+    with app.app_context():
+        db = get_db()
+        assert db.value("SELECT COUNT(*) FROM students WHERE nickname = 'Ayu'") == 1
+        assert "Ayu Lestari" in all_written(db).values()
+        assert not any("(" in w for w in all_written(db).values())
+        assert db.value("SELECT COUNT(*) FROM pay_records WHERE source = 'excel' AND excel_row = 7") == 1
+        first = str(tmp_path / "first.xlsx")
+        export(db, source_of(app), first)
+        assert verify(db, first, source_of(app)) == []
+    assert load_workbook(first)[LESSONS]["C7"].value == "Ayu Lestari"
+
+
+def test_the_bracket_formula_is_upgraded_once():
+    from capy.excel_export import upgrade_written
+    q, t, p = ("'CAPYCOURSE SETUP'!$Q$6:$Q$505", "'CAPYCOURSE SETUP'!$T$6:$T$505", "'CAPYCOURSE SETUP'!$P$6:$P$505")
+    old = f'IF({q}="",{p},IF(COUNTIFS({q},{q},{t},{t})&gt;1,{q}&amp;" ("&amp;{p}&amp;")",{q}))'
+    new, n = upgrade_written(old)
+    assert n == 1 and f'COUNTIFS({q},{q},{t},{t},{p},"&lt;&gt;"&amp;{p})&gt;0' in new
+    assert upgrade_written(new) == (new, 0)
+
+
+def test_two_children_with_the_same_nickname_at_the_same_tutor(admin, app, tmp_path):
+    """QB: a second Setup row with the same nickname and tutor but another full name is another child: a course of
+    its own; the first child keeps their course and lessons."""
+    import_bytes(admin, new_layout())
+    with app.app_context():
+        first_course = get_db().value("SELECT id FROM students WHERE nickname = 'Ayu'")
+    page = import_bytes(admin, new_layout([("Ayu", "Ayu Wulandari", "", "", "Tina", "Group", 40000)])).data.decode()
+    assert "Ayu · Ayu Wulandari (Tina)" in page
+    with app.app_context():
+        db = get_db()
+        rows = db.all("SELECT s.id, s.class_type, u.full_name FROM students s JOIN users u ON u.id = s.user_id "
+                      "WHERE s.nickname = 'Ayu' ORDER BY s.id")
+        assert [(r["id"] == first_course, r["full_name"]) for r in rows] == [(True, "Ayu Lestari"),
+                                                                            (False, "Ayu Wulandari")]
+        assert rows[1]["class_type"] == "Group"
+        out = str(tmp_path / "copy.xlsx")
+        export(db, source_of(app), out)
+        assert verify(db, out, source_of(app)) == []
+    ws = load_workbook(out)[SETUP]
+    assert {ws[f"Q{r}"].value: ws[f"U{r}"].value for r in (6, 8)} == {"Ayu Lestari": "Private", "Ayu Wulandari": "Group"}
+
+
+def test_lessons_follow_a_corrected_full_name(admin, app, tmp_path):
+    """QA: Ayu's row with Rudi gets another child's full name: Rudi's lessons written with the old name are renamed,
+    in the app at once and in the Excel by the next copy."""
+    base = [("Ayu", "Ayu Lestari", "", "", "Rudi", "Private", 50000)]
+    lesson = {f"{LESSONS}!P7": 46310, f"{LESSONS}!Q7": "Ayu Lestari", f"{LESSONS}!R7": "Lesson"}
+    import_bytes(admin, edited(new_layout(base), lesson))
+    changed = edited(new_layout([("Ayu", "Ayu Wulandari", "", "", "Rudi", "Private", 50000)]), lesson)
+    page = import_bytes(admin, changed).data.decode()
+    assert "Lesson rows renamed" in page and "Ayu Wulandari (1 lesson rows)" in page
+    with app.app_context():
+        db = get_db()
+        rudi = db.value("SELECT t.id FROM tutors t JOIN users u ON u.id = t.user_id WHERE u.name = 'Rudi'")
+        assert db.value("SELECT student_name FROM pay_records WHERE tutor_id = ? AND excel_row = 7", rudi) == \
+            "Ayu Wulandari"
+        assert db.value("SELECT u.full_name FROM students s JOIN users u ON u.id = s.user_id "
+                        "WHERE s.tutor_id = ? AND s.nickname = 'Ayu'", rudi) == "Ayu Wulandari"
+        assert db.value("SELECT COUNT(*) FROM name_aliases WHERE old_name = 'Ayu Lestari'") == 1
+        out = str(tmp_path / "copy.xlsx")
+        export(db, source_of(app), out)
+        assert verify(db, out, source_of(app)) == []
+    ls = load_workbook(out)[LESSONS]
+    assert ls["Q7"].value == "Ayu Wulandari" and ls["C6"].value == "Ayu Lestari"     # Tina's lesson keeps its name

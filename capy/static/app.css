@@ -199,7 +199,8 @@ table.list tr.changed td { background: var(--warn-soft); }
 .field label { font-weight: 600; }
 .field .help { color: var(--muted); font-size: .85rem; }
 .field .error { color: var(--bad); font-size: .9rem; font-weight: 600; }
-input[type=text], input[type=email], input[type=password], input[type=date], input[type=search], select, textarea {
+input[type=text], input[type=email], input[type=password], input[type=date], input[type=search], input[type=number],
+input[type=url], select, textarea {
   font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
   min-height: var(--tap); padding: 8px 12px; width: 100%; }
 textarea { min-height: 96px; resize: vertical; }
@@ -680,3 +681,15 @@ table.list.statement-table th:first-child { position: sticky; left: 0; backgroun
 .badge-note-changed { background: var(--warn-soft); color: var(--warn); }
 .badge-note-removed { background: var(--bad-soft); color: var(--bad); }
 .file-name { overflow-wrap: anywhere; word-break: break-all; }   /* long Excel file names wrap (0.14) */
+
+/* 0.17: the Excel file in OneDrive (Data page): the times, the file list, the sign-in code, a button not usable now */
+.btn:disabled, .btn[disabled] { opacity: .5; cursor: not-allowed; }
+.od-times .field-row { display: grid; gap: 8px; margin-bottom: 14px; }
+.inline-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-left: 14px; }
+.inline-fields input[type=number] { width: 7rem; }
+.inline-fields select { width: auto; min-width: 9rem; }
+.od-files li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.od-files li:last-child { border-bottom: 0; }
+.od-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.od-file > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.signin-code { font-size: 1.6rem; letter-spacing: .12em; padding: 4px 12px; }

@@ -2,7 +2,7 @@
 
 **Date:** 1 Dec 2026 · **For:** the owner, and whoever continues this project after it is migrated.
 **Status:** everything runs on the owner's PC (`start.bat` → http://127.0.0.1:5055). The app itself is not online: no
-hosting, no Vercel. Since 0.17 it updates one linked Excel file in the owner's OneDrive folder in place (G12). Step-by-step use of every
+hosting, no Vercel. Since 0.17 it keeps one Excel file in the owner's shared OneDrive folder up to date by itself (G12). Step-by-step use of every
 screen is in the user guide inside the app (menu *User guide*, 38 parts, English and Indonesian).
 
 **Excel column letters in this file:** the letters are those of the workbook **as it was first studied**, the same
@@ -17,7 +17,7 @@ workbook's own letters.
 |---|---|---|
 | **1** | [The web app](#part-1-the-web-app) | What the app has: who uses it, and every function (what it does, how, rules, where it goes in the Excel), in 7 areas: A people and courses, B schedule and lessons, C payments, D tutors' pay, E Finance, F messages, reports and learning, G settings, data and safety |
 | **2** | [The Excel file](#part-2-the-excel-file) | What the owner's CapyCourse workbook holds, the column letters then and now, and what the app adds to its updated copy |
-| **3** | [How the web app and the Excel work together](#part-3-how-the-web-app-and-the-excel-work-together) | How the import, the export and the linked Excel file in OneDrive work; what is connected both ways, one way, and not at all |
+| **3** | [How the web app and the Excel work together](#part-3-how-the-web-app-and-the-excel-work-together) | How the import, the export and the Excel file in OneDrive work; what is connected both ways, one way, and not at all |
 | **4** | [Guideline](#part-4-guideline) | The owner's rules for every change, and how the project is built and moved |
 | **5** | [Version log and backlog](#part-5-version-log-and-backlog) | The versions so far, everything put aside for later, and what the owner still has to do |
 
@@ -94,7 +94,7 @@ picture of what is connected is in part 3.2). Excel letters are the original one
 | **D. Tutors' pay** | D1 Tutors' pay · D2 Bonus, correction, salary payment · D3 The salary slip · D4 My pay |
 | **E. Finance** | E1 The Finance area · E2 Overview · E3 Revenue · E4 Receivables · E5 Expenses and net income · E6 Cash & accounts (bank balances) |
 | **F. Messages, reports and learning** | F1 Payment reminders and the payment rule · F2 Sharing a lesson report · F3 Inviting · F4 Monthly student report · F5 Learning |
-| **G. Settings, data and safety** | G1 Profile · G2 Settings and the change log · G3 Brand · G4 Salary slip layout · G5 Data page · G6 Practice data · G7 Backups · G8 Installing on the phone · G9 Daily self-check · G10 Help and What's new · G11 Import note, export note and the logs · G12 The linked Excel file in OneDrive |
+| **G. Settings, data and safety** | G1 Profile · G2 Settings and the change log · G3 Brand · G4 Salary slip layout · G5 Data page · G6 Practice data · G7 Backups · G8 Installing on the phone · G9 Daily self-check · G10 Help and What's new · G11 Import note, export note and the logs · G12 The Excel file in OneDrive |
 
 ### A. People and courses
 
@@ -649,10 +649,10 @@ picture of what is connected is in part 3.2). Excel letters are the original one
   - the **Export log** and the **Import log** (G11);
   - *Download backup* / *Restore*;
   - add or remove practice data;
-  - **Linked Excel file** (0.17): *Update Excel…* writes the app's data into the one linked workbook in OneDrive
+  - **Excel file in OneDrive** (0.17): the one file in the shared OneDrive folder, kept up to date by itself
     (G12).
 - **How and rules:** part 3.1 (import and export), G6 (practice data), G7 (backups), G11 (notes and logs), G12
-  (the linked Excel file).
+  (the Excel file in OneDrive).
 
 #### G6. Practice data (guide part 20)
 
@@ -749,37 +749,37 @@ picture of what is connected is in part 3.2). Excel letters are the original one
 - **In the Excel:** the export note in WORKFLOW_CHANGE NOTE (*CATATAN PERUBAHAN (CHANGE NOTE)*, at most 400 lines;
   the whole note is in the app).
 
-#### G12. The linked Excel file in OneDrive (0.17, guide part 38)
+#### G12. The Excel file in OneDrive, kept up to date by itself (0.17, guide part 38)
 
-- **What it does:** the app keeps **one workbook** up to date in place: the owner's *Capy Course Management
-  Excel.xlsx* in the OneDrive folder synced on this PC (OneDrive → Automated Financial Plan → Capy Course). *Update*
-  writes the app's latest tutors, students, rates, lessons and pay into that same file, the same way as the downloaded
-  copy (part 3.1). Same file and link: OneDrive uploads the change and keeps the older versions.
-- **How (once):** *Data → Linked Excel file → Choose the file*: the app suggests the file it found in the OneDrive
-  folder (or paste its path) → *Use this file*. Linking writes nothing.
-- **How (each time):**
-  1. close the file in Excel on this PC;
-  2. *Data → Update Excel…*: a preview made and checked on a copy: the change note since the last update, and a
-     warning listing edits typed in the Excel that the app does not have yet;
-  3. *Update Capy Course Management Excel.xlsx* (or *Cancel*); *Undo* in the green message.
+- **What it does:** the app keeps **one Excel file** in the owner's shared OneDrive folder up to date by itself:
+  *Capy Course Management Excel.xlsx*. After a change in the app, the same update as the downloaded copy (part 3.1) is
+  written into that same file. Same file and link: everyone the folder is shared with sees the newest data; OneDrive
+  keeps every older version.
+- **How (once):**
+  1. *Data → Excel file in OneDrive → Sign in with Microsoft*: a short code, typed on microsoft.com/link → *Accept*;
+  2. *Open folder* (the folder link is filled in) → *Use this file*;
+  3. *Import from OneDrive* → the usual preview → *Import now*. Then the updates start.
+- **When** (typed by the owner): *Update the file every* N minutes / hours / days (only when something changed in the
+  app) and *Check for Excel edits every* N minutes / hours / days, each with a switch; *Update now*, *Check now*.
 - **Rules:**
-  - nothing is written before *Update*, and only after CHECK OK;
-  - the file must be unchanged since the preview (size and time) and not open in Excel, else the app stops and the
-    file is not touched;
-  - edits typed in the Excel and not imported are written over by the app's values: import the file first to keep
-    them (the preview lists them);
+  - each update: the file's details → **paused** if someone saved it since the version the app knows → download →
+    the update on that copy and its check (nothing written if it fails) → upload only if nobody saved it meanwhile
+    (If-Match);
+  - edits typed in the Excel (the owner, someone with the link, Excel online, the phone) are never written over: the
+    updates pause, a red card on Home and the Data page, *Import from OneDrive* (preview, note, safety copy, log),
+    then the updates go on;
+  - no preview before an automatic update (the owner's exception, decision log), safety instead;
+  - *Undo last update* (backups in `excel/onedrive/backups/`, the newest 20), only while the file is still what the
+    app wrote; each update in the Export log (*OneDrive*) with its change note, and in the change log;
   - practice data never goes in;
-  - *Undo* puts the file back from the backup in `excel/linked/backups/` (the newest 20 updates), only while the file
-    is still exactly what the app wrote; older versions are also in OneDrive's version history;
-  - each update is in the Export log (*Linked file*) with its change note, and in the change log;
-  - the file's path stays on this PC (a private setting, not in backups);
-  - this is the only owner workbook the app writes; the Financial Plan Automation files stay untouched;
-  - works while the app runs on this PC with OneDrive syncing (once online, it would need a Microsoft sign-in).
-- **Built:** `capy/linked_excel.py` (no internet code; `excel_export.export()` + `verify()` unchanged, the linked
-  file as their source; the checked copy replaces the file in one step). Tests use a made-up workbook in a temporary
-  folder (`tests/test_linked_excel.py`). Tried on a copy of the owner's real file on 1 Dec 2026: CHECK OK, 13 teacher
-  courses and 3 course rates to add, 6 course-rate values in the file not yet in the app; the real file was not
-  written.
+  - the sign-in, the folder link and the file are private settings (`onedrive_*`): on this PC only, never in backups;
+  - the timer runs while the app runs on this PC (`start.bat`); when the PC is off the changes wait;
+  - this is the only owner workbook the app writes; the Financial Plan Automation files stay untouched.
+- **Built:** `capy/onedrive.py` (code sign-in with the same public app and permission as Financial Plan Automation,
+  `Files.ReadWrite offline_access`; Graph calls through urllib, no new library; free) and `capy/onedrive_sync.py`
+  (timer in `app.py`, update, check, import, undo); `excel_export.export()` + `verify()` unchanged. Tests with a fake
+  OneDrive (`tests/test_onedrive.py`). Replaces the first 0.17 (the file through the OneDrive folder on this PC, after a
+  preview), which the owner did not want.
 - **In the Excel:** the same sheets and cells as the downloaded copy (part 2.3).
 
 ---
@@ -845,7 +845,7 @@ Original letters; the owner's file now in brackets.
 
 The **updated copy** (`excel/exports/capycourse_export_<date>.xlsx`) is the owner's workbook plus the app's data.
 Nothing is removed from the owner's sheets; only typed cells are filled, and the app's own sheets are added. Since
-0.17 the same update can be written into the one linked workbook in OneDrive (G12). Setup letters below are the original ones; part
+0.17 the same update is also written by itself into the one Excel file in OneDrive (G12). Setup letters below are the original ones; part
 2.1a gives the owner's file's letters (e.g. the currency in AA is AD there).
 
 | Where | What the app adds | Since |
@@ -892,8 +892,8 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
                                        the app's database = the working data
                                        Data → Download updated Excel  ─────────► excel/exports/…xlsx
                                        (or update_excel.bat)                       checked: CHECK OK
-                                       Data → Update Excel… (0.17) ────────────► Capy Course Management Excel.xlsx
-                                       (preview → Update → Undo)                   in OneDrive, same file, CHECK OK
+                                       by itself every N min (0.17) ───────────► Capy Course Management Excel.xlsx
+                                       (or Update now; Undo)                       in OneDrive, same file, CHECK OK
  The owner opens the copy, works in it, and may import that copy again ◄──────────┘
 ```
 
@@ -912,12 +912,13 @@ Nothing is removed from the owner's sheets; only typed cells are filled, and the
   - It writes only typed cells and the app's sheets; the owner's dropdowns, formulas and other sheets stay.
   - Only rows of the workbook's year are written.
   - It runs **only when asked**: Data → Download updated Excel (admin only), or `update_excel.bat` on the PC.
-- **The linked Excel file (0.17, G12):** *Data → Update Excel…* makes the same update with the owner's *Capy Course
-  Management Excel.xlsx* (OneDrive) as its source, checks it on a copy, and, after *Update*, writes it over that same
-  file. Never practice data; stops when the file changed since the preview or is open in Excel; Undo from a backup.
+- **The Excel file in OneDrive (0.17, G12):** the same update, made by itself (every N minutes / hours / days, or
+  *Update now*) on a downloaded copy of *Capy Course Management Excel.xlsx*, checked, and uploaded into that same
+  file only if nobody saved it meanwhile. Edits typed in the Excel pause it until imported (*Import from OneDrive*).
+  Never practice data; Undo from a backup.
 - **Only that one workbook is written.** The Financial Plan Automation workbooks are never touched; merging into the
   Financial Management file is not built and belongs to Financial Plan Automation (backlog B5, B6).
-- **One file, one place:** the updated copy (downloaded) and the linked file (updated in place) are the only Excel
+- **One file, one place:** the updated copy (downloaded) and the OneDrive file (updated by itself) are the only Excel
   output of the app, both on the Data page; there is no other Excel / CSV download anywhere.
 
 ## 3.2 What is connected, item by item
@@ -941,7 +942,7 @@ Excel letters: original, then the owner's file now in brackets (part 2.1a).
 | Bonuses and corrections | ✓ | LESSONS (kind Bonus / Correction) | ✓ | the owner's own rows ✓ |
 | Received ✓ / paid into | ✓ (accepting a proof) | LESSONS | ✓ (the app never clears a ✓ typed in Excel) | ✓ (counts as cash received) |
 | Salary payments | ✓ | RECORDS U:Y and note Z [AA] (slip number [Z] automatic) | ✓ | ✓ |
-| The linked workbook in OneDrive (0.17) | ✓ (Data → Update Excel…) | the same workbook | ✓ written in place, after preview and check | ✓ by importing that file (Data → Import) |
+| The Excel file in OneDrive (0.17) | ✓ (by itself, or Update now) | the same workbook (also by others with the link) | ✓ written by itself, after its check, only if nobody saved it meanwhile | ✓ Import from OneDrive (edits pause the updates until imported) |
 | Operating expenses | ✓ | CAPY EXPENSES | ✓ | ✓ (rows typed in Excel; never twice) |
 | Lesson reports (topic, homework, unit), monthly reports shared, syllabus, tasks and scores | ✓ | — | ✓ (CAPY LESSON REPORTS) | ✗ (one way: change them in the app) |
 | Finance figures, bank balances | worked out | worked out by formulas | ✓ (CAPY FINANCE) | ✗ (worked out on both sides with the same rules) |
@@ -960,7 +961,7 @@ Excel letters: original, then the owner's file now in brackets (part 2.1a).
   - materials links and handed-in work links;
   - each person's profile choices;
   - the change log, backups and the e-mail settings;
-  - the linked file's path on this PC and its backups (0.17);
+  - the OneDrive sign-in, folder link and file (private settings) and the update backups (0.17);
   - the import log and the export log with their notes (the Excel copy carries only its own export note).
 - **Only in the Excel**, never read by the app:
   - the automatic columns and summaries (RECORDS rows, rows 114–130, history; Setup X:Z);
@@ -1021,7 +1022,7 @@ Excel letters: original, then the owner's file now in brackets (part 2.1a).
 
 Data → *Include the practice data* → Download gives `excel/exports/practice/…_practice.xlsx`, marked **PRACTICE
 COPY**, with the made-up data in every sheet, to try how the sheets work together. The real copy (and
-`update_excel.bat`) never holds practice data, and practice data never goes into the linked file. Never move a practice copy
+`update_excel.bat`) never holds practice data, and practice data never goes into the OneDrive file. Never move a practice copy
 into the Financial Management file.
 
 ---
@@ -1042,7 +1043,7 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
     CHECK OK after every build;
   - never re-save a workbook with a library; never change the owner's own workbook;
   - **one Excel file, one place:** only the updated copy, downloaded only on the Data page, only by the admin tutor;
-    since 0.17 the same update may also be written, after preview and check, into the one linked workbook in OneDrive;
+    since 0.17 the same update is also written by itself, after its check, into the one Excel file in OneDrive;
   - the app lets people type only what the Excel lets them type; automatic columns use the Excel's rules;
   - practice data never goes into the real copy.
 - **Words:** finance terms in Finance and the Excel; the owner's RECORDS / SETUP / LESSONS words kept;
@@ -1070,7 +1071,8 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
     `excel_slip.py`, `excel_workflow.py`; the import `importer.py`;
   - the change notes and the two logs: `change_notes.py` (snapshot, diff, import note, export note);
   - the Setup and RECORDS column layout found by header: `setup_layout.py`;
-  - the linked Excel file (0.17): `linked_excel.py` (link, preview, update in place, undo);
+  - the Excel file in OneDrive (0.17): `onedrive.py` (sign-in, Graph) and `onedrive_sync.py` (timer, update,
+    check, import, undo);
   - also `learning.py`, `monthly_report.py`, `practice.py`, `backup.py`.
 - **Folders:**
   - `capy/`, `tests/` (157 automatic tests on 1 Dec 2026), `scripts/`, `docs/`;
@@ -1087,9 +1089,10 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
      GitHub).
   2. Make `.venv` again from `requirements.txt`; put portable git in `.tools/`.
   3. Run `test.bat`, then `start.bat`.
-- **Moving the linked Excel file:** its path is a setting in the database (`data/`), not in backups; on another PC,
-  link the file again (Data → Linked Excel file). Its backups for Undo are in `excel/linked/`.
-- **Free services:** ExchangeRate-API (free), Gmail, WhatsApp links; OneDrive only through its own sync on this PC.
+- **Moving the OneDrive sync:** the sign-in, link and file are private settings in the database (`data/`), not in
+  backups; on another PC, sign in and choose the file again (Data → Excel file in OneDrive). Its backups for Undo
+  are in `excel/onedrive/`.
+- **Free services:** ExchangeRate-API (free), Gmail, WhatsApp links; Microsoft Graph for the one OneDrive file (free).
   Prepared, not used: Vercel Hobby, Neon (`docs/ACCOUNTS.md`, `docs/ONLINE_STORAGE_EXPLAINED.md`).
 
 ---
@@ -1112,7 +1115,7 @@ From `CLAUDE.md`, `CLAUDE-Ansell.md` (v2.4) and `docs/DECISIONS.md`:
 | 0.14 | 28 Nov 2026 | Import note and import log, export note (sheet WORKFLOW_CHANGE NOTE) and export log; every imported workbook and every copy kept until deleted |
 | 0.15 | 29–30 Nov 2026 | Full name, WhatsApp, LINE ID (Setup Q:S, both ways); Setup columns found by header; one full name = one student (joins / splits in the import note); lessons and RECORDS by full name; RECORDS Z Slip number |
 | 0.16 | 30 Nov 2026 | Slip number on the tutor's month page; WORKFLOW_CHANGE NOTE explains Setup Q:S and RECORDS Z with the workbook's own letters; the rate allowance of the copy check tested (Net income fixed) |
-| 0.17 | 1 Dec 2026 | The linked Excel file (G12): the owner's *Capy Course Management Excel.xlsx* in OneDrive updated in place (preview with change note and Excel edits → Update → Undo); the never-used OneDrive upload of 30 Nov removed; user guide part 38 |
+| 0.17 | 2 Dec 2026 | The Excel file in OneDrive (G12): Microsoft sign-in, the shared folder's file kept up to date by itself (typed times, Update now / Check now, Excel edits pause until imported, Undo); two children with one nickname, lessons follow a corrected full name, no bracket for repeated rows; replaces the first 0.17 (PC folder, preview) |
 
 Every version in detail: `VERSION_LOG.md` (also in the app under *What's new*). Milestones: `docs/milestones/`.
 Problems and how they were handled: `docs/ISSUES.md`. Choices and why: `docs/DECISIONS.md`.
@@ -1140,14 +1143,12 @@ separate for parents.
 1. **Type the starting balance of each bank account:** Settings → Payment accounts → Edit → the balance the bank
    shows and its date → Preview → Save. None of the three accounts has one yet, so Finance counts from 0 on the start
    date and warns about it.
-2. **Link and update the Excel file (0.17):** Data → Linked Excel file → *Use this file* (the app suggests
-   *Capy Course Management Excel.xlsx*) → close it in Excel → *Update Excel…* → check the preview (it lists 6
-   course-rate values typed in the file that the app does not have: import the file first if they should stay) →
-   *Update* (G12).
+2. **Connect the Excel file in OneDrive (0.17):** Data → Excel file in OneDrive → *Sign in with Microsoft* (code on
+   microsoft.com/link) → *Open folder* → *Use this file* → *Import from OneDrive* → *Import now* (G12, guide part 38).
 3. **Check versions 0.12 to 0.17** with the lists in `docs/milestones/M10_LEARNING.md`,
    `docs/milestones/M11_BALANCES_AND_CURRENCY.md`, `docs/milestones/M12_CHANGE_NOTES_AND_LOGS.md` and
-   `docs/milestones/M13_FULL_NAMES.md`. Milestones 1–3 are still marked "built, waiting for review" in
-   `docs/milestones/MILESTONES.md`. For 0.17: part G12 above and user guide part 38.
+   `docs/milestones/M13_FULL_NAMES.md`, `docs/milestones/M14_ONEDRIVE_SYNC.md`. Milestones 1–3 are still marked "built, waiting for review" in
+   `docs/milestones/MILESTONES.md`. For 0.17: M14, part G12 above and user guide part 38.
 4. **Full names (0.15):** fill in the missing full names, WhatsApp numbers and LINE IDs (in the app or in Setup Q:S),
    and check the Setup rows the build pointed out (same nickname with different full names; the same full name twice
    with one teacher, written "Full name (nickname)"): the row numbers are in the 0.15 closing report, not in this file.
@@ -1156,4 +1157,4 @@ separate for parents.
    - it makes the private repository `capy-course-manager` and uploads the project;
    - from then on `release.bat` uploads each version.
 6. **Before migrating:** copy `data/`, `excel/`, `materials/` and `.env` by hand; they are not on GitHub. On the
-   new PC, link the Excel file again (Data → Linked Excel file).
+   new PC, sign in and choose the Excel file again (Data → Excel file in OneDrive).

@@ -233,21 +233,35 @@ def import_note(db, data: dict) -> list[dict]:
                   "LEFT JOIN tutors t ON t.id = s.tutor_id LEFT JOIN users tu ON tu.id = t.user_id")
     label = lambda name, tutor: f"{name} ({tutor or 'no tutor'})"
     norm_status = lambda s: STATUS.get(s, s)
-    app["Students and courses"] = {label(r["name"], r["tutor_name"]): {**{k: r.get(k) for k in course_keys},
-                                                                        "status": norm_status(r["status"])}
-                                   for r in rows}
-    xl["Students and courses"] = {label(s["name"], s["tutor"]): {**{k: s.get(k) for k in course_keys},
-                                                                  "status": norm_status(s["status"])}
-                                  for s in data["students"]}
-    # 0.15: full name, WhatsApp, LINE ID (Setup Q:S): compared where the Excel has a value (an empty cell keeps the app's)
-    by_label = {label(r["name"], r["tutor_name"]): r for r in rows}
+    # 0.17: each Setup row is compared with the course the import takes for it (importer.match_courses); where one
+    # nickname has two children at one tutor, the full name is in the label too
+    from .importer import match_courses, rename_plan, tutor_ids
+    from .student_names import text_key
+    fulls: dict[tuple, set] = {}
     for s in data["students"]:
-        item = label(s["name"], s["tutor"])
+        fulls.setdefault((text_key(s["name"]), text_key(s["tutor"])), set()).add(text_key(s.get("full_name")))
+    xl_label = [label(f"{s['name']} · {s.get('full_name') or '—'}" if len(fulls[(text_key(s["name"]),
+                                                                                text_key(s["tutor"]))]) > 1
+                      else s["name"], s["tutor"]) for s in data["students"]]
+    by_id = {r["id"]: r for r in rows}
+    app_label = {}
+    for i, c in enumerate(match_courses(db, data["students"], tutor_ids(db))):
+        if c and c["id"] not in app_label:
+            app_label[c["id"]] = xl_label[i]
+    app["Students and courses"] = {app_label.get(r["id"]) or label(r["name"], r["tutor_name"]):
+                                   {**{k: r.get(k) for k in course_keys}, "status": norm_status(r["status"])}
+                                   for r in rows}
+    xl["Students and courses"] = {xl_label[i]: {**{k: s.get(k) for k in course_keys}, "status": norm_status(s["status"])}
+                                  for i, s in enumerate(data["students"])}
+    # 0.15: full name, WhatsApp, LINE ID (Setup Q:S): compared where the Excel has a value (an empty cell keeps the app's)
+    course_of = {lab: by_id[cid] for cid, lab in app_label.items()}
+    for i, s in enumerate(data["students"]):
+        item = xl_label[i]
         for k in ("full_name", "phone", "line_id"):
             if s.get(k):
                 xl["Students and courses"][item][k] = s[k]
                 if item in app["Students and courses"]:
-                    app["Students and courses"][item][k] = (by_label.get(item) or {}).get(k)
+                    app["Students and courses"][item][k] = (course_of.get(item) or {}).get(k)
     app["Course rates"] = {f"{r['subject']} · {r['class_type']}": {"price": r["price"], "admin_fee": r["admin_fee"]}
                            for r in db.all("SELECT * FROM course_rates")}
     xl["Course rates"] = {f"{r['subject']} · {r['class_type']}": {"price": r["price"], "admin_fee": r["admin_fee"]}
@@ -305,6 +319,9 @@ def import_note(db, data: dict) -> list[dict]:
     entries = diff(app, xl, removed={"Lesson rows from the Excel", "Salary payments from the Excel"})
     from .importer import regroup_preview
     entries = regroup_preview(db, data) + entries                 # 0.15: joins and splits first
+    for r in rename_plan(db, data):                               # 0.17: lessons follow a corrected full name
+        entries.append({"section": "Lesson rows renamed", "item": f"{r['tutor']}", "kind": "changed",
+                        "changes": [["student", r["old"], f"{r['new']} ({r['rows']} lesson rows)"]]})
     for e in entries:                                     # the words the pay rows use
         e["changes"] = [["student" if f == "student_name" else f, b, c] for f, b, c in e["changes"]]
     return entries

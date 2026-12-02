@@ -102,7 +102,11 @@ CREATE TABLE IF NOT EXISTS change_log (
   id {pk}, at TEXT NOT NULL, user_id INTEGER, who TEXT, entity TEXT NOT NULL, row_id INTEGER, action TEXT NOT NULL,
   before TEXT, after TEXT, undone INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS checkpoints (id {pk}, at TEXT NOT NULL, label TEXT, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS name_aliases (
+  id {pk}, tutor_id INTEGER NOT NULL, old_name TEXT NOT NULL, course_id INTEGER NOT NULL, at TEXT);
 """
+# name_aliases (0.17, owner 2 Dec 2026): a course's written name before an import changed it (e.g. its Setup row got
+# another child's full name): lesson rows of that tutor still written the old way find their course and are renamed.
 # A row of `students` is ONE COURSE of a person (tutor, subject, class type, price, admin fee, status), like a row of
 # the Excel's Students list; the person (sign-in, contact) is the `users` row. Weekly times and lessons
 # point to the course (their column is still called student_id).
@@ -133,7 +137,7 @@ STUDENT_COURSE_COLUMNS = ("id", "user_id", "tutor_id", "class_type", "subject", 
 # Tables in a backup / checkpoint, in an order that respects their links.
 BACKUP_TABLES = ("users", "tutors", "tutor_courses", "course_rates", "students", "slots", "lessons",
                  "payment_accounts", "payments", "payment_lessons", "pay_records", "salary_payments", "images",
-                 "reminders_sent", "monthly_reports_shared", "syllabus_units", "materials", "tasks", "expenses", "expense_categories", "teaching_hours", "rates", "change_log")
+                 "reminders_sent", "monthly_reports_shared", "syllabus_units", "materials", "tasks", "expenses", "expense_categories", "teaching_hours", "rates", "change_log", "name_aliases")
 # export_log / import_log (0.14) are not in backups: they describe the files on this PC, which backups don't hold.
 # images: the brand logo (Settings → Brand), kept in the database so it works the same online; old ones stay for undo.
 # pay_records: the rows of a tutor's pay that are not app lessons (milestone 4): bonuses and corrections typed in the

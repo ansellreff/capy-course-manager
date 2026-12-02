@@ -35,11 +35,13 @@ Local app: `start.bat` → http://127.0.0.1:5055. Release: `release.bat` (tests,
   (e.g. the slip's language switch went into SLIP H7 too), also extends the updated Excel copy and its check (`capy/excel_export.py` `export()` / `verify()`, tests in
   `tests/test_excel_export.py`) in the same build, and `update_excel.bat` (`scripts/update_excel.py`) runs on the
   owner's copy at the end of every build and must say CHECK OK. The exported copy is kept in `excel/exports/`. Since
-  0.17 (owner, 1 Dec 2026) the app also updates ONE linked workbook in place: `Capy Course Management Excel.xlsx` in the
-  owner's OneDrive folder on this PC (`capy/linked_excel.py`: the same export + verify on a copy, preview, then the file
-  is replaced only if unchanged since the preview; backup for Undo; never practice data). That one file is the only
-  owner workbook the app writes; the Financial Plan Automation files stay untouched. Never re-save a workbook with openpyxl
-  (it drops the dropdowns): edit the file's inside, on a copy, never the source.
+  0.17 (owner, 2 Dec 2026, restart) the app keeps ONE file in the owner's shared OneDrive folder up to date by itself
+  through Microsoft Graph: `Capy Course Management Excel.xlsx` (`capy/onedrive.py` sign-in, `capy/onedrive_sync.py`:
+  the same export + verify on a downloaded copy, uploaded only if nobody saved the file meanwhile; edits typed in the
+  Excel pause the updates until imported; backups for Undo; never practice data; no preview, the owner's exception).
+  That one file is the only owner workbook the app writes; the Financial Plan Automation files stay untouched. The
+  sign-in, the folder link and the file are private settings (`onedrive_*`, never in backups, docs or GitHub). Never
+  re-save a workbook with openpyxl (it drops the dropdowns): edit the file's inside, on a copy, never the source.
 - No commits or pushes until the owner says the build is done (owner, 26 Nov 2026).
 - Practice (made-up) data is marked (`users.is_practice`, `expenses.is_practice`); it never goes into the real Excel
   copy, only into the practice copy the owner chooses on the Data page (owner, 27 Nov 2026), and is removed only

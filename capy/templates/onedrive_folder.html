@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{#- 0.17: the shared folder (or a subfolder): its Excel files to choose from. Nothing is written to OneDrive here. -#}
+{% block title %}{{ t('onedrive.folder_title') }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><a href="{{ url_for('data.page', _anchor='onedrive') }}">← {{ t('nav.data') }}</a>
+  <h1>{{ t('onedrive.folder_title') }}</h1><p class="muted">{{ t('onedrive.in_folder', name=folder.name) }}</p></div></div>
+<div class="card">
+  <p>{{ t('onedrive.folder_help') }}</p>
+  {% if folder['items'] %}
+  <ul class="plain-list od-files">
+    {% for it in folder['items'] %}
+    <li>
+      {% if it.is_folder %}
+      <form method="post" action="{{ url_for('data.onedrive_folder') }}" class="od-file">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="drive" value="{{ folder.drive }}"><input type="hidden" name="folder_id" value="{{ it.id }}">
+        <span><strong>{{ it.name }}</strong> <span class="badge">{{ t('onedrive.a_folder') }}</span></span>
+        <button class="btn btn-small" type="submit">{{ t('onedrive.open_sub') }}</button>
+      </form>
+      {% else %}
+      <form method="post" action="{{ url_for('data.onedrive_file') }}" class="od-file">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="drive" value="{{ folder.drive }}"><input type="hidden" name="item" value="{{ it.id }}">
+        <input type="hidden" name="folder_name" value="{{ folder.name }}">
+        <span><strong>{{ it.name }}</strong>
+          <span class="muted small">{% if it.size %}{{ (it.size / 1048576)|round(1) }} MB · {% endif %}{% if it.modified_at %}{{ t('onedrive.edited_by', who=it.modified_by or '—', when=local_time(it.modified_at)) }}{% endif %}</span></span>
+        <button class="btn btn-small btn-primary" type="submit">{{ t('onedrive.use_file') }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">{{ t('onedrive.no_files') }}</p>{% endif %}
+</div>
+{% endblock %}

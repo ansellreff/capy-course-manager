@@ -3,7 +3,7 @@
 **School management for Capy Course**: tutors, students, schedules, attendance, payments, tutors' pay, finance and
 learning in one bilingual web app (English / Indonesian), kept in step with the school's CapyCourse Excel workbook.
 
-**Version 0.16** · Python 3.12 · Flask · SQLite / PostgreSQL · runs locally; online hosting is planned (free tier)
+**Version 0.17** · Python 3.12 · Flask · SQLite / PostgreSQL · runs locally; online hosting is planned (free tier)
 
 ---
 
@@ -66,6 +66,9 @@ The school keeps its records in a CapyCourse Excel workbook. The app works along
   - Lesson rows and records written with the student's full name; the setup sheet's columns are found by their
     headers, so inserted columns keep working.
   - A change note in the sheet WORKFLOW_CHANGE NOTE: what changed since the previous export.
+- **OneDrive sync:** after a Microsoft sign-in, the app keeps one workbook in a shared OneDrive folder up to date by
+  itself (Microsoft Graph, at times set in the app). Edits saved in the workbook by others pause the updates until
+  they are imported, and an upload is refused if the file was saved in the meantime, so no edit is written over.
 - **Verification:** every copy is checked before it is handed out:
   - only the allowed parts changed, and the dropdowns and formulas are kept;
   - every typed value equals the app;
@@ -206,7 +209,7 @@ The **user guide** for end users is inside the app (menu *User guide*), in Engli
 
 ## Status and roadmap
 
-- **Current:** version 0.16, in use locally with the school's real data. Milestones 1–13 are built.
+- **Current:** version 0.17, in use locally with the school's real data. Milestones 1–14 are built.
 - **Planned (backlog):**
   - online hosting on a free tier;
   - a public sign-up form for new students;

@@ -94,6 +94,16 @@ def seed(app):
                                        "price": price, "admin_fee": admin, "price_currency": cur, "status": status})
         from datetime import date
         db.set_setting("payment_info", "BCA 000 000 0000\na.n. Capy Course (made-up)")
+        # 0.17: a made-up connected OneDrive file, paused by an "Excel edit" (the card and Home's red card show it;
+        # nothing goes on the internet: the pages only read these settings)
+        import json as _json
+        for k, v in {"token": _json.dumps({"access_token": "made-up", "refresh_token": "made-up", "expires_at": 0}),
+                     "drive": "DRIVE", "item": "FILE", "name": "Capy Course Management Excel.xlsx",
+                     "folder_name": "Capy Course", "state": "edits", "edit_by": "Test Owner",
+                     "edit_at": "2026-12-02T12:14:29+00:00", "last_push": "2026-12-02T11:30:00+00:00",
+                     "last_push_who": "OneDrive (automatic)", "last_check": "2026-12-02T12:20:00+00:00",
+                     "known_ctag": "made-up"}.items():
+            db.set_setting(f"onedrive_{k}", v)
         db.insert("payment_accounts", {"name": "Capycourse IDR (test account 1)", "bank": "BCA", "account_number": "0001112223", "holder": "Test Owner", "currency": "IDR", "show_students": 1, "opening_balance": 5000000, "opening_date": (date.today().replace(day=1)).isoformat()})
         db.insert("payment_accounts", {"name": "Capycourse NTD (test account 2)", "currency": "NTD", "show_students": 1})
         # weekly times (made two weeks ago), the lessons from them, one reported, one "can't come"

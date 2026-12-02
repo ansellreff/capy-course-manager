@@ -6,8 +6,13 @@ import json
 from .db import BACKUP_TABLES, now_utc
 
 FORMAT = "capy-course-manager-backup-1"
-# never in a backup: each place keeps its own (0.17: the linked Excel file's path on this PC too)
-PRIVATE_SETTINGS = ("secret_key", "linked_excel_path")
+# never in a backup: each place keeps its own (0.17: the OneDrive sign-in, folder link and file: every "onedrive_" setting)
+PRIVATE_SETTINGS = ("secret_key",)
+PRIVATE_PREFIXES = ("onedrive_",)
+
+
+def private(key: str) -> bool:
+    return key in PRIVATE_SETTINGS or key.startswith(PRIVATE_PREFIXES)
 
 
 def snapshot(db) -> dict:
@@ -15,7 +20,7 @@ def snapshot(db) -> dict:
     for table in BACKUP_TABLES:
         data["tables"][table] = db.all(f"SELECT * FROM {table} ORDER BY " + ("day" if table == "rates" else "id"))
     data["tables"]["settings"] = [r for r in db.all("SELECT * FROM settings ORDER BY key")
-                                  if r["key"] not in PRIVATE_SETTINGS]
+                                  if not private(r["key"])]
     return data
 
 
@@ -53,7 +58,7 @@ def restore(db, data: dict, user: dict):
             db.run(f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), "
                    f"COALESCE((SELECT MAX(id) FROM {table}), 0) + 1, false)")
     for row in tables.get("settings", []):
-        if row["key"] not in PRIVATE_SETTINGS:
+        if not private(row["key"]):
             db.set_setting(row["key"], row["value"])
     db.insert("change_log", {"at": now_utc(), "user_id": user["id"], "who": user["name"], "entity": "backup",
                              "action": "restore", "after": json.dumps(counts(data))})
