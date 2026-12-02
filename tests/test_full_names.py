@@ -251,3 +251,7 @@ def test_lessons_follow_a_corrected_full_name(admin, app, tmp_path):
         assert verify(db, out, source_of(app)) == []
     ls = load_workbook(out)[LESSONS]
     assert ls["Q7"].value == "Ayu Wulandari" and ls["C6"].value == "Ayu Lestari"     # Tina's lesson keeps its name
+    import_bytes(admin, changed)                       # the same file again, still the old name: no step back
+    with app.app_context():
+        assert get_db().value("SELECT student_name FROM pay_records WHERE tutor_id = ? AND excel_row = 7", rudi) == \
+            "Ayu Wulandari"

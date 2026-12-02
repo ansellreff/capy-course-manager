@@ -10,6 +10,7 @@ Every version of Capy Course Manager, newest first, in plain words. The app show
 - Import: Import from OneDrive reads the file directly (no download by hand); choosing a downloaded file stays under "Other ways".
 - Students: two children with the same nickname at the same tutor stay two separate courses; when a Setup row gets another child's full name, that tutor's lessons follow the new name (shown in the import note as "Lesson rows renamed"); two Setup rows that repeat each other count as one course, and the Excel no longer adds "(nickname)" to their name.
 - Replaced: the first 0.17 (the file found through the OneDrive folder on this PC, updated only after a preview). The sign-in and the folder link stay on this PC (never in backups).
+- Fixed (2 Dec 2026, same day): importing a file that still had a student's old name could set renamed lessons back to the old name; every import now keeps all corrected names. A save by Excel itself (when the file is only opened) no longer pauses the updates, a file open for editing somewhere is tried again every 2 minutes, and the download no longer reported "sign-in ended" by mistake.
 - User guide: part 38 rewritten, part 7 (import).
 ## 0.16 · 30 Nov 2026 · Slip number in the app, WORKFLOW explains the new columns
 - Tutors' pay: each salary payment on a tutor's month page now shows its slip number (e.g. CC-2026-11-RUDI), the same as on the slip and in RECORDS column Z. Tutors see it on My pay too.

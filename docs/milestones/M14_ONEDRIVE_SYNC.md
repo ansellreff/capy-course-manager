@@ -65,3 +65,4 @@ the webapp." Questions and answers: `docs/archive/ONEDRIVE_SYNC_STUDY.md` (QA–
   - rows 172 / 230 kept apart;
   - CW42 without the bracket;
   - after a full recalculation in Excel: 0 error cells and 0 "not tagged" rows.
+- **Afterwards, the same day (part of 0.17):** the repeated Setup row 233 removed in the OneDrive file at the owner's request (Excel shifted the rows below up; checked: one row fewer, every other typed value the same, CHECK OK, 0 errors after a recalculation; the version before kept for Undo). A second import had set 50 renamed lesson rows back to the old name: every import now applies all kept old names (test added); after Import from OneDrive (log #10) an import changes nothing. 163 tests.

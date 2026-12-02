@@ -735,15 +735,20 @@ def apply_renames(db, renames: list[dict]):
     """The renames of rename_plan, after the pay rows are in: that tutor's Excel lesson rows written with the old
     name get the new one, and the old name is kept (name_aliases) so the next update renames them in the Excel."""
     from .db import now_utc
+    from .student_names import all_written, text_key
     for r in renames:
-        if not r["tutor_id"]:
-            continue
-        db.run("UPDATE pay_records SET student_name = ? WHERE tutor_id = ? AND source = 'excel' "
-               "AND lower(trim(student_name)) = ?", r["new"], r["tutor_id"], r["old"].strip().lower())
-        if not db.value("SELECT COUNT(*) FROM name_aliases WHERE tutor_id = ? AND lower(old_name) = ? AND course_id = ?",
-                        r["tutor_id"], r["old"].lower(), r["course_id"]):
+        if r["tutor_id"] and not db.value("SELECT COUNT(*) FROM name_aliases WHERE tutor_id = ? AND lower(old_name) = ? "
+                                          "AND course_id = ?", r["tutor_id"], r["old"].lower(), r["course_id"]):
             db.insert("name_aliases", {"tutor_id": r["tutor_id"], "old_name": r["old"], "course_id": r["course_id"],
                                        "at": now_utc()})
+    # every name kept from before a correction, at every import (found 2 Dec 2026: a second import of a file still
+    # written the old way set 50 lesson rows back to the old name): those rows carry the course's current name
+    written = all_written(db)
+    for a in db.all("SELECT tutor_id, old_name, course_id FROM name_aliases"):
+        new = written.get(a["course_id"])
+        if new and text_key(new) != text_key(a["old_name"]):
+            db.run("UPDATE pay_records SET student_name = ? WHERE tutor_id = ? AND source = 'excel' "
+                   "AND lower(trim(student_name)) = ?", new, a["tutor_id"], a["old_name"].strip().lower())
 
 
 def regroup_preview(db, data: dict) -> list[dict]:
